@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 import subprocess
 import threading
@@ -198,6 +199,13 @@ class SubtitleEditProcInvoker(SubprocessProcInvoker):
 subtitle_edit = SubtitleEditProcInvoker()
 
 
+class _NoCommercials(int):
+    no_commercials = True
+
+
+NO_COMMERCIALS = _NoCommercials(0)
+
+
 class ComskipProcInvoker(SubprocessProcInvoker):
     pct_matcher = re.compile(r',\s+([0-9]{1,2})[%]')
 
@@ -211,13 +219,6 @@ class ComskipProcInvoker(SubprocessProcInvoker):
 
         task_name = self.command_basename
         task_filename = super()._find_filename_in_arguments(arguments)
-        if task_filename.endswith('.csv'):
-            # csv processing is fast, do not slow it down with processing pipes
-            kwargs2 = kwargs.copy()
-            kwargs2['stderr'] = subprocess.DEVNULL
-            kwargs2['stdout'] = subprocess.DEVNULL
-            return super()._run([arguments[0]] + ["--verbose=0", "--quiet"] + arguments[1:], kwargs2)
-
         if task_filename:
             task_name = task_filename + ' ' + task_name
 
@@ -243,15 +244,16 @@ class ComskipProcInvoker(SubprocessProcInvoker):
                 if pct_match:
                     pct = int(pct_match.group(1))
                     comskip_progress.progress(pct)
+        for stream, output in ((proc.stdout, stream_gen.stdout), (proc.stderr, stream_gen.stderr)):
+            if stream is not None:
+                os.set_blocking(stream.fileno(), True)
+                output.append(stream.read())
+                stream.close()
         if comskip_progress:
             comskip_progress.stop()
         if proc.returncode == 1:
             if 'Commercials were not found' in (stream_gen.stdout_str() + stream_gen.stderr_str()):
-                # edl_file = infile_base + ".edl"
-                # if not os.path.exists(edl_file):
-                #     with open(edl_file, "w") as f:
-                #         f.write("")
-                return 0
+                return NO_COMMERCIALS
         if check and proc.returncode:
             raise subprocess.CalledProcessError(proc.returncode, proc.args,
                                                 stream_gen.stdout_str(),

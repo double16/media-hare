@@ -438,9 +438,15 @@ def do_comchap(infile, outfile, edlfile=None, delete_edl=True, delete_meta=True,
 
         logger.debug(' '.join(comskip_command))
         ret = comskip_invoker.run(comskip_command, check=False)
+        if ret != 0:
+            logger.error("Error running comskip: exit code %s", ret)
+            return ret
+        if getattr(ret, 'no_commercials', False):
+            with open(hidden_edlfile, 'w'):
+                pass
         if not os.path.isfile(hidden_edlfile):
             logger.fatal(f"Error running comskip. EDL File not found: {hidden_edlfile}")
-            return ret
+            return 255
         try:
             if hidden_edlfile != edlfile:
                 shutil.move(hidden_edlfile, edlfile)
@@ -492,7 +498,7 @@ def do_comchap(infile, outfile, edlfile=None, delete_edl=True, delete_meta=True,
                 os.utime(edlbakfile, (now, now))
             if edlfile and os.path.isfile(edlfile):
                 os.utime(edlfile, (now, now))
-            return 255
+            return 0
 
     start = 0
     chapter_num = 0
