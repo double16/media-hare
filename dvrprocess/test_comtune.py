@@ -2,8 +2,10 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from contextlib import ExitStack
+from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import Future
 from unittest.mock import Mock, patch
 import comtune
@@ -94,6 +96,75 @@ class ComTuneTest(unittest.TestCase):
 
 
 class ComTuneRegressionTest(unittest.TestCase):
+    def test_media_and_csv_limits_are_independent(self):
+        with tempfile.TemporaryDirectory() as workdir:
+            media_started = threading.Event()
+            csv_started = threading.Event()
+            release = threading.Event()
+            lock = threading.Lock()
+            active = {'media': 0, 'csv': 0}
+            maximum = {'media': 0, 'csv': 0}
+
+            def work(kind):
+                with lock:
+                    active[kind] += 1
+                    maximum[kind] = max(maximum[kind], active[kind])
+                    if kind == 'media':
+                        media_started.set()
+                    elif active[kind] == 2:
+                        csv_started.set()
+                try:
+                    if not release.wait(5):
+                        raise TimeoutError('workers not released')
+                finally:
+                    with lock:
+                        active[kind] -= 1
+
+            def run(command, **kwargs):
+                work('media')
+                output = next(arg.split('=', 1)[1] for arg in command if arg.startswith('--output-filename='))
+                with open(os.path.join(workdir, output + '.csv'), 'w'):
+                    pass
+
+            def csv_work(*args, **kwargs):
+                work('csv')
+                return 0
+
+            media_limit = threading.BoundedSemaphore(1)
+            csv_limit = threading.BoundedSemaphore(2)
+            with patch.object(comtune, 'get_comskip_hwassist_options', return_value=[]), \
+                    patch.object(comtune, 'comskip_supports_audio_stream', return_value=False), \
+                    patch.object(comtune.tools.comskip, 'array_as_command', return_value='comskip'), \
+                    patch.object(comtune.tools.comskip, 'run', side_effect=run), \
+                    patch.object(comtune, 'comchap', side_effect=csv_work), \
+                    ThreadPoolExecutor(max_workers=4) as pool:
+                for i in range(2):
+                    with open(os.path.join(workdir, f'cached{i}.csv'), 'w'):
+                        pass
+                futures = [pool.submit(comtune.csv_and_comchap_generate, f'episode{i}.mkv', 'season.ini',
+                                       'fitness.ini', os.path.join(workdir, name + '.csv'), workdir, {},
+                                       name + '.edl', False, False, media_limit, csv_limit)
+                           for i, name in enumerate(('cached0', 'cached1', 'new0', 'new1'))]
+                try:
+                    self.assertTrue(media_started.wait(3))
+                    self.assertTrue(csv_started.wait(3))
+                finally:
+                    release.set()
+                for future in futures:
+                    future.result()
+            self.assertEqual({'media': 1, 'csv': 2}, maximum)
+
+    def test_cli_rejects_nonpositive_parallelism(self):
+        for option in ('--processes=0', '--csv-processes=0'):
+            with self.subTest(option=option):
+                self.assertEqual(255, comtune.comtune_cli([option]))
+
+    def test_cli_passes_separate_parallelism(self):
+        with patch.object(comtune.common, 'cli_wrapper', return_value=0) as wrapper:
+            self.assertEqual(0, comtune.comtune_cli(['--processes=2', '--csv-processes=6', 'season']))
+        self.assertEqual(2, wrapper.call_args.kwargs['processes'])
+        self.assertEqual(6, wrapper.call_args.kwargs['csv_processes'])
+
     def test_framearray_no_commercials_message_is_not_suppressed(self):
         invoker = comtune.tools.ComskipProcInvoker()
         code = ('import sys; '

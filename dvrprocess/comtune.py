@@ -14,8 +14,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, Future
+from contextlib import nullcontext
 from functools import lru_cache
 from itertools import product
 from math import ceil
@@ -312,6 +314,9 @@ Automated tuning of comskip configurations. Considers show seasons as a group.
 Usage: {sys.argv[0]} file | dir
 
 -p, --processes=2
+    Limit concurrent media processing.
+    --csv-processes=N
+    Limit concurrent CSV fitness processing (default: CPU count * 3).
 -t, --time-limit={config.get_global_config_option('background_limits', 'time_limit')}
     Limit runtime. Set to 0 for no limit.
 -e, --expensive
@@ -513,7 +518,7 @@ def edl_tempfile(infile, workdir):
 def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdir, dry_run=False, force=0,
               expensive_genes=False, check_compute=True,
               num_generations=0, comskip_defaults: configparser.ConfigParser = None, experimental=False,
-              file_sample_size=None) -> \
+              file_sample_size=None, media_limit=None, csv_limit=None) -> \
         (object, list, list, list, progress.progress, str):
     """
     Creates and returns a fitness function for comskip parameters for the given video files.
@@ -590,7 +595,7 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
                                        file_path, temporary_basename(file_path) + CSV_SUFFIX_BLACKFRAME,
                                        comskip_starter_ini, workdir,
                                        dry_run,
-                                       True))
+                                       True, media_limit))
             except (subprocess.CalledProcessError, KeyboardInterrupt) as e:
                 thread_pool.shutdown(cancel_futures=True)
                 raise e
@@ -706,7 +711,8 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
                                               video_info=video_info,
                                               edlfile=edlfile,
                                               dry_run=dry_run,
-                                              force_csv_regen=(force > 1 or not black_frame_tuning_done)
+                                              force_csv_regen=(force > 1 or not black_frame_tuning_done),
+                                              media_limit=media_limit, csv_limit=csv_limit
                                               ))
 
         for result_idx, result in enumerate(results):
@@ -769,17 +775,18 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
 
 
 def csv_and_comchap_generate(file_path, comskip_ini_path, comskip_fitness_ini_path, csvfile, workdir, video_info,
-                             edlfile, dry_run, force_csv_regen):
+                             edlfile, dry_run, force_csv_regen, media_limit=None, csv_limit=None):
     if force_csv_regen:
         if os.path.exists(csvfile) and os.stat(csvfile).st_mtime < os.stat(comskip_ini_path).st_mtime:
             logger.debug("Removing old csv file %s", csvfile)
             os.remove(csvfile)
     ensure_framearray(file_path, common.remove_extension(os.path.basename(csvfile)), comskip_fitness_ini_path, workdir,
-                      dry_run)
+                      dry_run, media_limit=media_limit)
     if not os.path.exists(csvfile):
         raise Exception(f"{csvfile} was not generated")
 
-    result = comchap(file_path, file_path,
+    with csv_limit if csv_limit is not None else nullcontext():
+        result = comchap(file_path, file_path,
             leaf_comskip_ini=comskip_fitness_ini_path,
             workdir=workdir,
             input_info=video_info,
@@ -871,7 +878,7 @@ def histogram(data, idx: int, min_value_excl: int, min_count_excl: int):
     return h2
 
 
-def ensure_framearray(infile, infile_base, comskip_ini, workdir, dry_run=False, force=False):
+def ensure_framearray(infile, infile_base, comskip_ini, workdir, dry_run=False, force=False, media_limit=None):
     infile_base, csv_path, _ = paths(infile, workdir, infile_base=infile_base)
     if not force and os.path.isfile(csv_path):
         return
@@ -885,7 +892,8 @@ def ensure_framearray(infile, infile_base, comskip_ini, workdir, dry_run=False, 
                     f"--output={workdir}", f"--output-filename={infile_base}", infile])
     logger.info(tools.comskip.array_as_command(command))
     if not dry_run:
-        tools.comskip.run(command, check=True)
+        with media_limit if media_limit is not None else nullcontext():
+            tools.comskip.run(command, check=True)
 
 
 @lru_cache(maxsize=None)
@@ -992,7 +1000,7 @@ def initial_solution_values_from_ini(path) -> dict[ComskipGene, list]:
 
 
 def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, expensive_genes=False, check_compute=True,
-              processes=0, experimental=False, return_code=None):
+              processes=0, experimental=False, return_code=None, csv_processes=None):
     if dry_run:
         logger.info("Would tune show %s", season_dir)
         return
@@ -1030,7 +1038,10 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
     keep_elitism = 5
     file_sample_size = None  # 15
 
-    thread_pool = ThreadPoolExecutor(max_workers=processes)
+    csv_processes = csv_processes if csv_processes is not None else max(1, common.core_count()*3)
+    thread_pool = ThreadPoolExecutor(max_workers=processes + csv_processes)
+    media_limit = threading.BoundedSemaphore(processes)
+    csv_limit = threading.BoundedSemaphore(csv_processes)
     tuning_progress = None
     try:
         try:
@@ -1039,7 +1050,7 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
                 force=force, comskip_defaults=comskip_defaults,
                 expensive_genes=expensive_genes, check_compute=check_compute, num_generations=num_generations,
                 experimental=experimental,
-                file_sample_size=file_sample_size,
+                file_sample_size=file_sample_size, media_limit=media_limit, csv_limit=csv_limit,
             )
         except UserWarning as e:
             logger.warning(e.args[0])
@@ -1263,11 +1274,12 @@ def comtune_cli(argv) -> int:
 
     processes = config.get_global_config_int('background_limits', 'processes',
                                              fallback=max(1, int(common.core_count() / 2) - 1))
+    csv_processes = max(1, common.core_count()*3)
 
     try:
         opts, args = getopt.getopt(list(argv), "hfnep:t:",
                                    ["help", "verbose", "work-dir=", "force", "dry-run", "processes=", "time-limit=",
-                                    "expensive", "no-curses"])
+                                    "expensive", "no-curses", "csv-processes="])
     except getopt.GetoptError:
         usage()
         return 255
@@ -1296,6 +1308,12 @@ def comtune_cli(argv) -> int:
             check_compute = False
         elif opt in ["-e", "--expensive"]:
             expensive_genes = True
+        elif opt == "--csv-processes":
+            csv_processes = int(arg)
+
+    if processes < 1 or csv_processes < 1:
+        print("process counts must be positive", file=sys.stderr)
+        return 255
 
     if check_compute and not common.should_start_processing():
         print("not enough compute available", file=sys.stderr)
@@ -1306,11 +1324,11 @@ def comtune_cli(argv) -> int:
 
     return common.cli_wrapper(comtune_cli_run, media_paths=args, verbose=verbose, workdir=workdir, force=force,
                        dry_run=dry_run, expensive_genes=expensive_genes, check_compute=check_compute,
-                       time_limit=time_limit, processes=processes, no_curses=no_curses)
+                       time_limit=time_limit, processes=processes, csv_processes=csv_processes, no_curses=no_curses)
 
 
 def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, dry_run: bool, expensive_genes: bool,
-                    check_compute: bool, time_limit: int, processes: int) -> int:
+                    check_compute: bool, time_limit: int, processes: int, csv_processes=None) -> int:
     logger.debug("work_dir is %s, processes is %s", workdir, processes)
 
     time_start = time.time()
@@ -1384,7 +1402,7 @@ def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, 
                                           workdir=workdir,
                                           dry_run=dry_run, force=force, expensive_genes=expensive_genes,
                                           check_compute=check_compute, processes=processes, experimental=False,
-                                          return_code=return_code)
+                                          return_code=return_code, csv_processes=csv_processes)
                         except KeyboardInterrupt as e:
                             raise e
                         except Exception as e:
