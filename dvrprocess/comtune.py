@@ -30,7 +30,8 @@ import common
 from comchap import comchap, build_comskip_ini, find_comskip_ini, get_expected_adjusted_duration, \
     INI_GROUP_MAIN_SETTINGS, INI_GROUP_MAIN_SCORING, INI_GROUP_GLOBAL_REMOVES, INI_GROUP_LOGO_FINDING, \
     INI_GROUP_LOGO_INTERPRETATION, INI_GROUP_VERSIONS, INI_ITEM_VERSIONS_VIDEO_STATS, INI_ITEM_VERSIONS_GAD_TUNING, \
-    INI_GROUP_DETAILED_SETTINGS, get_comskip_hwassist_options, INI_GROUP_INPUT_CORRECTION
+    INI_GROUP_DETAILED_SETTINGS, get_comskip_hwassist_options, get_comskip_audio_options, \
+    comskip_supports_audio_stream, INI_GROUP_INPUT_CORRECTION
 from common import tools, config, constants, edl_util, progress, fsutil
 
 TUNE_SHOW_MIN_VIDEO_COUNT = 5
@@ -871,6 +872,8 @@ def ensure_framearray(infile, infile_base, comskip_ini, workdir, dry_run=False, 
     command = []
     # command.extend(["-v", "9"])
     command.extend(get_comskip_hwassist_options())
+    if comskip_supports_audio_stream(tools.comskip):
+        command.extend(get_comskip_audio_options(tools.comskip, common.find_input_info(infile)))
     command.extend(["--quiet", "--csvout",
                     f"--ini={comskip_ini}",
                     f"--output={workdir}", f"--output-filename={infile_base}", infile])

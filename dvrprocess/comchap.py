@@ -5,7 +5,9 @@ import getopt
 import hashlib
 import logging
 import os
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -265,6 +267,29 @@ def get_comskip_hwassist_options() -> list[str]:
     return options
 
 
+@lru_cache(maxsize=None)
+def comskip_supports_audio_stream(invoker):
+    try:
+        output = invoker.check_output(['--help'], stderr=subprocess.STDOUT)
+    except subprocess.CalledProcessError as e:
+        output = e.output or b''
+    except OSError:
+        return False
+    if isinstance(output, bytes):
+        output = output.decode('utf-8', errors='replace')
+    return bool(re.search(r'--audio-stream(?![\w-])', output))
+
+
+def get_comskip_audio_options(invoker, input_info):
+    original = next((stream for stream in input_info.get(constants.K_STREAMS, [])
+                     if stream.get(constants.K_CODEC_TYPE) == constants.CODEC_AUDIO
+                     and stream.get(constants.K_TAGS, {}).get(constants.K_STREAM_TITLE) == constants.TITLE_ORIGINAL
+                     and constants.K_STREAM_INDEX in stream), None)
+    if original is not None and comskip_supports_audio_stream(invoker):
+        return [f"--audio-stream={original[constants.K_STREAM_INDEX]}"]
+    return []
+
+
 def comchap(*args, **kwargs):
     return do_comchap(*args, **kwargs)
 
@@ -408,6 +433,7 @@ def do_comchap(infile, outfile, edlfile=None, delete_edl=True, delete_meta=True,
             comskip_command.append(csvfile)
         else:
             comskip_command.extend(get_comskip_hwassist_options())
+            comskip_command.extend(get_comskip_audio_options(comskip_invoker, input_info))
             comskip_command.append(infile)
 
         logger.debug(' '.join(comskip_command))
