@@ -96,6 +96,52 @@ class ComTuneTest(unittest.TestCase):
 
 
 class ComTuneRegressionTest(unittest.TestCase):
+    def test_plateau_stop_and_resume(self):
+        for resumed in (False, True):
+            for disabled in (False, True):
+                with self.subTest(resumed=resumed, disabled=disabled), tempfile.TemporaryDirectory() as workdir, ExitStack() as stack:
+                    state = os.path.join(workdir, 'gad.pkl')
+                    if resumed:
+                        with open(state, 'wb') as f:
+                            comtune.cloudpickle.dump({'generations_completed': 35, 'best_solutions_fitness': [1] * 35}, f)
+                    ga = Mock()
+                    ga.best_solution.return_value = ([], 1, 0)
+                    ga.best_solutions = []
+                    ga.best_solutions_fitness = []
+                    results = []
+                    def create_ga(**kwargs):
+                        callback = kwargs['on_generation']
+                        def run():
+                            ga.best_solutions_fitness = [1] * 35
+                            results.append(callback(ga))
+                            ga.best_solutions_fitness = [1] * 35 + [2]
+                            results.append(callback(ga))
+                            ga.best_solutions_fitness = [1] * 36
+                            results.append(callback(ga))
+                        ga.run.side_effect = run
+                        return ga
+                    stack.enter_context(patch.object(comtune, 'generate_initial_solutions', return_value=[[]]))
+                    stack.enter_context(patch.object(comtune.pygad, 'GA', side_effect=create_ga))
+                    stack.enter_context(patch.object(comtune.progress, 'gauge'))
+                    stack.enter_context(patch.object(comtune, 'ga_instance_save'))
+                    stack.enter_context(patch.object(comtune.shutil, 'move'))
+                    write = stack.enter_context(patch.object(comtune, 'write_ini_from_solution'))
+                    pool = Mock()
+                    files = ['episode.mkv']
+                    comtune._tune_show_ga(workdir, pool, files, workdir, None, comtune.configparser.ConfigParser(),
+                                          os.path.join(workdir, 'comskip.ini'), state, state + '.tmp',
+                                          os.path.join(workdir, 'gad.ini'), 100, 1, 1, 0, Mock(), [], [], [], None,
+                                          disabled)
+                    self.assertEqual([None, None, None if disabled else 'stop'], results)
+                    write.assert_called()
+                    pool.apply_async.assert_called_once()
+
+    def test_cli_plateau_stop_option(self):
+        for options, disabled in (([], False), (['--disable-plateau-stop'], True)):
+            with self.subTest(disabled=disabled), patch.object(comtune.common, 'cli_wrapper', return_value=0) as wrapper:
+                self.assertEqual(0, comtune.comtune_cli(['--processes=2'] + options + ['season']))
+                self.assertEqual(disabled, wrapper.call_args.kwargs['disable_plateau_stop'])
+
     def test_media_and_csv_limits_are_independent(self):
         with tempfile.TemporaryDirectory() as workdir:
             media_started = threading.Event()

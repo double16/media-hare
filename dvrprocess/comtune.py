@@ -321,6 +321,8 @@ Usage: {sys.argv[0]} file | dir
     Limit runtime. Set to 0 for no limit.
 -e, --expensive
     Tune parameters that are expensive to compute, i.e. require processing of video for each value combination.
+--disable-plateau-stop
+    Continue the genetic search even when fitness plateaus.
 --verbose
 -n, --dry-run
 --work-dir={config.get_work_dir()}
@@ -1000,7 +1002,7 @@ def initial_solution_values_from_ini(path) -> dict[ComskipGene, list]:
 
 
 def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, expensive_genes=False, check_compute=True,
-              processes=0, experimental=False, return_code=None, csv_processes=None):
+              processes=0, experimental=False, return_code=None, csv_processes=None, disable_plateau_stop=False):
     if dry_run:
         logger.info("Would tune show %s", season_dir)
         return
@@ -1058,7 +1060,7 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
         return _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip_defaults,
                              target_comskip_ini, gad_state_filename, gad_state_filename_tmp, gad_state_ini_filename,
                              num_generations, sol_per_pop, num_parents_mating, keep_elitism,
-                             fitness_func, genes, gene_space, gene_type, fitness_json_path)
+                             fitness_func, genes, gene_space, gene_type, fitness_json_path, disable_plateau_stop)
     finally:
         try:
             thread_pool.shutdown(cancel_futures=True)
@@ -1069,7 +1071,8 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
 
 def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip_defaults, target_comskip_ini,
                   gad_state_filename, gad_state_filename_tmp, gad_state_ini_filename, num_generations, sol_per_pop,
-                  num_parents_mating, keep_elitism, fitness_func, genes, gene_space, gene_type, fitness_json_path):
+                  num_parents_mating, keep_elitism, fitness_func, genes, gene_space, gene_type, fitness_json_path,
+                  disable_plateau_stop=False):
     initial_solution_values = GENE_INITIAL_SOLUTION_VALUES.copy()
 
     # scan for other seasons to include comskip.ini as initial solutions
@@ -1111,6 +1114,9 @@ def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip
 
         if len(best_fitness) > (stable_gen_first_idx + stable_gen_count) and len(set(best_fitness[-stable_gen_count:])) == 1:
             logger.info("Stable fitness %s at generation %d", best_fitness[-1], ga_instance.generations_completed)
+            if not disable_plateau_stop:
+                logger.info("Stopping genetic search due to fitness plateau")
+                return "stop"
 
         return None
 
@@ -1269,6 +1275,7 @@ def comtune_cli(argv) -> int:
     force = 0
     dry_run = False
     expensive_genes = False
+    disable_plateau_stop = False
     check_compute = True
     time_limit = int(config.get_global_config_time_seconds('background_limits', 'time_limit'))
 
@@ -1279,7 +1286,7 @@ def comtune_cli(argv) -> int:
     try:
         opts, args = getopt.getopt(list(argv), "hfnep:t:",
                                    ["help", "verbose", "work-dir=", "force", "dry-run", "processes=", "time-limit=",
-                                    "expensive", "no-curses", "csv-processes="])
+                                    "expensive", "no-curses", "csv-processes=", "disable-plateau-stop"])
     except getopt.GetoptError:
         usage()
         return 255
@@ -1310,6 +1317,8 @@ def comtune_cli(argv) -> int:
             expensive_genes = True
         elif opt == "--csv-processes":
             csv_processes = int(arg)
+        elif opt == "--disable-plateau-stop":
+            disable_plateau_stop = True
 
     if processes < 1 or csv_processes < 1:
         print("process counts must be positive", file=sys.stderr)
@@ -1324,11 +1333,13 @@ def comtune_cli(argv) -> int:
 
     return common.cli_wrapper(comtune_cli_run, media_paths=args, verbose=verbose, workdir=workdir, force=force,
                        dry_run=dry_run, expensive_genes=expensive_genes, check_compute=check_compute,
-                       time_limit=time_limit, processes=processes, csv_processes=csv_processes, no_curses=no_curses)
+                       time_limit=time_limit, processes=processes, csv_processes=csv_processes, no_curses=no_curses,
+                       disable_plateau_stop=disable_plateau_stop)
 
 
 def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, dry_run: bool, expensive_genes: bool,
-                    check_compute: bool, time_limit: int, processes: int, csv_processes=None) -> int:
+                    check_compute: bool, time_limit: int, processes: int, csv_processes=None,
+                    disable_plateau_stop=False) -> int:
     logger.debug("work_dir is %s, processes is %s", workdir, processes)
 
     time_start = time.time()
@@ -1402,7 +1413,8 @@ def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, 
                                           workdir=workdir,
                                           dry_run=dry_run, force=force, expensive_genes=expensive_genes,
                                           check_compute=check_compute, processes=processes, experimental=False,
-                                          return_code=return_code, csv_processes=csv_processes)
+                                          return_code=return_code, csv_processes=csv_processes,
+                                          disable_plateau_stop=disable_plateau_stop)
                         except KeyboardInterrupt as e:
                             raise e
                         except Exception as e:
