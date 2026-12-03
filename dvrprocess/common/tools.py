@@ -213,6 +213,29 @@ class ComskipProcInvoker(SubprocessProcInvoker):
         super().__init__('comskip')
 
     def _run(self, arguments: list[str], kwargs) -> int:
+        csv_input = arguments[-1] if len(arguments) > 1 and arguments[-1].lower().endswith('.csv') else None
+        if csv_input:
+            if not os.path.isfile(csv_input):
+                raise FileNotFoundError(f"CSV input is not a file: {csv_input}")
+            if not os.access(csv_input, os.R_OK):
+                raise PermissionError(f"CSV input is not readable: {csv_input}")
+            if os.stat(csv_input).st_size == 0:
+                raise OSError(f"CSV input is empty: {csv_input}")
+            kwargs2 = kwargs.copy()
+            check = kwargs2.pop('check', False)
+            if not kwargs2.get('capture_output') and kwargs2.get('stdout') is None and kwargs2.get('stderr') is None:
+                kwargs2['stdout'] = subprocess.DEVNULL
+                kwargs2['stderr'] = subprocess.DEVNULL
+                arguments = arguments[:-1] + ['--quiet', csv_input]
+            proc = subprocess.run(arguments, **kwargs2)
+            if proc.returncode == 1:
+                return NO_COMMERCIALS
+            if proc.returncode == 130:
+                raise KeyboardInterrupt()
+            if check and proc.returncode:
+                raise subprocess.CalledProcessError(proc.returncode, arguments, proc.stdout, proc.stderr)
+            return proc.returncode
+
         if kwargs.get('capture_output', None) is True or kwargs.get('stderr', None) in [subprocess.PIPE,
                                                                                         subprocess.STDOUT]:
             return super()._run(arguments, kwargs)
