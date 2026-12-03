@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 import subprocess
 import threading
@@ -198,7 +199,13 @@ class SubtitleEditProcInvoker(SubprocessProcInvoker):
 subtitle_edit = SubtitleEditProcInvoker()
 
 
-# TODO: specify original audio
+class _NoCommercials(int):
+    no_commercials = True
+
+
+NO_COMMERCIALS = _NoCommercials(0)
+
+
 class ComskipProcInvoker(SubprocessProcInvoker):
     pct_matcher = re.compile(r',\s+([0-9]{1,2})[%]')
 
@@ -206,19 +213,35 @@ class ComskipProcInvoker(SubprocessProcInvoker):
         super().__init__('comskip')
 
     def _run(self, arguments: list[str], kwargs) -> int:
+        csv_input = arguments[-1] if len(arguments) > 1 and arguments[-1].lower().endswith('.csv') else None
+        if csv_input:
+            if not os.path.isfile(csv_input):
+                raise FileNotFoundError(f"CSV input is not a file: {csv_input}")
+            if not os.access(csv_input, os.R_OK):
+                raise PermissionError(f"CSV input is not readable: {csv_input}")
+            if os.stat(csv_input).st_size == 0:
+                raise OSError(f"CSV input is empty: {csv_input}")
+            kwargs2 = kwargs.copy()
+            check = kwargs2.pop('check', False)
+            if not kwargs2.get('capture_output') and kwargs2.get('stdout') is None and kwargs2.get('stderr') is None:
+                kwargs2['stdout'] = subprocess.DEVNULL
+                kwargs2['stderr'] = subprocess.DEVNULL
+                arguments = arguments[:-1] + ['--quiet', csv_input]
+            proc = subprocess.run(arguments, **kwargs2)
+            if proc.returncode == 1:
+                return NO_COMMERCIALS
+            if proc.returncode == 130:
+                raise KeyboardInterrupt()
+            if check and proc.returncode:
+                raise subprocess.CalledProcessError(proc.returncode, arguments, proc.stdout, proc.stderr)
+            return proc.returncode
+
         if kwargs.get('capture_output', None) is True or kwargs.get('stderr', None) in [subprocess.PIPE,
                                                                                         subprocess.STDOUT]:
             return super()._run(arguments, kwargs)
 
         task_name = self.command_basename
         task_filename = super()._find_filename_in_arguments(arguments)
-        if task_filename.endswith('.csv'):
-            # csv processing is fast, do not slow it down with processing pipes
-            kwargs2 = kwargs.copy()
-            kwargs2['stderr'] = subprocess.DEVNULL
-            kwargs2['stdout'] = subprocess.DEVNULL
-            return super()._run([arguments[0]] + ["--verbose=0", "--quiet"] + arguments[1:], kwargs2)
-
         if task_filename:
             task_name = task_filename + ' ' + task_name
 
@@ -244,15 +267,16 @@ class ComskipProcInvoker(SubprocessProcInvoker):
                 if pct_match:
                     pct = int(pct_match.group(1))
                     comskip_progress.progress(pct)
+        for stream, output in ((proc.stdout, stream_gen.stdout), (proc.stderr, stream_gen.stderr)):
+            if stream is not None:
+                os.set_blocking(stream.fileno(), True)
+                output.append(stream.read())
+                stream.close()
         if comskip_progress:
             comskip_progress.stop()
         if proc.returncode == 1:
             if 'Commercials were not found' in (stream_gen.stdout_str() + stream_gen.stderr_str()):
-                # edl_file = infile_base + ".edl"
-                # if not os.path.exists(edl_file):
-                #     with open(edl_file, "w") as f:
-                #         f.write("")
-                return 0
+                return NO_COMMERCIALS
         if check and proc.returncode:
             raise subprocess.CalledProcessError(proc.returncode, proc.args,
                                                 stream_gen.stdout_str(),

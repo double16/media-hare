@@ -152,7 +152,7 @@ def smart_comcut_cli(argv):
     if not workdir:
         workdir = config.get_work_dir()
 
-    common.cli_wrapper(smart_comcut_cli_run, args=args, dry_run=dry_run, keep=keep, workdir=workdir, preset=preset,
+    return common.cli_wrapper(smart_comcut_cli_run, args=args, dry_run=dry_run, keep=keep, workdir=workdir, preset=preset,
                        force_encode=force_encode, crop_frame_op=crop_frame_op, crop_frame_fixed=crop_frame_fixed,
                        desired_video_codecs=desired_video_codecs,
                        commercial_details=commercial_details, strict=strict, all_videos=all_videos, sigma=sigma,
@@ -165,6 +165,7 @@ def _breaks_to_populated(breaks: list[edl_util.EdlEvent]) -> list[bool]:
 
 def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encode,
                          crop_frame_op, crop_frame_fixed, desired_video_codecs, commercial_details, strict, all_videos, sigma) -> int:
+    return_code = 0
     for arg in args:
         for root, dirs, files in os.walk(arg, topdown=True):
             dirs.sort()
@@ -193,7 +194,7 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
                         if cc_return_code == 255:
                             return cc_return_code
                     if os.access(edl_path, os.R_OK):
-                        has_com, commercial_breaks, duration_adjustment = edl_util.parse_commercials(edl_path, duration, True)
+                        has_com, commercial_breaks, duration_adjustment = edl_util.parse_commercials(edl_path, total_duration, True)
                         commercial_break_count = len(commercial_breaks)
                         adjusted_duration -= duration_adjustment
                 # remove the following else to consider already cut durations
@@ -220,14 +221,13 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
 
             # Ignore special longer episodes, such as the pilot
             episode_common_duration = common.get_common_episode_duration(list(map(lambda e: e['info'], videos)))
+            videos = list(filter(lambda e: episode_common_duration == common.round_episode_duration(e['info']), videos))
+            if len(videos) == 0:
+                continue
             expected_adjusted_duration = get_expected_adjusted_duration(videos[0]['info'])
             logger.info("%s: target episode duration %s, expected episode duration %s", show_label,
                         common.seconds_to_timespec(episode_common_duration),
                         common.seconds_to_timespec(expected_adjusted_duration))
-            videos = list(filter(lambda e: episode_common_duration == common.round_episode_duration(e['info']), videos))
-
-            if len(videos) == 0:
-                continue
             if len(videos) < VIDEO_MIN_COUNT:
                 logger.error(f"{show_label}: Need at least {VIDEO_MIN_COUNT} videos to compute average")
                 continue
@@ -276,7 +276,7 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
                 f"{edl_util.pretty_print_commercial_breaks(aligned_commercial_breaks)}"
             )
 
-            commercial_break_count_min = math.floor((commercial_break_histo_data_count * 9) / 10)
+            commercial_break_count_min = max(2, math.floor((commercial_break_histo_data_count * 9) / 10))
             target_commercial_breaks = dict(
                 filter(lambda x: x[1] >= commercial_break_count_min, commercial_break_histo.items()))
             if len(target_commercial_breaks) != 1:
@@ -344,9 +344,10 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
                     if dry_run:
                         logger.info("cut %s", filepath)
                     else:
-                        cut(filepath, keep=keep, workdir=workdir, preset=preset, force_encode=force_encode,
-                            crop_frame_op=crop_frame_op, crop_frame_fixed=crop_frame_fixed,
-                            desired_video_codecs=desired_video_codecs)
+                        if cut(filepath, keep=keep, workdir=workdir, preset=preset, force_encode=force_encode,
+                               crop_frame_op=crop_frame_op, crop_frame_fixed=crop_frame_fixed,
+                               desired_video_codecs=desired_video_codecs) != 0:
+                            return_code = 255
                 else:
                     logger.error(
                         f"{filepath} comskip FAILURE, {common.seconds_to_timespec(adjusted_duration)}"
@@ -355,7 +356,7 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
                 videos_progress.progress(video_idx)
             videos_progress.stop()
 
-    return 0
+    return return_code
 
 
 def duration_error_range_seconds(average_duration, strict=False, sigma=None):
@@ -386,7 +387,11 @@ def cut(filepath, keep=False, workdir=None, preset=None, force_encode=False,
     basename = os.path.basename(filepath)
     tempfilename = f"{dirname}/.~{basename.replace('.mkv', '.transcoded.mkv')}"
     if common.assert_not_transcoding(filepath, exit=False) != 0:
-        return
+        return 255
+    keeppath = f"{dirname}/.~{basename}"
+    if keep and os.path.lexists(keeppath):
+        logger.error(f"Backup already exists: {keeppath}")
+        return 255
     cut_return_code = comcut(filepath, tempfilename, delete_edl=False, force_clear_edl=True, workdir=workdir,
                              preset=preset, force_encode=force_encode, crop_frame_op=crop_frame_op,
                              crop_frame_fixed=crop_frame_fixed,
@@ -394,7 +399,7 @@ def cut(filepath, keep=False, workdir=None, preset=None, force_encode=False,
     if cut_return_code != 0:
         if os.path.exists(tempfilename):
             os.remove(tempfilename)
-        return
+        return cut_return_code
     # filepath_stat = os.stat(filepath)
     # if os.stat(tempfilename).st_size < (filepath_stat.st_size / 2):
     #     logger.error(f"Cut file is less than half of original, skipping")
@@ -402,19 +407,19 @@ def cut(filepath, keep=False, workdir=None, preset=None, force_encode=False,
     #     return
 
     if keep:
-        keeppath = f"{dirname}/.~{basename}"
         try:
-            os.replace(filepath, keeppath)
+            os.link(filepath, keeppath)
         except OSError:
             logger.error(f"Failed to keep file: {filepath} to {keeppath}")
-            return
+            return 255
 
     try:
         os.replace(tempfilename, filepath)
     except OSError:
         logger.error(f"Failed to move converted file: {tempfilename} to {filepath}")
+        return 255
 
-    return
+    return 0
 
 
 if __name__ == '__main__':

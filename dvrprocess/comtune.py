@@ -14,8 +14,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, Future
+from contextlib import nullcontext
 from functools import lru_cache
 from itertools import product
 from math import ceil
@@ -30,7 +32,8 @@ import common
 from comchap import comchap, build_comskip_ini, find_comskip_ini, get_expected_adjusted_duration, \
     INI_GROUP_MAIN_SETTINGS, INI_GROUP_MAIN_SCORING, INI_GROUP_GLOBAL_REMOVES, INI_GROUP_LOGO_FINDING, \
     INI_GROUP_LOGO_INTERPRETATION, INI_GROUP_VERSIONS, INI_ITEM_VERSIONS_VIDEO_STATS, INI_ITEM_VERSIONS_GAD_TUNING, \
-    INI_GROUP_DETAILED_SETTINGS, get_comskip_hwassist_options, INI_GROUP_INPUT_CORRECTION
+    INI_GROUP_DETAILED_SETTINGS, get_comskip_hwassist_options, get_comskip_audio_options, \
+    comskip_supports_audio_stream, INI_GROUP_INPUT_CORRECTION
 from common import tools, config, constants, edl_util, progress, fsutil
 
 TUNE_SHOW_MIN_VIDEO_COUNT = 5
@@ -311,10 +314,15 @@ Automated tuning of comskip configurations. Considers show seasons as a group.
 Usage: {sys.argv[0]} file | dir
 
 -p, --processes=2
+    Limit concurrent media processing.
+    --csv-processes=N
+    Limit concurrent CSV fitness processing (default: CPU count * 3).
 -t, --time-limit={config.get_global_config_option('background_limits', 'time_limit')}
     Limit runtime. Set to 0 for no limit.
 -e, --expensive
     Tune parameters that are expensive to compute, i.e. require processing of video for each value combination.
+--disable-plateau-stop
+    Continue the genetic search even when fitness plateaus.
 --verbose
 -n, --dry-run
 --work-dir={config.get_work_dir()}
@@ -329,11 +337,14 @@ def comtune(*args, **kwargs):
 
 def do_comtune(infile, verbose=False, workdir=None, force=0, dry_run=False):
     # TODO: use pypad with fitness function that fits for sigma on commercial lengths and sigma on show lengths
+    if dry_run:
+        logger.info("Would tune %s", infile)
+        return 0
     if workdir is None:
         workdir = os.path.dirname(os.path.abspath(infile))
     comskip_ini = find_comskip_starter_ini()
     try:
-        ensure_framearray(infile, os.path.basename(infile) + CSV_SUFFIX_BLACKFRAME, comskip_ini, workdir=workdir,
+        ensure_framearray(infile, temporary_basename(infile) + CSV_SUFFIX_BLACKFRAME, comskip_ini, workdir=workdir,
                           dry_run=dry_run, force=force > 1)
     except subprocess.CalledProcessError:
         return 255
@@ -341,9 +352,7 @@ def do_comtune(infile, verbose=False, workdir=None, force=0, dry_run=False):
     max_avg_brightness, max_volume, non_uniformity = compute_black_frame_tunings(infile, workdir)
     infile_base, csv_path, video_ini = paths(infile, workdir)
     write_ini(video_ini, max_avg_brightness=max_avg_brightness, max_volume=max_volume, non_uniformity=non_uniformity)
-    comchap(infile, infile, force=True, delete_edl=False, backup_edl=True, workdir=workdir)
-
-    return 0
+    return comchap(infile, infile, force=True, delete_edl=False, backup_edl=True, workdir=workdir)
 
 
 def compute_black_frame_tunings(infile, workdir) -> tuple[Union[int, None], Union[int, None], Union[int, None]]:
@@ -353,7 +362,7 @@ def compute_black_frame_tunings(infile, workdir) -> tuple[Union[int, None], Unio
     :return: max_avg_brightness, max_volume, non_uniformity
     """
     infile_base, csv_path, video_ini = paths(infile, workdir,
-                                             infile_base=os.path.basename(infile) + CSV_SUFFIX_BLACKFRAME)
+                                             infile_base=temporary_basename(infile) + CSV_SUFFIX_BLACKFRAME)
     if not os.path.exists(csv_path):
         return None, None, None
     data = numpy.genfromtxt(csv_path, skip_header=2, delimiter=',')
@@ -456,6 +465,8 @@ def is_tuned(path, workdir):
     if os.path.isfile(path):
         infile_base, csv_path, ini_path = paths(path, workdir)
     if os.path.isdir(path):
+        if os.path.exists(os.path.join(path, '.comtune-pending')):
+            return False
         ini_path = os.path.join(os.path.abspath(path), 'comskip.ini')
     logger.debug("is_tuned(%s) looking for config %s", path, ini_path)
 
@@ -497,15 +508,19 @@ def solution_repl(genes: list[ComskipGene], solution):
     return ','.join(vals)
 
 
+def temporary_basename(infile):
+    return hashlib.sha256(os.path.abspath(infile).encode('utf-8')).hexdigest()
+
+
 def edl_tempfile(infile, workdir):
     tempdir = workdir if workdir else os.path.dirname(os.path.abspath(infile))
-    return os.path.join(tempdir, f'.~{os.path.splitext(os.path.basename(infile))[0]}.edl')
+    return os.path.join(tempdir, f'.~{temporary_basename(infile)}.edl')
 
 
 def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdir, dry_run=False, force=0,
               expensive_genes=False, check_compute=True,
               num_generations=0, comskip_defaults: configparser.ConfigParser = None, experimental=False,
-              file_sample_size=None) -> \
+              file_sample_size=None, media_limit=None, csv_limit=None) -> \
         (object, list, list, list, progress.progress, str):
     """
     Creates and returns a fitness function for comskip parameters for the given video files.
@@ -568,7 +583,7 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
     if os.path.isfile(comskip_ini_path):
         config = configparser.ConfigParser()
         config.read(comskip_ini_path)
-        if 'max_avg_brightness' in config[INI_GROUP_MAIN_SETTINGS]:
+        if config.has_option(INI_GROUP_MAIN_SETTINGS, 'max_avg_brightness'):
             black_frame_tuning_done = True
 
     if not black_frame_tuning_done:
@@ -579,11 +594,11 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
             try:
                 framearray_results.append(
                     thread_pool.submit(ensure_framearray,
-                                       file_path, os.path.basename(file_path) + CSV_SUFFIX_BLACKFRAME,
+                                       file_path, temporary_basename(file_path) + CSV_SUFFIX_BLACKFRAME,
                                        comskip_starter_ini, workdir,
                                        dry_run,
-                                       True))
-            except [subprocess.CalledProcessError, KeyboardInterrupt] as e:
+                                       True, media_limit))
+            except (subprocess.CalledProcessError, KeyboardInterrupt) as e:
                 thread_pool.shutdown(cancel_futures=True)
                 raise e
         video_stats_progress = progress.progress('blackframe tuning', 0, len(framearray_results) - 1)
@@ -622,7 +637,7 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
         write_ini(comskip_ini_path,
                   max_avg_brightness=int(median(max_avg_brightness_list)) if max_avg_brightness_list else None,
                   non_uniformity=int(median(non_uniformity_list)) if non_uniformity_list else None,
-                  max_volume=int(median(max_volume_list)) if non_uniformity_list else None,
+                  max_volume=int(median(max_volume_list)) if max_volume_list else None,
                   )
 
     # construct list of genes
@@ -684,7 +699,7 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
         for video_info in dvr_infos_sample:
             file_path = video_info[constants.K_FORMAT]['filename']
             csvfile = common.replace_extension(
-                os.path.join(workdir, common.remove_extension(os.path.basename(file_path)) + csv_suffix),
+                os.path.join(workdir, temporary_basename(file_path) + csv_suffix),
                 'csv')
             edlfile = edl_tempfile(file_path, workdir)
             if os.path.exists(edlfile):
@@ -698,7 +713,8 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
                                               video_info=video_info,
                                               edlfile=edlfile,
                                               dry_run=dry_run,
-                                              force_csv_regen=(force > 1 or not black_frame_tuning_done)
+                                              force_csv_regen=(force > 1 or not black_frame_tuning_done),
+                                              media_limit=media_limit, csv_limit=csv_limit
                                               ))
 
         for result_idx, result in enumerate(results):
@@ -707,9 +723,6 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
                 raise StopIteration('over loaded')
             try:
                 result.result()
-            except subprocess.CalledProcessError:
-                # generate fitness with the files we have
-                pass
             except KeyboardInterrupt as e:
                 thread_pool.shutdown(cancel_futures=True)
                 os.remove(comskip_fitness_ini_path)
@@ -764,17 +777,18 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
 
 
 def csv_and_comchap_generate(file_path, comskip_ini_path, comskip_fitness_ini_path, csvfile, workdir, video_info,
-                             edlfile, dry_run, force_csv_regen):
+                             edlfile, dry_run, force_csv_regen, media_limit=None, csv_limit=None):
     if force_csv_regen:
         if os.path.exists(csvfile) and os.stat(csvfile).st_mtime < os.stat(comskip_ini_path).st_mtime:
             logger.debug("Removing old csv file %s", csvfile)
             os.remove(csvfile)
     ensure_framearray(file_path, common.remove_extension(os.path.basename(csvfile)), comskip_fitness_ini_path, workdir,
-                      dry_run)
+                      dry_run, media_limit=media_limit)
     if not os.path.exists(csvfile):
         raise Exception(f"{csvfile} was not generated")
 
-    comchap(file_path, file_path,
+    with csv_limit if csv_limit is not None else nullcontext():
+        result = comchap(file_path, file_path,
             leaf_comskip_ini=comskip_fitness_ini_path,
             workdir=workdir,
             input_info=video_info,
@@ -784,6 +798,8 @@ def csv_and_comchap_generate(file_path, comskip_ini_path, comskip_fitness_ini_pa
             use_csv=True,
             csvfile=csvfile,
             force=True)
+    if result != 0:
+        raise subprocess.CalledProcessError(result, ['comchap', file_path])
 
 
 def fitness_value(sigma: float, expected_adjusted_duration_diff: float, count_of_non_defaults: float,
@@ -864,19 +880,22 @@ def histogram(data, idx: int, min_value_excl: int, min_count_excl: int):
     return h2
 
 
-def ensure_framearray(infile, infile_base, comskip_ini, workdir, dry_run=False, force=False):
+def ensure_framearray(infile, infile_base, comskip_ini, workdir, dry_run=False, force=False, media_limit=None):
     infile_base, csv_path, _ = paths(infile, workdir, infile_base=infile_base)
     if not force and os.path.isfile(csv_path):
         return
     command = []
     # command.extend(["-v", "9"])
     command.extend(get_comskip_hwassist_options())
-    command.extend(["--quiet", "--csvout",
+    if comskip_supports_audio_stream(tools.comskip):
+        command.extend(get_comskip_audio_options(tools.comskip, common.find_input_info(infile)))
+    command.extend(["--csvout",
                     f"--ini={comskip_ini}",
                     f"--output={workdir}", f"--output-filename={infile_base}", infile])
     logger.info(tools.comskip.array_as_command(command))
     if not dry_run:
-        tools.comskip.run(command, check=True)
+        with media_limit if media_limit is not None else nullcontext():
+            tools.comskip.run(command, check=True)
 
 
 @lru_cache(maxsize=None)
@@ -983,7 +1002,10 @@ def initial_solution_values_from_ini(path) -> dict[ComskipGene, list]:
 
 
 def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, expensive_genes=False, check_compute=True,
-              processes=0, experimental=False):
+              processes=0, experimental=False, return_code=None, csv_processes=None, disable_plateau_stop=False):
+    if dry_run:
+        logger.info("Would tune show %s", season_dir)
+        return
     if len(files) < TUNE_SHOW_MIN_VIDEO_COUNT:
         logger.warning("too few video files %d to tune %s, need %d", len(files), season_dir, TUNE_SHOW_MIN_VIDEO_COUNT)
         return
@@ -1018,20 +1040,39 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
     keep_elitism = 5
     file_sample_size = None  # 15
 
-    thread_pool = ThreadPoolExecutor(max_workers=processes)
+    csv_processes = csv_processes if csv_processes is not None else max(1, common.core_count()*3)
+    thread_pool = ThreadPoolExecutor(max_workers=processes + csv_processes)
+    media_limit = threading.BoundedSemaphore(processes)
+    csv_limit = threading.BoundedSemaphore(csv_processes)
+    tuning_progress = None
     try:
-        fitness_func, genes, gene_space, gene_type, tuning_progress, fitness_json_path = setup_gad(
-            process_pool=process_pool, thread_pool=thread_pool, files=files, workdir=workdir, dry_run=dry_run,
-            force=force, comskip_defaults=comskip_defaults,
-            expensive_genes=expensive_genes, check_compute=check_compute, num_generations=num_generations,
-            experimental=experimental,
-            file_sample_size=file_sample_size,
-        )
-    except UserWarning as e:
-        logger.warning(e.args[0])
-        thread_pool.shutdown(cancel_futures=True)
-        return
+        try:
+            fitness_func, genes, gene_space, gene_type, tuning_progress, fitness_json_path = setup_gad(
+                process_pool=process_pool, thread_pool=thread_pool, files=files, workdir=workdir, dry_run=dry_run,
+                force=force, comskip_defaults=comskip_defaults,
+                expensive_genes=expensive_genes, check_compute=check_compute, num_generations=num_generations,
+                experimental=experimental,
+                file_sample_size=file_sample_size, media_limit=media_limit, csv_limit=csv_limit,
+            )
+        except UserWarning as e:
+            logger.warning(e.args[0])
+            return
+        return _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip_defaults,
+                             target_comskip_ini, gad_state_filename, gad_state_filename_tmp, gad_state_ini_filename,
+                             num_generations, sol_per_pop, num_parents_mating, keep_elitism,
+                             fitness_func, genes, gene_space, gene_type, fitness_json_path, disable_plateau_stop)
+    finally:
+        try:
+            thread_pool.shutdown(cancel_futures=True)
+        finally:
+            if tuning_progress is not None:
+                tuning_progress.stop()
 
+
+def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip_defaults, target_comskip_ini,
+                  gad_state_filename, gad_state_filename_tmp, gad_state_ini_filename, num_generations, sol_per_pop,
+                  num_parents_mating, keep_elitism, fitness_func, genes, gene_space, gene_type, fitness_json_path,
+                  disable_plateau_stop=False):
     initial_solution_values = GENE_INITIAL_SOLUTION_VALUES.copy()
 
     # scan for other seasons to include comskip.ini as initial solutions
@@ -1073,6 +1114,9 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
 
         if len(best_fitness) > (stable_gen_first_idx + stable_gen_count) and len(set(best_fitness[-stable_gen_count:])) == 1:
             logger.info("Stable fitness %s at generation %d", best_fitness[-1], ga_instance.generations_completed)
+            if not disable_plateau_stop:
+                logger.info("Stopping genetic search due to fitness plateau")
+                return "stop"
 
         return None
 
@@ -1138,10 +1182,7 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
         ga_instance.best_solutions.pop()
 
     ga_instance.run()
-    tuning_progress.stop()
     solution, solution_fitness, solution_idx = ga_instance.best_solution(pop_fitness=ga_instance.last_generation_fitness)
-
-    thread_pool.shutdown()
 
     logger.info(
         "Parameters of the best solution : {solution}".format(solution=solution_repl(genes, solution)))
@@ -1165,7 +1206,8 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
         if len(val) > 1:
             config_default = comskip_defaults.get(config[0], config[1], fallback=None)
             logger.info(f"{config} did not contribute to fitness: {val} (default {config_default})")
-            if config_default in [None, val, str(genes[idx].default_value)] and genes[idx].exclude_if_default:
+            if (config_default is None or config_default in val or
+                    config_default == str(genes[idx].default_value)) and genes[idx].exclude_if_default:
                 logger.info(f"{config} removing because the default value is part of the solution space")
                 solution[idx] = None
             if isinstance(genes[idx].space, list) and len(genes[idx].space) == len(val):
@@ -1177,6 +1219,9 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
     logger.info(
         "Parameters of the adjusted solution : {solution}".format(solution=solution_repl(genes, solution)))
 
+    pending_path = os.path.join(season_dir, '.comtune-pending')
+    with open(pending_path, 'w'):
+        pass
     write_ini_from_solution(target_comskip_ini, genes, solution,
                             comskip_defaults=comskip_defaults,
                             write_complete_config=True)
@@ -1189,15 +1234,36 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
     if os.path.isfile(gad_state_ini_filename):
         os.remove(gad_state_ini_filename)
 
-    return_code = common.ReturnCodeReducer()
+    if return_code is None:
+        return_code = common.ReturnCodeReducer()
+
+    remaining = len(files)
+    failed = False
+
+    def worker_done(code):
+        nonlocal remaining, failed
+        return_code.callback(code)
+        failed = failed or code != 0
+        remaining -= 1
+        if remaining == 0 and not failed:
+            try:
+                os.remove(pending_path)
+            except OSError:
+                logger.exception('Could not mark %s as completed', season_dir)
+                return_code.callback(255)
+
+    def worker_error(e):
+        common.error_callback_dump(e)
+        worker_done(255)
+
     for filepath in files:
         process_pool.apply_async(common.pool_apply_wrapper(comchap), (filepath, filepath),
                                  {'force': True,
                                   'delete_edl': False,
                                   'backup_edl': True,
                                   'workdir': workdir},
-                                 callback=return_code.callback,
-                                 error_callback=common.error_callback_dump)
+                                 callback=worker_done,
+                                 error_callback=worker_error)
 
 
 def comtune_cli(argv) -> int:
@@ -1209,16 +1275,18 @@ def comtune_cli(argv) -> int:
     force = 0
     dry_run = False
     expensive_genes = False
+    disable_plateau_stop = False
     check_compute = True
     time_limit = int(config.get_global_config_time_seconds('background_limits', 'time_limit'))
 
     processes = config.get_global_config_int('background_limits', 'processes',
                                              fallback=max(1, int(common.core_count() / 2) - 1))
+    csv_processes = max(1, common.core_count()*3)
 
     try:
         opts, args = getopt.getopt(list(argv), "hfnep:t:",
                                    ["help", "verbose", "work-dir=", "force", "dry-run", "processes=", "time-limit=",
-                                    "expensive", "no-curses"])
+                                    "expensive", "no-curses", "csv-processes=", "disable-plateau-stop"])
     except getopt.GetoptError:
         usage()
         return 255
@@ -1247,6 +1315,14 @@ def comtune_cli(argv) -> int:
             check_compute = False
         elif opt in ["-e", "--expensive"]:
             expensive_genes = True
+        elif opt == "--csv-processes":
+            csv_processes = int(arg)
+        elif opt == "--disable-plateau-stop":
+            disable_plateau_stop = True
+
+    if processes < 1 or csv_processes < 1:
+        print("process counts must be positive", file=sys.stderr)
+        return 255
 
     if check_compute and not common.should_start_processing():
         print("not enough compute available", file=sys.stderr)
@@ -1255,13 +1331,15 @@ def comtune_cli(argv) -> int:
     if not args:
         args = common.get_media_paths()
 
-    common.cli_wrapper(comtune_cli_run, media_paths=args, verbose=verbose, workdir=workdir, force=force,
+    return common.cli_wrapper(comtune_cli_run, media_paths=args, verbose=verbose, workdir=workdir, force=force,
                        dry_run=dry_run, expensive_genes=expensive_genes, check_compute=check_compute,
-                       time_limit=time_limit, processes=processes, no_curses=no_curses)
+                       time_limit=time_limit, processes=processes, csv_processes=csv_processes, no_curses=no_curses,
+                       disable_plateau_stop=disable_plateau_stop)
 
 
 def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, dry_run: bool, expensive_genes: bool,
-                    check_compute: bool, time_limit: int, processes: int) -> int:
+                    check_compute: bool, time_limit: int, processes: int, csv_processes=None,
+                    disable_plateau_stop=False) -> int:
     logger.debug("work_dir is %s, processes is %s", workdir, processes)
 
     time_start = time.time()
@@ -1270,6 +1348,13 @@ def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, 
 
     return_code = common.ReturnCodeReducer()
     process_pool = Pool(processes=processes)
+
+    class StopProcessing(Exception):
+        pass
+
+    def worker_error(e):
+        common.error_callback_dump(e)
+        return_code.callback(255)
 
     def single_file_tune(f):
         if is_tuned(f, workdir) and force == 0:
@@ -1283,7 +1368,7 @@ def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, 
                                       'force': force,
                                       'dry_run': dry_run},
                                      callback=return_code.callback,
-                                     error_callback=common.error_callback_dump)
+                                     error_callback=worker_error)
 
     def should_stop() -> bool:
         if time_start is not None:
@@ -1311,8 +1396,7 @@ def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, 
             else:
                 for root, dirs, files in os.walk(media_path):
                     if should_stop():
-                        process_pool.close()
-                        return return_code.code()
+                        raise StopProcessing()
                     random.shuffle(dirs)
                     random.shuffle(files)
                     video_files = common.filter_video_files(root, files)
@@ -1328,26 +1412,32 @@ def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, 
                                 tune_show(season_dir=season_dir, process_pool=process_pool, files=video_files,
                                           workdir=workdir,
                                           dry_run=dry_run, force=force, expensive_genes=expensive_genes,
-                                          check_compute=check_compute, processes=processes, experimental=False)
+                                          check_compute=check_compute, processes=processes, experimental=False,
+                                          return_code=return_code, csv_processes=csv_processes,
+                                          disable_plateau_stop=disable_plateau_stop)
                         except KeyboardInterrupt as e:
                             raise e
-                        except BaseException as e:
+                        except Exception as e:
                             logger.error(f"Skipping show {season_dir}, uncaught exception: {str(e)}", exc_info=e)
+                            return_code.callback(255)
                     else:
                         for filepath in video_files:
                             if should_stop():
-                                process_pool.close()
-                                return return_code.code()
+                                raise StopProcessing()
                             single_file_tune(filepath)
             if should_stop():
-                process_pool.close()
-                return return_code.code()
+                raise StopProcessing()
 
+        process_pool.close()
+    except StopProcessing:
         process_pool.close()
     except KeyboardInterrupt:
         logger.info("User interrupt, waiting for pool to finish")
         return_code.set_code(130)
         process_pool.terminate()
+    except BaseException:
+        process_pool.terminate()
+        raise
     finally:
         common.pool_join_with_timeout(process_pool)
         time_progress.stop()
