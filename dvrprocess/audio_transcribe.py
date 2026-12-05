@@ -11,14 +11,13 @@ from statistics import mean, stdev
 from typing import Union
 
 import pysrt
-import whisper
 from pysrt import SubRipItem, SubRipFile, SubRipTime
 from thefuzz import fuzz
 
 import common
 from common import tools, constants, edl_util, progress
 from dvrprocess.common.proc_invoker import StreamCapturingProgress
-from profanity_filter import srt_words_to_sentences, SUBTITLE_TEXT_TO_PLAIN_WS, \
+from profanity_filter import load_whisper_model, srt_words_to_sentences, SUBTITLE_TEXT_TO_PLAIN_WS, \
     SUBTITLE_TEXT_TO_PLAIN_SQUEEZE_WS
 
 DEFAULT_MODEL = "medium"
@@ -84,7 +83,7 @@ def audio_transcribe(input_path, freq=DEFAULT_FREQ, words_path=None, text_path=N
     if model_name in WHISPER_MODELS:
         model = WHISPER_MODELS[model_name]
     else:
-        model = whisper.load_model(model_name)
+        model = load_whisper_model(model_name)
         WHISPER_MODELS[model_name] = model
 
 
