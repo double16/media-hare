@@ -2,6 +2,8 @@ import logging
 import re
 import unittest
 
+import pysrt
+
 import profanity_filter
 
 
@@ -655,3 +657,40 @@ class ProfanityFilterTest(unittest.TestCase):
 if __name__ == '__main__':
     logging.getLogger().setLevel(logging.DEBUG)
     unittest.main()
+
+
+class CensorWordTimelineTest(unittest.TestCase):
+    def mute(self, text, words, *, stop=(), allow=(), start=0, end=2000):
+        censor = [re.compile(profanity_filter.phrase_to_pattern(phrase), re.IGNORECASE)
+                  for phrase in ('awful dreadful', 'awful', 'dreadful')]
+        _, _, ranges = profanity_filter._filter_text(censor, stop, allow, text)
+        timeline = profanity_filter.CensorWordTimeline(
+            [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], 'eng')
+        return timeline.mute_spans(text, ranges, start, end)
+
+    def test_word_intervals(self):
+        words = [('well', 100, 180), ('awful', 200, 300), ('dreadful', 350, 400),
+                 ('and', 450, 500), ('awful', 550, 650)]
+        self.assertEqual([(200, 400), (550, 650)], self.mute(
+            r'{\an7}Well awful dreadful\Nand awful', words))
+        self.assertEqual([(200, 400)], self.mute(
+            'Dreadful awful', [('dreadful', 200, 300), ('awful', 350, 400)]))
+        self.assertEqual([(200, 300)], self.mute('Well awful', words, end=325))
+        self.assertEqual([(350, 400)], self.mute('Dreadful and', words, start=325, end=520))
+
+    def test_full_cue_fallback(self):
+        for text, words in [
+            ('Well awful', []),
+            ('Well awful dreadful', [('well', 100, 180), ('awful', 200, 300)]),
+            ('Awful', [('awful', 200, 300), ('awful', 350, 450)]),
+            ('Awful @#$', [('awful', 200, 300)]),
+        ]:
+            with self.subTest(text=text, words=words):
+                self.assertEqual([(0, 2000)], self.mute(text, words))
+        self.assertEqual([(0, 2000)], self.mute(
+            'Well awful', [('well', 100, 180), ('awful', 200, 300)], stop=[re.compile('Well')]))
+
+    def test_allowed_word_does_not_get_an_interval(self):
+        words = [('awful', 200, 300), ('weather', 350, 400), ('dreadful', 450, 500)]
+        self.assertEqual([(450, 500)], self.mute(
+            'Awful weather dreadful', words, allow=[re.compile('Awful weather')]))

@@ -14,6 +14,7 @@ import tempfile
 from bisect import bisect_left, bisect_right
 from collections import Counter
 from difflib import SequenceMatcher
+from itertools import accumulate, groupby
 
 import torch
 import whisper
@@ -38,7 +39,7 @@ from common import subtitle, tools, config, constants, progress, edl_util, fsuti
 from common.proc_invoker import StreamCapturingProgress
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 14
+FILTER_VERSION = 15
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 
@@ -536,6 +537,14 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
                 logger.info(tools.ffmpeg.array_as_command(subtitle_extract_command))
             tools.ffmpeg.run(subtitle_extract_command, check=True)
 
+        timed_words = SubRipFile()
+        if (subtitle_srt_words or subtitle_words_idx is not None) and os.path.isfile(subtitle_words_filename):
+            try:
+                timed_words = pysrt.open(subtitle_words_filename)
+            except (OSError, UnicodeError, ValueError) as exc:
+                logger.warning("Cannot read word timings: %s", exc)
+        word_timeline = CensorWordTimeline(timed_words, language)
+
         # subtitles
         filtered_spans = []
         stopped_spans = []
@@ -549,12 +558,11 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
                 event.text = ASSA_TYPEFACE_REMOVE.sub('', event.text)
             if audio_to_text_subtitle_version:
                 logger.info("Subtitle from transcription, subtitle alignment skipped")
-            elif subtitle_words_filename and os.path.exists(subtitle_words_filename) and os.stat(
-                    subtitle_words_filename).st_size > 0:
+            elif timed_words:
                 ass_data_aligned = copy.deepcopy(ass_data)
                 try:
                     aligned, aligned_stats = fix_subtitle_audio_alignment(ass_data_aligned,
-                                                                          pysrt.open(subtitle_words_filename),
+                                                                          timed_words,
                                                                           lang=language,
                                                                           filename=base_filename,
                                                                           input_info=input_info)
@@ -580,12 +588,13 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
             for event_idx, event in enumerate(ass_data.events):
                 original_text = event.text
                 word_counts.append(subtitle_display_word_count(original_text))
-                filtered_text, stopped = filter_text(censor_list, stop_list, allow_list, original_text)
+                filtered_text, stopped, censor_ranges = _filter_text(censor_list, stop_list, allow_list, original_text)
                 filter_progress.progress(event_idx)
                 if filtered_text != original_text:
                     event.text = filtered_text
                     forced_events.append(event)
-                    filtered_spans.append([event.start, event.end])
+                    filtered_spans.extend(word_timeline.mute_spans(
+                        original_text, censor_ranges, event.start, event.end))
                     if stopped:
                         stopped_spans.append([event.start, event.end])
             extend_subtitle_display_times(ass_data, word_counts, media_duration_ms)
@@ -598,11 +607,10 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
             srt_data = pysrt.open(subtitle_original_filename)
             if audio_to_text_subtitle_version:
                 logger.info("Subtitle from transcription, subtitle alignment skipped")
-            elif subtitle_words_filename and os.path.exists(subtitle_words_filename) and os.stat(
-                    subtitle_words_filename).st_size > 0:
+            elif timed_words:
                 srt_data_aligned = copy.deepcopy(srt_data)
                 try:
-                    aligned, aligned_stats = fix_subtitle_audio_alignment(srt_data_aligned, pysrt.open(subtitle_words_filename),
+                    aligned, aligned_stats = fix_subtitle_audio_alignment(srt_data_aligned, timed_words,
                                                                           lang=language,
                                                                           filename=base_filename,
                                                                           input_info=input_info)
@@ -627,12 +635,13 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
             for event_idx, event in enumerate(srt_data):
                 original_text = event.text
                 word_counts.append(subtitle_display_word_count(original_text))
-                filtered_text, stopped = filter_text(censor_list, stop_list, allow_list, original_text)
+                filtered_text, stopped, censor_ranges = _filter_text(censor_list, stop_list, allow_list, original_text)
                 filter_progress.progress(event_idx)
                 if filtered_text != original_text:
                     event.text = filtered_text
                     srt_data_forced.data.append(event)
-                    filtered_spans.append([event.start.ordinal, event.end.ordinal])
+                    filtered_spans.extend(word_timeline.mute_spans(
+                        original_text, censor_ranges, event.start.ordinal, event.end.ordinal))
                     if stopped:
                         stopped_spans.append([event.start.ordinal, event.end.ordinal])
             extend_subtitle_display_times(srt_data, word_counts, media_duration_ms)
@@ -702,10 +711,7 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         if len(filtered_spans) > 0:
             mute_filters = []
             for span in filtered_spans:
-                if isinstance(span[0], int):
-                    mute_filters.append(f"volume=enable='between(t,{span[0] / 1000.0},{span[1] / 1000.0})':volume=0")
-                else:
-                    mute_filters.append(f"volume=enable='between(t,{span[0] / 1000.0},{span[1] / 1000.0})':volume=0")
+                mute_filters.append(f"volume=enable='between(t,{span[0] / 1000.0},{span[1] / 1000.0})':volume=0")
 
             common.map_opus_audio_stream(arguments, input_info['streams'][audio_original_idx],
                                          audio_stream_idx=streams_file,
@@ -1401,17 +1407,27 @@ def filter_text(censor_list: list[re.Pattern], stop_list: list[re.Pattern], allo
     :return: filtered text, True if phrase in stop list was found
     """
 
+    filtered, stopped, _ = _filter_text(censor_list, stop_list, allow_list, text)
+    return filtered, stopped
+
+
+def _filter_text(censor_list, stop_list, allow_list, text):
+    # Track source offsets through sequential substitutions, which can change text length.
+    origins = list(range(len(text)))
+    censor_ranges = []
+    pre_filtered = bool(PRE_FILTERED.search(text))
+
     allow_ranges: list[tuple] = []
     for allow_pattern in allow_list:
         try:
             for m in allow_pattern.finditer(text):
-                range, group = get_allow_range(m)
-                allow_ranges.append(range)
+                allowed_span, _ = get_allow_range(m)
+                allow_ranges.append(allowed_span)
         except re.error as e:
             print(f"ERROR in allow list: {allow_pattern.pattern}")
             raise e
 
-    if PRE_FILTERED.search(text):
+    if pre_filtered:
         text2 = PRE_FILTERED.sub(MASK_STR, text)
         if text2 == text:
             # We need the text to change to mute the audio
@@ -1422,13 +1438,37 @@ def filter_text(censor_list: list[re.Pattern], stop_list: list[re.Pattern], allo
         try:
             if matches_stop_pattern(stop_pattern, text, allow_ranges):
                 text = STOP_CLEAN_PATTERN.search(text).expand(fr"\1{MASK_STR}")
-                return text, True
+                return text, True, []
         except re.error as e:
             print(f"ERROR in stop list: {stop_pattern.pattern}")
             raise e
     for contains_pattern in censor_list:
         try:
-            text = contains_pattern.sub(lambda m: contains_pattern_repl(m, allow_ranges), text)
+            next_origins = []
+            cursor = 0
+
+            def replace_match(match):
+                nonlocal cursor
+                replacement = contains_pattern_repl(match, allow_ranges)
+                if replacement == match[0] or pre_filtered:
+                    return replacement
+                next_origins.extend(origins[cursor:match.start()])
+                cursor = match.end()
+                for group in range(1, len(match.groups()) + 1):
+                    start, end = match.span(group)
+                    if group % 2:
+                        if start >= 0:
+                            next_origins.extend(origins[start:end])
+                    else:
+                        positions = [position for position in origins[start:end] if position is not None]
+                        if positions:
+                            censor_ranges.append((positions[0], positions[-1] + 1))
+                        next_origins.extend([None] * len(MASK_STR))
+                return replacement
+
+            text = contains_pattern.sub(replace_match, text)
+            if cursor:
+                origins = next_origins + origins[cursor:]
         except re.error as e:
             print(f"ERROR in censor list: {contains_pattern.pattern}")
             raise e
@@ -1436,7 +1476,74 @@ def filter_text(censor_list: list[re.Pattern], stop_list: list[re.Pattern], allo
     text = TRAILING_PUNCUATION.sub(MASK_STR, text)
     # clean up redundant replacements
     text = REDUNANT_REPLACEMENTS.sub(MASK_STR, text)
-    return text, False
+    return text, False, censor_ranges
+
+
+# Ignore subtitle formatting and speaker annotations when matching spoken words.
+DISPLAY_WORDS = re.compile(
+    r"\{[^}]*}|<[^>]*>|\[[^\]]*]|\([^)]*\)|\\[Nn]|(?m:^[ \t]*-?[A-Z][A-Z .'-]+:)|"
+    r"(?P<word>[^\W_]+(?:['’][^\W_]+)*)"
+)
+
+
+class CensorWordTimeline:
+    def __init__(self, words, language):
+        self.language = language
+        self.words = sorted(words, key=lambda word: word.start.ordinal)
+        self.starts = [word.start.ordinal for word in self.words]
+        self.ends = [word.end.ordinal for word in self.words]
+        self.max_ends = list(accumulate(self.ends, max))
+        self.tokens = [_transcribed_word_to_plain_tokens(word.text, language) for word in self.words]
+
+    def mute_spans(self, text, censor_ranges, start, end):
+        fallback = [(start, end)]
+        if not censor_ranges or not self.words:
+            return fallback
+        displayed = []
+        censored = set()
+        unmatched_ranges = set(censor_ranges)
+        for match in DISPLAY_WORDS.finditer(text):
+            if match.lastgroup != 'word':
+                continue
+            tokens = _transcribed_word_to_plain_tokens(match[0], self.language)
+            overlapping = {(left, right) for left, right in censor_ranges
+                           if left < match.end() and match.start() < right}
+            if overlapping and tokens:
+                censored.update(range(len(displayed), len(displayed) + len(tokens)))
+                unmatched_ranges.difference_update(overlapping)
+            displayed.extend(tokens)
+        if not censored or unmatched_ranges:
+            return fallback
+
+        heard = [(token, index)
+                 for index in range(bisect_right(self.max_ends, start), bisect_left(self.starts, end))
+                 if self.ends[index] > start
+                 for token in self.tokens[index]]
+
+        def match_in_order(display, transcript):
+            remaining = iter(transcript)
+            return [next((position for position in remaining if heard[position][0] == token), None)
+                    for token in display]
+
+        # The earliest and latest complete matches bound every possible ordered match.
+        earliest = match_in_order(displayed, range(len(heard)))
+        latest = match_in_order(reversed(displayed), reversed(range(len(heard))))[::-1]
+        if None in earliest or any(earliest[i] != latest[i] for i in censored):
+            return fallback
+        masked_positions = {earliest[i] for i in censored}
+        masked_words = {heard[position][1] for position in masked_positions}
+        if any(index in masked_words and position not in masked_positions
+               for position, (_, index) in enumerate(heard)):
+            return fallback
+        if any(self.starts[i] < 0 or self.starts[i] >= self.ends[i]
+               or _is_transcribed_word_suspicious(self.words[i], self.language) for i in masked_words):
+            return fallback
+
+        spans = []
+        for _, run in groupby(enumerate(sorted(masked_words)), key=lambda pair: pair[1] - pair[0]):
+            indices = [index for _, index in run]
+            spans.append((self.starts[indices[0]], max(self.ends[index] for index in indices)))
+        return spans
 
 
 def get_allow_range(m: re.Match[str]) -> tuple[tuple[int, int], str]:
@@ -2148,11 +2255,7 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
     align_progress.progress(2)
 
     original_texts = [event.text() for event in events]
-    display_tokens = re.compile(
-        r"\{[^}]*}|<[^>]*>|\[[^\]]*]|\([^)]*\)|\\[Nn]|(?m:^[ \t]*-?[A-Z][A-Z .'-]+:)|"
-        r"(?P<word>[^\W_]+(?:['’][^\W_]+)*)"
-    )
-    display_matches = [[match for match in display_tokens.finditer(text) if match.lastgroup == 'word']
+    display_matches = [[match for match in DISPLAY_WORDS.finditer(text) if match.lastgroup == 'word']
                        for text in original_texts]
     displayed_tokens = [[token for match in matches for token in _transcribed_word_to_plain_tokens(match[0], lang)]
                         for matches in display_matches]
