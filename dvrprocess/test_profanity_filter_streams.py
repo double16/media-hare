@@ -271,6 +271,7 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             self.assertTrue("'-metadata:s:a:1', 'title=Original'" in arguments_str,
                             'Original audio expected: ' + arguments_str)
             self.assertTrue("':volume=0" in arguments_str, 'audio filter with mute expected: ' + arguments_str)
+            self.assertIn("asetnsamples=n=128:p=0,volume=", arguments_str)
             self.assertTrue(
                 f"{constants.K_AUDIO_TO_TEXT_VERSION}={profanity_filter.AUDIO_TO_TEXT_VERSION}" in arguments_str,
                 'audio2text version expected: ' + arguments_str)

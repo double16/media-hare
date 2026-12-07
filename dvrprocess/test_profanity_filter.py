@@ -669,14 +669,28 @@ class CensorWordTimelineTest(unittest.TestCase):
         return timeline.mute_spans(text, ranges, start, end)
 
     def test_word_intervals(self):
-        words = [('well', 100, 180), ('awful', 200, 300), ('dreadful', 350, 400),
-                 ('and', 450, 500), ('awful', 550, 650)]
-        self.assertEqual([(200, 400), (550, 650)], self.mute(
+        words = [('well', 100, 180), ('awful', 200, 310), ('dreadful', 350, 400),
+                 ('and', 450, 500), ('awful', 550, 660)]
+        self.assertEqual([(200, 400), (550, 660)], self.mute(
             r'{\an7}Well awful dreadful\Nand awful', words))
         self.assertEqual([(200, 400)], self.mute(
-            'Dreadful awful', [('dreadful', 200, 300), ('awful', 350, 400)]))
-        self.assertEqual([(200, 300)], self.mute('Well awful', words, end=325))
-        self.assertEqual([(350, 400)], self.mute('Dreadful and', words, start=325, end=520))
+            'Dreadful awful', [('dreadful', 200, 310), ('awful', 350, 400)]))
+        self.assertEqual([(200, 310)], self.mute('Well awful', words, end=325))
+        self.assertEqual([(325, 400)], self.mute('Dreadful and', words, start=325, end=520))
+
+    def test_short_word_gets_bounded_lead_in(self):
+        words = [('a', 380, 500), ('awful', 500, 580), ('day', 580, 800)]
+        self.assertEqual([(420, 580)], self.mute('a awful day', words))
+        boundary_words = [('a', 700, 820), ('awful', 820, 920), ('day', 920, 1060)]
+        self.assertEqual([(760, 920)], self.mute('a awful day', boundary_words))
+        self.assertEqual([(470, 580)], self.mute('awful day', words, start=470))
+
+    def test_one_uncensored_substitution_preserves_word_timing(self):
+        words = [('people', 100, 180), ('that', 180, 200), ('say', 200, 250),
+                 ('awful', 250, 400)]
+        self.assertEqual([(250, 400)], self.mute('People who say awful', words))
+        self.assertEqual([(0, 2000)], self.mute('People who find awful', words))
+        self.assertEqual([(0, 2000)], self.mute('People that say dreadful', words))
 
     def test_full_cue_fallback(self):
         for text, words in [
@@ -692,5 +706,5 @@ class CensorWordTimelineTest(unittest.TestCase):
 
     def test_allowed_word_does_not_get_an_interval(self):
         words = [('awful', 200, 300), ('weather', 350, 400), ('dreadful', 450, 500)]
-        self.assertEqual([(450, 500)], self.mute(
+        self.assertEqual([(400, 500)], self.mute(
             'Awful weather dreadful', words, allow=[re.compile('Awful weather')]))

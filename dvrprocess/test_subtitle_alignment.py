@@ -282,6 +282,24 @@ class SubtitleAlignmentTest(unittest.TestCase):
             'Our circulation has gone into orbit.',
         ))
 
+    def test_numbers_s01e05_preserves_both_thumb_cues(self):
+        episode = 'numbers_s01e05'
+        fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'subtitle_alignment' / episode
+        actual = pysrt.open(fixture / f'{episode}-original.srt')
+        words = pysrt.open(fixture / f'{episode}-words.srt')
+        expected = pysrt.open(fixture / f'{episode}-combined.srt')
+
+        profanity_filter.fix_subtitle_audio_alignment(actual, words)
+        profanity_filter.extend_subtitle_display_times(actual)
+
+        def thumb_cues(subtitles):
+            return [(cue.start.ordinal, cue.end.ordinal, self._combined_tokens(cue.text))
+                    for cue in subtitles if 'thumb' in self._combined_tokens(cue.text)]
+
+        reference = thumb_cues(expected)
+        self.assertEqual(2, len(reference))
+        self.assertEqual(reference, thumb_cues(actual))
+
     @staticmethod
     def _srt_item(index: int, start_ms: int, end_ms: int, text: str) -> pysrt.SubRipItem:
         return pysrt.SubRipItem(

@@ -39,7 +39,7 @@ from common import subtitle, tools, config, constants, progress, edl_util, fsuti
 from common.proc_invoker import StreamCapturingProgress
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 15
+FILTER_VERSION = 19
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 
@@ -709,7 +709,9 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         # For surround sound, filter only the channel in which we expect speech
         # https://stackoverflow.com/questions/33533401/volume-adjust-and-channel-merge-on-video-using-ffmpeg
         if len(filtered_spans) > 0:
-            mute_filters = []
+            # FFmpeg checks volume enables at frame starts. Large decoded frames
+            # can skip a short mute interval entirely.
+            mute_filters = ["asetnsamples=n=128:p=0"]
             for span in filtered_spans:
                 mute_filters.append(f"volume=enable='between(t,{span[0] / 1000.0},{span[1] / 1000.0})':volume=0")
 
@@ -1528,9 +1530,19 @@ class CensorWordTimeline:
         # The earliest and latest complete matches bound every possible ordered match.
         earliest = match_in_order(displayed, range(len(heard)))
         latest = match_in_order(reversed(displayed), reversed(range(len(heard))))[::-1]
-        if None in earliest or any(earliest[i] != latest[i] for i in censored):
+        if None in earliest:
+            # A single uncensored substitution still leaves a clear positional match.
+            if len(displayed) != len(heard):
+                return fallback
+            differences = {i for i, (token, (spoken, _)) in enumerate(zip(displayed, heard))
+                           if token != spoken}
+            if len(differences) != 1 or differences & censored:
+                return fallback
+            masked_positions = censored
+        elif any(earliest[i] != latest[i] for i in censored):
             return fallback
-        masked_positions = {earliest[i] for i in censored}
+        else:
+            masked_positions = {earliest[i] for i in censored}
         masked_words = {heard[position][1] for position in masked_positions}
         if any(index in masked_words and position not in masked_positions
                for position, (_, index) in enumerate(heard)):
@@ -1542,7 +1554,22 @@ class CensorWordTimeline:
         spans = []
         for _, run in groupby(enumerate(sorted(masked_words)), key=lambda pair: pair[1] - pair[0]):
             indices = [index for _, index in run]
-            spans.append((self.starts[indices[0]], max(self.ends[index] for index in indices)))
+            first = indices[0]
+            mute_start = self.starts[first]
+            word_duration = self.ends[first] - mute_start
+            if word_duration <= 100:
+                # Very short ASR timings can mark the end of a word and miss its onset.
+                # Limit the lead-in and preserve the opening third of the preceding word.
+                earliest_start = max(start, mute_start - min(80, 160 - word_duration))
+                if first:
+                    previous_start = self.starts[first - 1]
+                    previous_end = self.ends[first - 1]
+                    if previous_end < mute_start:
+                        earliest_start = max(earliest_start, previous_end)
+                    else:
+                        earliest_start = max(earliest_start, previous_start + (previous_end - previous_start) // 3)
+                mute_start = min(mute_start, earliest_start)
+            spans.append((mute_start, max(self.ends[index] for index in indices)))
         return spans
 
 
