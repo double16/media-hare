@@ -2,6 +2,7 @@
 
 import atexit
 import copy
+import gc
 import getopt
 import hashlib
 import logging
@@ -64,7 +65,7 @@ ASSA_TYPEFACE_REMOVE = re.compile(r"[{][\\][iubsIUBS]\d+[}]")
 
 WHISPER_MODEL_NAME_FALLBACK = "medium"
 WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL", WHISPER_MODEL_NAME_FALLBACK)
-__WHISPER_MODELS: list[Whisper] = list()
+__WHISPER_MODELS: list[Optional[Whisper]] = list()
 WHISPER_BEAM_SIZE = 5
 WHISPER_PATIENCE = 2.5
 
@@ -139,7 +140,7 @@ def load_whisper_model(model_name: str) -> Whisper:
     return model
 
 
-def lazy_get_whisper_models() -> list[Whisper]:
+def lazy_get_whisper_models() -> list[Optional[Whisper]]:
     global __WHISPER_MODELS
     if not __WHISPER_MODELS:
         logger.info(f"Loading whisper model {WHISPER_MODEL_NAME}")
@@ -149,6 +150,27 @@ def lazy_get_whisper_models() -> list[Whisper]:
             logger.info(f"Loading fall back whisper model {WHISPER_MODEL_NAME_FALLBACK}")
             __WHISPER_MODELS.append(load_whisper_model(WHISPER_MODEL_NAME_FALLBACK))
     return __WHISPER_MODELS
+
+
+def transcribe_with_whisper(models, key, model_name: str, **options):
+    model = models[key]
+    if model is None:
+        model = models[key] = load_whisper_model(model_name)
+    if model.device.type == "mps":
+        recommended = torch.mps.recommended_max_memory()
+        high_watermark = float(os.getenv("PYTORCH_MPS_HIGH_WATERMARK_RATIO", "1.7"))
+        limit = recommended * high_watermark if high_watermark > 0 else recommended
+        allocated = torch.mps.driver_allocated_memory()
+        if limit > 0 and allocated >= 0.8 * limit:
+            logger.info("Reloading Whisper model %s under MPS memory pressure (%.1f%% of limit)",
+                        model_name, 100 * allocated / limit)
+            torch.mps.synchronize()
+            models[key] = None
+            model = None
+            gc.collect()
+            torch.mps.empty_cache()
+            model = models[key] = load_whisper_model(model_name)
+    return model.transcribe(**options)
 
 
 def profanity_filter(*args, **kwargs) -> int:
@@ -1196,8 +1218,11 @@ def audio_to_words_srt(input_info: dict, audio_original: dict, workdir, audio_fi
     try:
         tools.ffmpeg.run(extract_command, check=True)
 
-        for whisper_model_idx, whisper_model in enumerate(lazy_get_whisper_models()):
-            whisper_result = whisper_model.transcribe(
+        whisper_models = lazy_get_whisper_models()
+        model_names = (WHISPER_MODEL_NAME, WHISPER_MODEL_NAME_FALLBACK)
+        for whisper_model_idx in range(len(whisper_models)):
+            whisper_result = transcribe_with_whisper(
+                whisper_models, whisper_model_idx, model_names[whisper_model_idx],
                 audio=audio_filename,
                 language=whisper_language(language),
                 fp16=False,
