@@ -161,7 +161,7 @@ def transcribe_with_whisper(models, key, model_name: str, **options):
         high_watermark = float(os.getenv("PYTORCH_MPS_HIGH_WATERMARK_RATIO", "1.7"))
         limit = recommended * high_watermark if high_watermark > 0 else recommended
         allocated = torch.mps.driver_allocated_memory()
-        if limit > 0 and allocated >= 0.8 * limit:
+        if limit > 0 and allocated >= 0.9 * limit:
             logger.info("Reloading Whisper model %s under MPS memory pressure (%.1f%% of limit)",
                         model_name, 100 * allocated / limit)
             torch.mps.synchronize()
