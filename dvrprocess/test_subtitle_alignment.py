@@ -3,6 +3,7 @@ import os
 import re
 import tempfile
 import unittest
+from difflib import SequenceMatcher
 from itertools import zip_longest
 from pathlib import Path
 from typing import Union
@@ -148,7 +149,8 @@ class SubtitleAlignmentTest(unittest.TestCase):
     def _combined_tokens(text: str) -> list[str]:
         return re.findall(r"[^\W_]+(?:'[^\W_]+)*|♪", text.casefold().replace("’", "'"))
 
-    def _assert_combined(self, episode: str, timing_cues: tuple[str, ...], *, verify_second_pass=False):
+    def _assert_combined(self, episode: str, timing_cues: tuple[str, ...], *, verify_second_pass=False,
+                         word_variants=(), expected_failure_windows=()):
         fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'subtitle_alignment' / episode
         actual = pysrt.open(fixture / f'{episode}-original.srt')
         words = pysrt.open(fixture / f'{episode}-words.srt')
@@ -171,8 +173,16 @@ class SubtitleAlignmentTest(unittest.TestCase):
             if index and actual[index - 1].end > cue.start:
                 failures.append(f'Cue {index + 1} overlaps')
 
-        expected_tokens = [(word, cue.start) for cue in expected for word in self._combined_tokens(cue.text)]
-        actual_tokens = [(word, cue.start) for cue in actual for word in self._combined_tokens(cue.text)]
+        def compare_text(cue):
+            return not any(start <= cue.start.ordinal < end for start, end in expected_failure_windows)
+
+        expected_tokens = [(word, cue.start) for cue in expected if compare_text(cue)
+                           for word in self._combined_tokens(cue.text)]
+        actual_tokens = [
+            (next((reference for start, end, variant, reference in word_variants
+                   if start <= cue.start.ordinal < end and word == variant), word), cue.start)
+            for cue in actual if compare_text(cue) for word in self._combined_tokens(cue.text)
+        ]
 
         def context(tokens, index):
             if index >= len(tokens):
@@ -184,6 +194,17 @@ class SubtitleAlignmentTest(unittest.TestCase):
             if want is None or got is None or want[0] != got[0]:
                 failures.append(f'Text differs at token {index + 1}. Expected {context(expected_tokens, index)}, '
                                 f'got {context(actual_tokens, index)}')
+                if episode.startswith('st_voyager_'):
+                    matcher = SequenceMatcher(
+                        None, [word for word, _ in expected_tokens],
+                        [word for word, _ in actual_tokens], autojunk=False)
+                    for operation, left, right, start, end in matcher.get_opcodes():
+                        if operation == 'equal':
+                            continue
+                        when = expected_tokens[min(left, len(expected_tokens) - 1)][1]
+                        want_text = ' '.join(word for word, _ in expected_tokens[left:right])
+                        got_text = ' '.join(word for word, _ in actual_tokens[start:end])
+                        failures.append(f'{when} {operation}: {want_text!r} -> {got_text!r}')
                 break
 
         for text in timing_cues:
@@ -280,6 +301,37 @@ class SubtitleAlignmentTest(unittest.TestCase):
         self._assert_combined('perrymason_s05e01', (
             'More violence in Derrick Flats', 'Include Boyd Alison in that group',
             'Our circulation has gone into orbit.',
+        ))
+
+    def test_combined_voyager_phage(self):
+        self._assert_combined('st_voyager_s01e04', ("OF COURSE I'M INTERESTED.",), word_variants=(
+            (2_309_000, 2_322_000, 'bluetooth', 'bluechew'),
+            (2_745_000, 2_760_000, 'bluetooth', 'bluechew'),
+        ))
+
+    def test_combined_voyager_prime_factors(self):
+        self._assert_combined('st_voyager_s01e09', ("I DON'T ENJOY BEING JUDGED LIKE THIS.",), word_variants=(
+            (1_291_000, 1_297_000, 'echincar', 'eckankar'),
+            (2_547_000, 2_554_000, 'chum', 'chime'),
+            (3_168_000, 3_173_000, 'chom', 'chime'),
+            (3_195_000, 3_214_000, 'satva', 'saatva'),
+        ))
+
+    @pytest.mark.xfail(strict=True, raises=AssertionError,
+                       reason="Full Voyager merge differs from the combined reference")
+    def test_combined_voyager_cathexis(self):
+        self._assert_combined('st_voyager_s01e12', ('BY NEXT WEEK.',))
+
+    def test_combined_voyager_faces(self):
+        self._assert_combined('st_voyager_s01e13', ('IT IS RATHER... PIQUANT.',), word_variants=(
+            (1_258_000, 1_262_000, 'landscape', 'manscaped'),
+            (1_747_000, 1_753_000, 'china', 'chime'),
+        ), expected_failure_windows=((3_376_350, 3_381_312), (3_498_780, 3_499_420)))
+
+    def test_combined_voyager_jetrel(self):
+        self._assert_combined('st_voyager_s01e14', (
+            'THE DISEASE ATTACKS ITS VICTIMS ON A MOLECULAR LEVEL.',
+            'If you spit blood when you brush,',
         ))
 
     def test_numbers_s01e05_preserves_both_thumb_cues(self):

@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 from bisect import bisect_left, bisect_right
-from collections import Counter
+from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 from itertools import accumulate, groupby
 
@@ -40,7 +40,7 @@ from common import subtitle, tools, config, constants, progress, edl_util, fsuti
 from common.proc_invoker import StreamCapturingProgress
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 19
+FILTER_VERSION = 20
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 
@@ -2126,11 +2126,16 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
     text only when the chosen alignment leaves transcribed words unclaimed between subtitle events.
     """
     max_offset_ms = 5000
+    max_word_duration_ms = 10000
     max_candidate_silence_ms = SILENCE_FOR_NEW_SENTENCE * 2
     max_states = 250
 
     subtitle_facade = subtitle.new_subtitle_file_facade(subtitle_inout)
-    words_filtered = list(filter(lambda e: not _is_transcribed_word_suspicious(e), words))
+    # Whisper can stretch a single word across a long gap. Its end can then
+    # push several otherwise valid DVR cues forward during overlap resolution.
+    words_filtered = [word for word in words
+                      if word.duration.ordinal <= max_word_duration_ms
+                      and not _is_transcribed_word_suspicious(word, lang)]
     if len(words_filtered) == 0:
         return False, ("Skipping subtitle audio alignment due to no valid transcribed words, "
                        "confidence=n/a, max_offset_jump_ms=n/a")
@@ -2394,8 +2399,9 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
                     continue
                 neighbors = displayed[right.a - 1:right.a + 1]
                 inserted_tokens = [token for idx in range(left_word + 1, right_word) for token in word_tokens[idx]]
-                if (not inserted_tokens or neighbors[0] == inserted_tokens[0]
-                        or neighbors[1] == inserted_tokens[-1]):
+                # Matching can leave a short restart between two anchors
+                # ("a, ooh, a little"). Keep the DVR wording in that case.
+                if not inserted_tokens or not set(neighbors).isdisjoint(inserted_tokens):
                     continue
                 if original_texts[event_idx].isupper():
                     if content_pairs[tuple(neighbors)] > 1:
@@ -2413,6 +2419,21 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
     for index, event in enumerate(events):
         if index:
             previous = events[index - 1]
+            previous_original_start, previous_original_end = original_range_ms[index - 1]
+            original_start, original_end = original_range_ms[index]
+            preceding_end = events[index - 2].end() if index > 1 else 0
+            if (index not in anchored_starts and index not in anchored_ends
+                    and dialogue_word_counts.get(index, 0) >= 3
+                    and previous.start() - previous_original_start >= 2000
+                    and previous.end() > event.start() and event.end() - previous.end() < 100
+                    and preceding_end <= previous_original_start < previous_original_end
+                    <= original_start < original_end):
+                # A late match for the previous cue can consume an entire cue
+                # with no usable Words evidence. Restore both DVR intervals.
+                previous.set_start(previous_original_start)
+                previous.set_end(previous_original_end)
+                event.set_start(original_start)
+                event.set_end(original_end)
             if previous.end() > event.start():
                 if index in anchored_starts and index - 1 not in anchored_ends and previous.start() < event.start():
                     previous.set_end(event.start())
@@ -2424,6 +2445,44 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
     align_progress.progress(3)
     new_events_count = 0
     if should_add_new_events:
+        # An overlong word can corroborate a missing lead-in when its onset
+        # matches the single-word DVR cue and follows a clean run of speech.
+        overlong_words = defaultdict(list)
+        for word in words:
+            if word.duration.ordinal > max_word_duration_ms:
+                tokens = _transcribed_word_to_plain_tokens(word.text, lang)
+                if len(tokens) == 1:
+                    overlong_words[tokens[0]].append(word.start.ordinal)
+        for index in range(1, len(events) - 1):
+            event = events[index]
+            previous, following = events[index - 1], events[index + 1]
+            displayed = displayed_tokens[index]
+            if (len(displayed) != 1 or selected_candidates[index] is not None
+                    or index + 1 in anchored_starts or index + 1 in anchored_ends
+                    or index - 1 not in anchored_ends):
+                continue
+            onsets = [start for start in overlong_words.get(displayed[0], ())
+                      if 0 < start - event.start() <= max_offset_ms]
+            if len(onsets) != 1:
+                continue
+            onset = onsets[0]
+            left = bisect_left(words_start_ms, previous.end())
+            right = bisect_left(words_start_ms, onset, lo=left)
+            end = onset + 600
+            if (right - left < 4 or onset - previous.end() > 4000
+                    or any(i in claimed or not word_tokens[i] for i in range(left, right))
+                    or candidate_has_large_silence(left, right)
+                    or not 0 <= onset - words_filtered[right - 1].end.ordinal <= 120
+                    or following.end() - end < 600):
+                continue
+            prefix = ' '.join(word.text for word in words_filtered[left:right])
+            event.set_text(prefix + ' ' + event.text())
+            event.set_normalized_texts(_subtitle_text_to_plain(event.text()))
+            event.set_start(words_start_ms[left])
+            event.set_end(end)
+            following.set_start(max(end, following.start()))
+            claimed.update(range(left, right))
+
         for index, event in enumerate(events):
             if not re.fullmatch(r"\s*(?:\[[^\]]*\bmusic\b[^\]]*]|\([^)]*\bmusic\b[^)]*\))\s*",
                                 event.text(), re.IGNORECASE):
@@ -2465,15 +2524,82 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
                 runs.append(run)
                 run = []
             if available:
-                run.append((gap_index, word))
+                run.append((gap_index, word, word_idx))
             previous_word = word
         if run:
             runs.append(run)
 
         for run in runs:
             gap_index = run[0][0]
-            run_words = [word for _, word in run]
+            run_words = [word for _, word, _ in run]
+            if (any(index in claimed for _, _, index in run)
+                    or (gap_index and run_words[0].start.ordinal < events[gap_index - 1].end())):
+                continue
+            following_index = run[-1][2] + 1
+            shifted = []
+            gap_start = events[gap_index - 1].end() if gap_index else run_words[0].start.ordinal
+            if (gap_index < len(events) and len(run_words) >= 6
+                    and events[gap_index].start() - gap_start >= 8000
+                    and not run_words[-2].text.rstrip().endswith(('.', '?', '!'))
+                    and not run_words[-1].text.rstrip().endswith(('.', '?', '!'))):
+                boundary = events[gap_index].start()
+                continuation = []
+                tail_end = run_words[-1].end.ordinal
+                for word_index in range(following_index, len(words_filtered)):
+                    word = words_filtered[word_index]
+                    if (word_index in claimed or not word_tokens[word_index]
+                            or word.start.ordinal - tail_end > 250
+                            or word.end.ordinal > boundary + 2500):
+                        break
+                    continuation.append(word)
+                    tail_end = word.end.ordinal
+                    if word.text.rstrip().endswith(('.', '?', '!')):
+                        break
+                if (continuation and tail_end > boundary
+                        and continuation[-1].text.rstrip().endswith(('.', '?', '!'))
+                        and all(not tokens for tokens in word_tokens[
+                            bisect_left(words_start_ms, tail_end):bisect_left(words_start_ms, tail_end + 5000)])):
+                    # This sentence crosses into an unanchored DVR passage.
+                    # Move only the adjacent cues that need room, as a group.
+                    drift = tail_end - boundary
+                    for index in range(gap_index, len(events)):
+                        event = events[index]
+                        if shifted and event.start() >= shifted[-1].end() + drift:
+                            break
+                        if selected_candidates[index] is not None or not displayed_tokens[index]:
+                            shifted.clear()
+                            break
+                        shifted.append(event)
+                    if shifted:
+                        run_words.extend(continuation)
+            if (not shifted and len(run_words) >= 3 and 0 < gap_index < len(events)
+                    and following_index < len(words_filtered)):
+                previous_word, tail = run_words[-2:]
+                following_word = words_filtered[following_index]
+                boundary = events[gap_index].start()
+                if (previous_word.text.rstrip().endswith(('.', '?', '!'))
+                        and tail.text.isalpha()
+                        and 0 <= boundary - tail.end.ordinal <= 250
+                        and 0 <= following_word.start.ordinal - tail.end.ordinal <= 250
+                        and following_word.end.ordinal > boundary):
+                    # A new sentence starts in the gap but continues underneath
+                    # the next caption. Keep the complete sentence before it.
+                    run_words.pop()
             if len(run_words) < 2 or run_words[-1].end.ordinal - run_words[0].start.ordinal < 500:
+                continue
+            if (len(run_words) >= 4 and run_words[0].text.endswith('...')
+                    and run_words[1].duration.ordinal >= 2500
+                    and _transcribed_word_to_plain_tokens(run_words[0].text, lang)
+                    == _transcribed_word_to_plain_tokens(run_words[1].text, lang)):
+                # Discard a stretched, repeated lead-in while keeping the
+                # rest of the speech run available for recovery.
+                run_words = run_words[2:]
+            word_durations = [word.duration.ordinal for word in run_words]
+            # Unsupported text in a gap needs usable word timing. Whisper may
+            # bunch many words onto one instant or stretch a short fragment.
+            if ((len(run_words) >= 4 and sum(duration <= 20 for duration in word_durations) * 2 >= len(run_words))
+                    or (len(run_words) == 2 and min(word_durations) <= 20 and sum(word_durations) < 1000)
+                    or (len(run_words) <= 4 and max(word_durations) > 4000)):
                 continue
             if 0 < gap_index < len(events):
                 gap_duration = events[gap_index].start() - events[gap_index - 1].end()
@@ -2491,9 +2617,19 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
             run_tokens = [token for word in run_words for token in _transcribed_word_to_plain_tokens(word.text, lang)]
             previous_texts = events[gap_index - 1].normalized_texts() if gap_index else []
             following_texts = events[gap_index].normalized_texts() if gap_index < len(events) else []
+            if max(word_durations) > 4000 and len(run_tokens) >= 4 and len(run_tokens) % 2 == 0:
+                phrase = run_tokens[:2]
+                if (run_tokens == phrase * (len(run_tokens) // 2)
+                        and any(text.split()[-2:] == phrase for text in previous_texts)):
+                    continue
             if (any(text.split()[-len(run_tokens):] == run_tokens for text in previous_texts)
                     or any(text.split()[:len(run_tokens)] == run_tokens for text in following_texts)):
                 continue
+            if shifted:
+                for event in shifted:
+                    event.set_start(event.start() + drift)
+                    event.set_end(event.end() + drift)
+                claimed.update(range(following_index, following_index + len(continuation)))
             for sentence in srt_words_to_sentences(run_words, lang, correct_text=False):
                 inserted = subtitle_facade.insert(gap_index + new_events_count)
                 inserted.set_start(sentence.start.ordinal)
