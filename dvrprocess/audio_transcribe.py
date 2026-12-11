@@ -11,14 +11,13 @@ from statistics import mean, stdev
 from typing import Union
 
 import pysrt
-import whisper
 from pysrt import SubRipItem, SubRipFile, SubRipTime
 from thefuzz import fuzz
 
 import common
 from common import tools, constants, edl_util, progress
 from dvrprocess.common.proc_invoker import StreamCapturingProgress
-from profanity_filter import srt_words_to_sentences, SUBTITLE_TEXT_TO_PLAIN_WS, \
+from profanity_filter import transcribe_with_whisper, srt_words_to_sentences, SUBTITLE_TEXT_TO_PLAIN_WS, \
     SUBTITLE_TEXT_TO_PLAIN_SQUEEZE_WS
 
 DEFAULT_MODEL = "medium"
@@ -81,12 +80,6 @@ def audio_transcribe(input_path, freq=DEFAULT_FREQ, words_path=None, text_path=N
     """
 
     model_name = model_name or DEFAULT_MODEL
-    if model_name in WHISPER_MODELS:
-        model = WHISPER_MODELS[model_name]
-    else:
-        model = whisper.load_model(model_name)
-        WHISPER_MODELS[model_name] = model
-
 
     words_path, text_path = compute_file_paths(
         input_path=input_path,
@@ -146,7 +139,9 @@ def audio_transcribe(input_path, freq=DEFAULT_FREQ, words_path=None, text_path=N
             f"{os.path.basename(input_info['format']['filename'])} transcription",
             0, 100))
 
-    whisper_result = model.transcribe(
+    WHISPER_MODELS.setdefault(model_name, None)
+    whisper_result = transcribe_with_whisper(
+        WHISPER_MODELS, model_name, model_name,
         audio=audio_filename,
         language='en',
         fp16=False,

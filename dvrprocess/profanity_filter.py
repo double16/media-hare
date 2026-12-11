@@ -2,6 +2,7 @@
 
 import atexit
 import copy
+import gc
 import getopt
 import hashlib
 import logging
@@ -12,12 +13,16 @@ import subprocess
 import sys
 import tempfile
 from bisect import bisect_left, bisect_right
+from collections import Counter, defaultdict
+from difflib import SequenceMatcher
+from itertools import accumulate, groupby
 
+import torch
 import whisper
 from math import ceil, floor
 from pathlib import Path
 from statistics import mean, stdev
-from typing import Optional, Tuple, Union
+from typing import NamedTuple, Optional, Tuple, Union
 
 import language_tool_python
 import pysrt
@@ -27,6 +32,7 @@ from numpy import loadtxt, average, concatenate
 from pysrt import SubRipItem, SubRipFile, SubRipTime
 from thefuzz import fuzz
 from thefuzz import process as fuzzprocess
+from whisper import timing as whisper_timing
 from whisper.model import Whisper
 
 import common
@@ -34,7 +40,7 @@ from common import subtitle, tools, config, constants, progress, edl_util, fsuti
 from common.proc_invoker import StreamCapturingProgress
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 12
+FILTER_VERSION = 20
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 
@@ -59,7 +65,7 @@ ASSA_TYPEFACE_REMOVE = re.compile(r"[{][\\][iubsIUBS]\d+[}]")
 
 WHISPER_MODEL_NAME_FALLBACK = "medium"
 WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL", WHISPER_MODEL_NAME_FALLBACK)
-__WHISPER_MODELS: list[Whisper] = list()
+__WHISPER_MODELS: list[Optional[Whisper]] = list()
 WHISPER_BEAM_SIZE = 5
 WHISPER_PATIENCE = 2.5
 
@@ -108,16 +114,63 @@ Environment:
 """, file=sys.stderr)
 
 
-def lazy_get_whisper_models() -> list[Whisper]:
+_whisper_dtw = whisper_timing.dtw
+
+
+def _whisper_dtw_with_mps(matrix: torch.Tensor):
+    # Whisper's CPU DTW casts to float64, which Metal cannot do.
+    return _whisper_dtw(matrix.cpu() if matrix.device.type == "mps" else matrix)
+
+
+def load_whisper_model(model_name: str) -> Whisper:
+    if torch.cuda.is_available() or not torch.backends.mps.is_available():
+        return whisper.load_model(model_name)
+
+    logger.info("Using MPS for Whisper model %s", model_name)
+    model = whisper.load_model(model_name, device="cpu")
+    # Word timing uses the sparse buffer's indices to select attention heads.
+    # Keep that buffer on CPU because MPS does not support sparse tensors.
+    alignment_heads = model.alignment_heads
+    model.alignment_heads = None
+    try:
+        model.to("mps")
+    finally:
+        model.alignment_heads = alignment_heads
+    whisper_timing.dtw = _whisper_dtw_with_mps
+    return model
+
+
+def lazy_get_whisper_models() -> list[Optional[Whisper]]:
     global __WHISPER_MODELS
     if not __WHISPER_MODELS:
         logger.info(f"Loading whisper model {WHISPER_MODEL_NAME}")
-        __WHISPER_MODELS.append(whisper.load_model(WHISPER_MODEL_NAME))
+        __WHISPER_MODELS.append(load_whisper_model(WHISPER_MODEL_NAME))
         # fall back to medium because sometimes large returns no transcription
         if WHISPER_MODEL_NAME != WHISPER_MODEL_NAME_FALLBACK:
             logger.info(f"Loading fall back whisper model {WHISPER_MODEL_NAME_FALLBACK}")
-            __WHISPER_MODELS.append(whisper.load_model(WHISPER_MODEL_NAME_FALLBACK))
+            __WHISPER_MODELS.append(load_whisper_model(WHISPER_MODEL_NAME_FALLBACK))
     return __WHISPER_MODELS
+
+
+def transcribe_with_whisper(models, key, model_name: str, **options):
+    model = models[key]
+    if model is None:
+        model = models[key] = load_whisper_model(model_name)
+    if model.device.type == "mps":
+        recommended = torch.mps.recommended_max_memory()
+        high_watermark = float(os.getenv("PYTORCH_MPS_HIGH_WATERMARK_RATIO", "1.7"))
+        limit = recommended * high_watermark if high_watermark > 0 else recommended
+        allocated = torch.mps.driver_allocated_memory()
+        if limit > 0 and allocated >= 0.9 * limit:
+            logger.info("Reloading Whisper model %s under MPS memory pressure (%.1f%% of limit)",
+                        model_name, 100 * allocated / limit)
+            torch.mps.synchronize()
+            models[key] = None
+            model = None
+            gc.collect()
+            torch.mps.empty_cache()
+            model = models[key] = load_whisper_model(model_name)
+    return model.transcribe(**options)
 
 
 def profanity_filter(*args, **kwargs) -> int:
@@ -506,26 +559,37 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
                 logger.info(tools.ffmpeg.array_as_command(subtitle_extract_command))
             tools.ffmpeg.run(subtitle_extract_command, check=True)
 
+        timed_words = SubRipFile()
+        if (subtitle_srt_words or subtitle_words_idx is not None) and os.path.isfile(subtitle_words_filename):
+            try:
+                timed_words = pysrt.open(subtitle_words_filename)
+            except (OSError, UnicodeError, ValueError) as exc:
+                logger.warning("Cannot read word timings: %s", exc)
+        word_timeline = CensorWordTimeline(timed_words, language)
+
         # subtitles
         filtered_spans = []
         stopped_spans = []
+        try:
+            media_duration_ms = int(float(input_info['format']['duration']) * 1000)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            media_duration_ms = None
         if subtitle_codec == constants.CODEC_SUBTITLE_ASS:
             ass_data = read_ass(subtitle.clean_ssa(Path(subtitle_original_filename)))
             for event in ass_data.events:
                 event.text = ASSA_TYPEFACE_REMOVE.sub('', event.text)
             if audio_to_text_subtitle_version:
                 logger.info("Subtitle from transcription, subtitle alignment skipped")
-            elif subtitle_words_filename and os.path.exists(subtitle_words_filename) and os.stat(
-                    subtitle_words_filename).st_size > 0:
+            elif timed_words:
                 ass_data_aligned = copy.deepcopy(ass_data)
                 try:
                     aligned, aligned_stats = fix_subtitle_audio_alignment(ass_data_aligned,
-                                                                          pysrt.open(subtitle_words_filename),
+                                                                          timed_words,
                                                                           lang=language,
                                                                           filename=base_filename,
                                                                           input_info=input_info)
                 except ValueError as e:
-                    logger.error("Cannot using aligned subtitle", e)
+                    logger.warning("Cannot use aligned subtitles: %s", e)
                     aligned = False
                     aligned_stats = None
                 if debug:
@@ -534,22 +598,30 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
                 if aligned:
                     logger.info("Using aligned subtitle: %s", aligned_stats)
                     ass_data = ass_data_aligned
+                if aligned_stats:
                     tags[constants.K_SUB_ALIGNMENT_STATS] = aligned_stats
             else:
                 logger.info("No words file, subtitle alignment skipped")
             ass_data_forced = copy.copy(ass_data)
             ass_data_forced.events = AssEventList()
             filter_progress = progress.progress(f"{base_filename} filtering", 0, len(list(ass_data.events)))
+            word_counts = []
+            forced_events = []
             for event_idx, event in enumerate(ass_data.events):
                 original_text = event.text
-                filtered_text, stopped = filter_text(censor_list, stop_list, allow_list, original_text)
+                word_counts.append(subtitle_display_word_count(original_text))
+                filtered_text, stopped, censor_ranges = _filter_text(censor_list, stop_list, allow_list, original_text)
                 filter_progress.progress(event_idx)
                 if filtered_text != original_text:
                     event.text = filtered_text
-                    ass_data_forced.events.append(copy.copy(event))
-                    filtered_spans.append([event.start, event.end])
+                    forced_events.append(event)
+                    filtered_spans.extend(word_timeline.mute_spans(
+                        original_text, censor_ranges, event.start, event.end))
                     if stopped:
                         stopped_spans.append([event.start, event.end])
+            extend_subtitle_display_times(ass_data, word_counts, media_duration_ms)
+            for event in forced_events:
+                ass_data_forced.events.append(copy.copy(event))
             write_ass(ass_data, Path(subtitle_filtered_filename))
             write_ass(ass_data_forced, Path(subtitle_filtered_forced_filename))
             filter_progress.stop()
@@ -557,40 +629,44 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
             srt_data = pysrt.open(subtitle_original_filename)
             if audio_to_text_subtitle_version:
                 logger.info("Subtitle from transcription, subtitle alignment skipped")
-            elif subtitle_words_filename and os.path.exists(subtitle_words_filename) and os.stat(
-                    subtitle_words_filename).st_size > 0:
+            elif timed_words:
                 srt_data_aligned = copy.deepcopy(srt_data)
                 try:
-                    aligned, aligned_stats = fix_subtitle_audio_alignment(srt_data, pysrt.open(subtitle_words_filename),
+                    aligned, aligned_stats = fix_subtitle_audio_alignment(srt_data_aligned, timed_words,
                                                                           lang=language,
                                                                           filename=base_filename,
                                                                           input_info=input_info)
                 except ValueError as e:
-                    logger.error("Cannot using aligned subtitle", e)
+                    logger.warning("Cannot use aligned subtitles: %s", e)
                     aligned = False
                     aligned_stats = None
-                if debug:
-                    srt_data.save(Path(f"{debug_base}.aligned.{subtitle_codec}"), 'utf-8')
-                    shutil.copy(subtitle_original_filename, f"{debug_base}.original.{subtitle_codec}")
                 if aligned:
                     logger.info("Using aligned subtitle: %s", aligned_stats)
                     srt_data = srt_data_aligned
+                if aligned_stats:
                     tags[constants.K_SUB_ALIGNMENT_STATS] = aligned_stats
+                if debug:
+                    srt_data.save(Path(f"{debug_base}.aligned.{subtitle_codec}"), 'utf-8')
+                    shutil.copy(subtitle_original_filename, f"{debug_base}.original.{subtitle_codec}")
             else:
                 logger.info("No words file, subtitle alignment skipped")
             srt_data_forced = copy.copy(srt_data)
             srt_data_forced.data = []
             filter_progress = progress.progress(f"{base_filename} filtering", 0, len(list(srt_data)))
+            word_counts = []
             for event_idx, event in enumerate(srt_data):
                 original_text = event.text
-                filtered_text, stopped = filter_text(censor_list, stop_list, allow_list, original_text)
+                word_counts.append(subtitle_display_word_count(original_text))
+                filtered_text, stopped, censor_ranges = _filter_text(censor_list, stop_list, allow_list, original_text)
                 filter_progress.progress(event_idx)
                 if filtered_text != original_text:
                     event.text = filtered_text
                     srt_data_forced.data.append(event)
-                    filtered_spans.append([event.start.ordinal, event.end.ordinal])
+                    filtered_spans.extend(word_timeline.mute_spans(
+                        original_text, censor_ranges, event.start.ordinal, event.end.ordinal))
                     if stopped:
                         stopped_spans.append([event.start.ordinal, event.end.ordinal])
+            extend_subtitle_display_times(srt_data, word_counts, media_duration_ms)
             if len(srt_data.data) == 0:
                 srt_data.data.append(SubRipItem())
             srt_data.save(Path(subtitle_filtered_filename), 'utf-8')
@@ -655,12 +731,11 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         # For surround sound, filter only the channel in which we expect speech
         # https://stackoverflow.com/questions/33533401/volume-adjust-and-channel-merge-on-video-using-ffmpeg
         if len(filtered_spans) > 0:
-            mute_filters = []
+            # FFmpeg checks volume enables at frame starts. Large decoded frames
+            # can skip a short mute interval entirely.
+            mute_filters = ["asetnsamples=n=128:p=0"]
             for span in filtered_spans:
-                if isinstance(span[0], int):
-                    mute_filters.append(f"volume=enable='between(t,{span[0] / 1000.0},{span[1] / 1000.0})':volume=0")
-                else:
-                    mute_filters.append(f"volume=enable='between(t,{span[0] / 1000.0},{span[1] / 1000.0})':volume=0")
+                mute_filters.append(f"volume=enable='between(t,{span[0] / 1000.0},{span[1] / 1000.0})':volume=0")
 
             common.map_opus_audio_stream(arguments, input_info['streams'][audio_original_idx],
                                          audio_stream_idx=streams_file,
@@ -1143,8 +1218,11 @@ def audio_to_words_srt(input_info: dict, audio_original: dict, workdir, audio_fi
     try:
         tools.ffmpeg.run(extract_command, check=True)
 
-        for whisper_model_idx, whisper_model in enumerate(lazy_get_whisper_models()):
-            whisper_result = whisper_model.transcribe(
+        whisper_models = lazy_get_whisper_models()
+        model_names = (WHISPER_MODEL_NAME, WHISPER_MODEL_NAME_FALLBACK)
+        for whisper_model_idx in range(len(whisper_models)):
+            whisper_result = transcribe_with_whisper(
+                whisper_models, whisper_model_idx, model_names[whisper_model_idx],
                 audio=audio_filename,
                 language=whisper_language(language),
                 fp16=False,
@@ -1356,17 +1434,27 @@ def filter_text(censor_list: list[re.Pattern], stop_list: list[re.Pattern], allo
     :return: filtered text, True if phrase in stop list was found
     """
 
+    filtered, stopped, _ = _filter_text(censor_list, stop_list, allow_list, text)
+    return filtered, stopped
+
+
+def _filter_text(censor_list, stop_list, allow_list, text):
+    # Track source offsets through sequential substitutions, which can change text length.
+    origins = list(range(len(text)))
+    censor_ranges = []
+    pre_filtered = bool(PRE_FILTERED.search(text))
+
     allow_ranges: list[tuple] = []
     for allow_pattern in allow_list:
         try:
             for m in allow_pattern.finditer(text):
-                range, group = get_allow_range(m)
-                allow_ranges.append(range)
+                allowed_span, _ = get_allow_range(m)
+                allow_ranges.append(allowed_span)
         except re.error as e:
             print(f"ERROR in allow list: {allow_pattern.pattern}")
             raise e
 
-    if PRE_FILTERED.search(text):
+    if pre_filtered:
         text2 = PRE_FILTERED.sub(MASK_STR, text)
         if text2 == text:
             # We need the text to change to mute the audio
@@ -1377,13 +1465,37 @@ def filter_text(censor_list: list[re.Pattern], stop_list: list[re.Pattern], allo
         try:
             if matches_stop_pattern(stop_pattern, text, allow_ranges):
                 text = STOP_CLEAN_PATTERN.search(text).expand(fr"\1{MASK_STR}")
-                return text, True
+                return text, True, []
         except re.error as e:
             print(f"ERROR in stop list: {stop_pattern.pattern}")
             raise e
     for contains_pattern in censor_list:
         try:
-            text = contains_pattern.sub(lambda m: contains_pattern_repl(m, allow_ranges), text)
+            next_origins = []
+            cursor = 0
+
+            def replace_match(match):
+                nonlocal cursor
+                replacement = contains_pattern_repl(match, allow_ranges)
+                if replacement == match[0] or pre_filtered:
+                    return replacement
+                next_origins.extend(origins[cursor:match.start()])
+                cursor = match.end()
+                for group in range(1, len(match.groups()) + 1):
+                    start, end = match.span(group)
+                    if group % 2:
+                        if start >= 0:
+                            next_origins.extend(origins[start:end])
+                    else:
+                        positions = [position for position in origins[start:end] if position is not None]
+                        if positions:
+                            censor_ranges.append((positions[0], positions[-1] + 1))
+                        next_origins.extend([None] * len(MASK_STR))
+                return replacement
+
+            text = contains_pattern.sub(replace_match, text)
+            if cursor:
+                origins = next_origins + origins[cursor:]
         except re.error as e:
             print(f"ERROR in censor list: {contains_pattern.pattern}")
             raise e
@@ -1391,7 +1503,99 @@ def filter_text(censor_list: list[re.Pattern], stop_list: list[re.Pattern], allo
     text = TRAILING_PUNCUATION.sub(MASK_STR, text)
     # clean up redundant replacements
     text = REDUNANT_REPLACEMENTS.sub(MASK_STR, text)
-    return text, False
+    return text, False, censor_ranges
+
+
+# Ignore subtitle formatting and speaker annotations when matching spoken words.
+DISPLAY_WORDS = re.compile(
+    r"\{[^}]*}|<[^>]*>|\[[^\]]*]|\([^)]*\)|\\[Nn]|(?m:^[ \t]*-?[A-Z][A-Z .'-]+:)|"
+    r"(?P<word>[^\W_]+(?:['’][^\W_]+)*)"
+)
+
+
+class CensorWordTimeline:
+    def __init__(self, words, language):
+        self.language = language
+        self.words = sorted(words, key=lambda word: word.start.ordinal)
+        self.starts = [word.start.ordinal for word in self.words]
+        self.ends = [word.end.ordinal for word in self.words]
+        self.max_ends = list(accumulate(self.ends, max))
+        self.tokens = [_transcribed_word_to_plain_tokens(word.text, language) for word in self.words]
+
+    def mute_spans(self, text, censor_ranges, start, end):
+        fallback = [(start, end)]
+        if not censor_ranges or not self.words:
+            return fallback
+        displayed = []
+        censored = set()
+        unmatched_ranges = set(censor_ranges)
+        for match in DISPLAY_WORDS.finditer(text):
+            if match.lastgroup != 'word':
+                continue
+            tokens = _transcribed_word_to_plain_tokens(match[0], self.language)
+            overlapping = {(left, right) for left, right in censor_ranges
+                           if left < match.end() and match.start() < right}
+            if overlapping and tokens:
+                censored.update(range(len(displayed), len(displayed) + len(tokens)))
+                unmatched_ranges.difference_update(overlapping)
+            displayed.extend(tokens)
+        if not censored or unmatched_ranges:
+            return fallback
+
+        heard = [(token, index)
+                 for index in range(bisect_right(self.max_ends, start), bisect_left(self.starts, end))
+                 if self.ends[index] > start
+                 for token in self.tokens[index]]
+
+        def match_in_order(display, transcript):
+            remaining = iter(transcript)
+            return [next((position for position in remaining if heard[position][0] == token), None)
+                    for token in display]
+
+        # The earliest and latest complete matches bound every possible ordered match.
+        earliest = match_in_order(displayed, range(len(heard)))
+        latest = match_in_order(reversed(displayed), reversed(range(len(heard))))[::-1]
+        if None in earliest:
+            # A single uncensored substitution still leaves a clear positional match.
+            if len(displayed) != len(heard):
+                return fallback
+            differences = {i for i, (token, (spoken, _)) in enumerate(zip(displayed, heard))
+                           if token != spoken}
+            if len(differences) != 1 or differences & censored:
+                return fallback
+            masked_positions = censored
+        elif any(earliest[i] != latest[i] for i in censored):
+            return fallback
+        else:
+            masked_positions = {earliest[i] for i in censored}
+        masked_words = {heard[position][1] for position in masked_positions}
+        if any(index in masked_words and position not in masked_positions
+               for position, (_, index) in enumerate(heard)):
+            return fallback
+        if any(self.starts[i] < 0 or self.starts[i] >= self.ends[i]
+               or _is_transcribed_word_suspicious(self.words[i], self.language) for i in masked_words):
+            return fallback
+
+        spans = []
+        for _, run in groupby(enumerate(sorted(masked_words)), key=lambda pair: pair[1] - pair[0]):
+            indices = [index for _, index in run]
+            first = indices[0]
+            mute_start = self.starts[first]
+            word_duration = self.ends[first] - mute_start
+            if word_duration <= 100:
+                # Very short ASR timings can mark the end of a word and miss its onset.
+                # Limit the lead-in and preserve the opening third of the preceding word.
+                earliest_start = max(start, mute_start - min(80, 160 - word_duration))
+                if first:
+                    previous_start = self.starts[first - 1]
+                    previous_end = self.ends[first - 1]
+                    if previous_end < mute_start:
+                        earliest_start = max(earliest_start, previous_end)
+                    else:
+                        earliest_start = max(earliest_start, previous_start + (previous_end - previous_start) // 3)
+                mute_start = min(mute_start, earliest_start)
+            spans.append((mute_start, max(self.ends[index] for index in indices)))
+        return spans
 
 
 def get_allow_range(m: re.Match[str]) -> tuple[tuple[int, int], str]:
@@ -1681,6 +1885,16 @@ def _is_transcribed_word_ambiguous(word: str, lang: str = 'eng') -> bool:
     return word in ['the', 'in', 'is', 'an', 'yeah', 'that', 'hm', 'hmm', 'to']
 
 
+def _transcribed_word_to_plain_tokens(word: str, lang='en') -> list[str]:
+    plain = word.lower()
+    plain = FancyQuotesTranscribed.fancy_pattern.sub(lambda match: FancyQuotesTranscribed(lang).replacements(match)[0],
+                                                     plain)
+    plain = SUBTITLE_TEXT_TO_PLAIN_REMOVE.sub("", plain)
+    plain = SUBTITLE_TEXT_TO_PLAIN_WS.sub(" ", plain)
+    plain = SUBTITLE_TEXT_TO_PLAIN_SQUEEZE_WS.sub(" ", plain).strip()
+    return plain.split()
+
+
 ENG_VOWELS = ['a', 'e', 'i', 'o', 'u', 'y']
 
 
@@ -1760,7 +1974,7 @@ def _get_lang_tool(language: str) -> Union[None, language_tool_python.LanguageTo
         return None
 
 
-def srt_words_to_sentences(words: list[SubRipItem], language: str) -> list[SubRipItem]:
+def srt_words_to_sentences(words: list[SubRipItem], language: str, *, correct_text=True) -> list[SubRipItem]:
     """
     Collects words into "sentences". There may be multiple sentences per language rules, but we're calling
     sentences a collection of words.
@@ -1786,7 +2000,7 @@ def srt_words_to_sentences(words: list[SubRipItem], language: str) -> list[SubRi
     has_capitalization = any(filter(lambda e: e.text[0].isupper() and e.text[-1].islower(), words))
     logger.debug(f"has_punctuation = {has_punctuation}, has_capitalization = {has_capitalization}")
     sentences: list[SubRipItem] = []
-    spellchecker = get_spell_checker(language)
+    spellchecker = get_spell_checker(language) if correct_text else None
     s = None
     new_s = True
     for word in words:
@@ -1832,7 +2046,7 @@ def srt_words_to_sentences(words: list[SubRipItem], language: str) -> list[SubRi
     if s is not None and not has_punctuation:
         s.text = _add_punctuation(s.text, language)
 
-    if not (has_capitalization and has_punctuation):
+    if correct_text and not (has_capitalization and has_punctuation):
         lang_tool = _get_lang_tool(language)
         try:
             if lang_tool is not None:
@@ -1862,8 +2076,610 @@ def srt_words_to_sentences(words: list[SubRipItem], language: str) -> list[SubRi
     return sentences
 
 
+class SubtitleAlignmentCandidate(NamedTuple):
+    event_idx: int
+    start_word_idx: int
+    end_word_idx: int
+    start_ms: int
+    end_ms: int
+    score: float
+    ratio: int
+
+
+class SubtitleAlignmentState(NamedTuple):
+    last_word_idx: int
+    score: float
+    prev_idx: Union[int, None]
+    candidate: Union[SubtitleAlignmentCandidate, None]
+
+
+def subtitle_display_word_count(text: str) -> int:
+    visible = re.sub(r"\{[^}]*\}|<[^>]*>", "", text)
+    visible = re.sub(r"\\[Nnh]", " ", visible)
+    return sum(any(character.isalnum() for character in token) for token in visible.split())
+
+
+def extend_subtitle_display_times(subtitles: Union[AssFile, SubRipFile],
+                                  word_counts: Optional[list[int]] = None,
+                                  media_duration_ms: Optional[int] = None) -> None:
+    """Pad rendered cues using the word counts captured before masking, if available."""
+    events = [event for _, event in subtitle.new_subtitle_file_facade(subtitles).events()]
+    if word_counts is None:
+        word_counts = [subtitle_display_word_count(event.text()) for event in events]
+    for index, (event, word_count) in enumerate(zip(events, word_counts)):
+        if not word_count:
+            continue
+        target = event.start() + min(4000, max(1000, 300 * word_count))
+        limit = events[index + 1].start() if index + 1 < len(events) else media_duration_ms
+        end = min(target, limit) if limit is not None else target
+        if end > event.end():
+            event.set_end(end)
+
+
 def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], words: SubRipFile, lang='en',
                                  should_add_new_events=True, filename: str = None, input_info: dict = None) -> tuple[
+    bool, str]:
+    """
+    Fix subtitle timings by aligning subtitle events to transcribed words with a monotonic global match.
+
+    The original subtitles remain the source of display text. Whisper words supply timing anchors and missing
+    text only when the chosen alignment leaves transcribed words unclaimed between subtitle events.
+    """
+    max_offset_ms = 5000
+    max_word_duration_ms = 10000
+    max_candidate_silence_ms = SILENCE_FOR_NEW_SENTENCE * 2
+    max_states = 250
+
+    subtitle_facade = subtitle.new_subtitle_file_facade(subtitle_inout)
+    # Whisper can stretch a single word across a long gap. Its end can then
+    # push several otherwise valid DVR cues forward during overlap resolution.
+    words_filtered = [word for word in words
+                      if word.duration.ordinal <= max_word_duration_ms
+                      and not _is_transcribed_word_suspicious(word, lang)]
+    if len(words_filtered) == 0:
+        return False, ("Skipping subtitle audio alignment due to no valid transcribed words, "
+                       "confidence=n/a, max_offset_jump_ms=n/a")
+    logger.debug("Removed %i suspicious words from transcription", len(words) - len(words_filtered))
+
+    events: list[subtitle.SubtitleElementFacade] = []
+    original_range_ms: list[tuple[int, int]] = []
+    original_duration_ms: list[int] = []
+    for _, event in subtitle_facade.events():
+        event.set_normalized_texts(_subtitle_text_to_plain(event.text()))
+        events.append(event)
+        original_range_ms.append((event.start(), event.end()))
+        original_duration_ms.append(event.duration())
+
+    if len(events) == 0:
+        return False, ""
+
+    words_start_ms = [word.start.ordinal for word in words_filtered]
+    words_start_end_ms = [(word.start.ordinal, word.end.ordinal) for word in words_filtered]
+    word_tokens = [_transcribed_word_to_plain_tokens(word.text, lang) for word in words_filtered]
+
+    if filename:
+        progress_task_name = filename + ' '
+    else:
+        progress_task_name = ''
+    align_progress = progress.progress(f"{progress_task_name}subtitle alignment", 0, 4)
+
+    def candidate_has_large_silence(start_word_idx: int, end_word_idx: int) -> bool:
+        for idx in range(start_word_idx, end_word_idx - 1):
+            if words_filtered[idx + 1].start.ordinal - words_filtered[idx].end.ordinal > max_candidate_silence_ms:
+                return True
+        return False
+
+    def normalized_transcribed_text(start_word_idx: int, end_word_idx: int) -> str:
+        tokens: list[str] = []
+        for word_idx in range(start_word_idx, end_word_idx):
+            tokens.extend(word_tokens[word_idx])
+        return ' '.join(tokens)
+
+    def token_coverage(event_tokens: list[str], candidate_tokens: list[str]) -> float:
+        if not event_tokens or not candidate_tokens:
+            return 0.0
+        matcher = SequenceMatcher(None, event_tokens, candidate_tokens, autojunk=False)
+        matched = sum(block.size for block in matcher.get_matching_blocks())
+        return (2.0 * matched) / (len(event_tokens) + len(candidate_tokens))
+
+    def best_event_text_match(event: subtitle.SubtitleElementFacade, candidate_text: str) -> tuple[int, float]:
+        best_ratio = 0
+        best_coverage = 0.0
+        candidate_tokens = candidate_text.split()
+        for event_text in event.normalized_texts():
+            ratio = fuzz.ratio(event_text, candidate_text)
+            coverage = token_coverage(event_text.split(), candidate_tokens)
+            if (ratio, coverage) > (best_ratio, best_coverage):
+                best_ratio = ratio
+                best_coverage = coverage
+        return best_ratio, best_coverage
+
+    def candidate_score(event_idx: int, start_word_idx: int, end_word_idx: int) -> Union[SubtitleAlignmentCandidate, None]:
+        if start_word_idx >= end_word_idx:
+            return None
+        if end_word_idx > len(words_filtered):
+            return None
+        if candidate_has_large_silence(start_word_idx, end_word_idx):
+            return None
+
+        event = events[event_idx]
+        candidate_text = normalized_transcribed_text(start_word_idx, end_word_idx)
+        if not candidate_text:
+            return None
+        ratio, coverage = best_event_text_match(event, candidate_text)
+        event_word_count = event.get_normalized_word_count()
+        candidate_word_count = end_word_idx - start_word_idx
+        if event_word_count <= 2:
+            if ratio < 88 or coverage < 0.75:
+                return None
+        elif ratio < 70 and coverage < 0.60:
+            return None
+
+        start_ms = words_filtered[start_word_idx].start.ordinal
+        end_ms = words_filtered[end_word_idx - 1].end.ordinal
+        original_duration = max(1, min(original_duration_ms[event_idx], max(5000, event_word_count * 650)))
+        start_distance_ms = abs(start_ms - original_range_ms[event_idx][0])
+        end_distance_ms = abs(end_ms - (original_range_ms[event_idx][0] + original_duration))
+        if start_distance_ms > max_offset_ms and end_distance_ms > max_offset_ms:
+            return None
+
+        word_count_penalty = abs(candidate_word_count - event_word_count) * 1.75
+        # Give candidates that cover both phrase edges preference over a shorter
+        # candidate that drops the opening or closing word.
+        candidate_tokens = candidate_text.split()
+        covers_edges = any(text.split()[:1] == candidate_tokens[:1]
+                           and text.split()[-1:] == candidate_tokens[-1:]
+                           for text in event.normalized_texts())
+        score = ratio + (coverage * 35.0) - word_count_penalty + (3.0 if covers_edges else 0.0)
+        if score < 80:
+            return None
+        # Use timing to break close matches without letting a moved cue make
+        # a weak textual match eligible on the next pass.
+        return SubtitleAlignmentCandidate(
+            event_idx=event_idx,
+            start_word_idx=start_word_idx,
+            end_word_idx=end_word_idx,
+            start_ms=start_ms,
+            end_ms=end_ms,
+            score=score - start_distance_ms / 10000.0,
+            ratio=ratio)
+
+    def build_candidates_for_event(event_idx: int) -> list[SubtitleAlignmentCandidate]:
+        event = events[event_idx]
+        if event.is_sound_effect() or event.is_normalized_text_blank() or '♪' in event.text():
+            return []
+
+        word_count = event.get_normalized_word_count()
+        min_words = max(1, floor(word_count * 0.55))
+        max_words = max(min_words, ceil(word_count * 1.65) + 2)
+        search_start_ms = max(0, event.start() - max_offset_ms)
+        search_end_ms = event.start() + max_offset_ms
+        start_idx = bisect_left(words_start_ms, search_start_ms)
+        end_idx = bisect_right(words_start_ms, search_end_ms)
+
+        candidates: dict[tuple[int, int], SubtitleAlignmentCandidate] = {}
+        for word_idx in range(start_idx, end_idx):
+            for word_len in range(min_words, max_words + 1):
+                candidate = candidate_score(event_idx, word_idx, word_idx + word_len)
+                if candidate is not None:
+                    key = (candidate.start_word_idx, candidate.end_word_idx)
+                    if key not in candidates or candidate.score > candidates[key].score:
+                        candidates[key] = candidate
+
+        result = list(candidates.values())
+        result.sort(key=lambda e: (e.score, -abs(e.start_ms - event.start())), reverse=True)
+        return result[:18]
+
+    candidate_lists = [build_candidates_for_event(event_idx) for event_idx in range(len(events))]
+    align_progress.progress(1)
+
+    is_ripped = common.is_ripped_from_media(input_info)
+    if is_ripped:
+        selected_candidates: list[Union[SubtitleAlignmentCandidate, None]] = [None] * len(events)
+    else:
+        states: list[SubtitleAlignmentState] = [SubtitleAlignmentState(-1, 0.0, None, None)]
+        layers: list[list[SubtitleAlignmentState]] = []
+
+        for event_idx, event_candidates in enumerate(candidate_lists):
+            next_states: list[SubtitleAlignmentState] = []
+            for state_idx, state in enumerate(states):
+                next_states.append(SubtitleAlignmentState(state.last_word_idx, state.score, state_idx, None))
+                for candidate in event_candidates:
+                    if candidate.start_word_idx < state.last_word_idx:
+                        continue
+                    next_states.append(SubtitleAlignmentState(
+                        candidate.end_word_idx,
+                        state.score + candidate.score,
+                        state_idx,
+                        candidate))
+
+            best_by_last_word: dict[int, SubtitleAlignmentState] = {}
+            for state in next_states:
+                previous = best_by_last_word.get(state.last_word_idx)
+                if previous is None or state.score > previous.score:
+                    best_by_last_word[state.last_word_idx] = state
+            states = sorted(best_by_last_word.values(), key=lambda e: e.score, reverse=True)[:max_states]
+            layers.append(states)
+
+        selected_candidates = [None] * len(events)
+        if layers:
+            best_state_idx = max(range(len(states)), key=lambda idx: states[idx].score)
+            for event_idx in range(len(layers) - 1, -1, -1):
+                state = layers[event_idx][best_state_idx]
+                selected_candidates[event_idx] = state.candidate
+                best_state_idx = state.prev_idx if state.prev_idx is not None else 0
+
+    align_progress.progress(2)
+
+    original_texts = [event.text() for event in events]
+    display_matches = [[match for match in DISPLAY_WORDS.finditer(text) if match.lastgroup == 'word']
+                       for text in original_texts]
+    displayed_tokens = [[token for match in matches for token in _transcribed_word_to_plain_tokens(match[0], lang)]
+                        for matches in display_matches]
+    # All-caps captions have lost the capitalization that identifies names.
+    # Repeated adjacent content words provide a conservative substitute.
+    grammatical_words = frozenset(
+        'a an and as at but by for from in is it of on or that the this to was when with'.split()
+    )
+    content_pairs = Counter(pair for tokens in displayed_tokens for pair in zip(tokens, tokens[1:])
+                            if grammatical_words.isdisjoint(pair))
+    previous_word_by_id = {id(word): previous for previous, word in zip(words, words[1:])}
+    claimed = set()
+    anchored_starts = {}
+    anchored_ends = {}
+    dialogue_word_counts = {}
+    matched_word_counts = {}
+    for event_idx, candidate in enumerate(selected_candidates):
+        event = events[event_idx]
+        matches = display_matches[event_idx]
+        displayed = displayed_tokens[event_idx]
+        if displayed and '♪' not in event.text():
+            dialogue_word_counts[event_idx] = len(displayed)
+        if candidate is None:
+            continue
+        recognized = []
+        for word_idx in range(candidate.start_word_idx, candidate.end_word_idx):
+            recognized.extend((token, word_idx) for token in word_tokens[word_idx])
+        heard = [token for token, _ in recognized]
+        blocks = SequenceMatcher(None, displayed, heard, autojunk=False).get_matching_blocks()[:-1]
+        if not blocks:
+            continue
+        matched_word_counts[event_idx] = sum(block.size for block in blocks)
+        first, last = blocks[0], blocks[-1]
+        first_word = recognized[first.b][1]
+        last_word = recognized[last.b + last.size - 1][1]
+        for block in blocks:
+            claimed.update(word_idx for _, word_idx in recognized[block.b:block.b + block.size])
+
+        start, end = original_range_ms[event_idx]
+        if not event.has_beginning_sound_effect():
+            if first.a == 0:
+                start = words_start_end_ms[first_word][0]
+                anchored_starts[event_idx] = start
+            elif first.a == 1:
+                # An ambiguous word rejected for matching can still mark a boundary
+                # when it immediately leads into a securely matched phrase.
+                previous = previous_word_by_id.get(id(words_filtered[first_word]))
+                if (previous is not None and _is_transcribed_word_suspicious(previous, lang)
+                        and _transcribed_word_to_plain_tokens(previous.text, lang) == displayed[:1]
+                        and 0 <= words_start_end_ms[first_word][0] - previous.end.ordinal <= 120
+                        and previous.duration.ordinal <= 1200):
+                    start = previous.start.ordinal
+                    anchored_starts[event_idx] = start
+        matched_end = words_start_end_ms[last_word][1]
+        missing_suffix = len(displayed) - last.a - last.size
+        if not missing_suffix:
+            anchored_ends[event_idx] = matched_end
+        if not missing_suffix or end - start > 10000:
+            end = matched_end
+        elif missing_suffix == 1 and last_word + 1 < len(words_filtered):
+            following_start, following_end = words_start_end_ms[last_word + 1]
+            if 0 <= following_start - matched_end <= 400 and following_end - following_start <= 900:
+                end = max(end, following_end)
+        if missing_suffix:
+            end = max(end, matched_end + min(1200, missing_suffix * 300))
+        if start < end:
+            event.set_start(start)
+            event.set_end(end)
+
+        if (should_add_new_events and len(displayed) == len(matches)
+                and len(displayed) == sum(block.size for block in blocks)):
+            text = event.text()
+            for left, right in reversed(list(zip(blocks, blocks[1:]))):
+                left_end = left.b + left.size
+                if left.a + left.size != right.a or left_end == right.b:
+                    continue
+                left_word = recognized[left_end - 1][1]
+                right_word = recognized[right.b][1]
+                if not 1 <= right_word - left_word - 1 <= 2:
+                    continue
+                prefix_end = matches[right.a - 1].end()
+                position = matches[right.a].start()
+                if not text[prefix_end:position].isspace():
+                    continue
+                neighbors = displayed[right.a - 1:right.a + 1]
+                inserted_tokens = [token for idx in range(left_word + 1, right_word) for token in word_tokens[idx]]
+                # Matching can leave a short restart between two anchors
+                # ("a, ooh, a little"). Keep the DVR wording in that case.
+                if not inserted_tokens or not set(neighbors).isdisjoint(inserted_tokens):
+                    continue
+                if original_texts[event_idx].isupper():
+                    if content_pairs[tuple(neighbors)] > 1:
+                        continue
+                elif (grammatical_words.isdisjoint(neighbors)
+                      and all(match[0].istitle() for match in matches[right.a - 1:right.a + 1])):
+                    continue
+                added = ' '.join(words_filtered[idx].text for idx in range(left_word + 1, right_word))
+                text = text[:position] + added + ' ' + text[position:]
+                claimed.update(range(left_word + 1, right_word))
+            if text != event.text():
+                event.set_text(text)
+
+    # Resolve overlaps before finding free time for recovered speech.
+    for index, event in enumerate(events):
+        if index:
+            previous = events[index - 1]
+            previous_original_start, previous_original_end = original_range_ms[index - 1]
+            original_start, original_end = original_range_ms[index]
+            preceding_end = events[index - 2].end() if index > 1 else 0
+            if (index not in anchored_starts and index not in anchored_ends
+                    and dialogue_word_counts.get(index, 0) >= 3
+                    and previous.start() - previous_original_start >= 2000
+                    and previous.end() > event.start() and event.end() - previous.end() < 100
+                    and preceding_end <= previous_original_start < previous_original_end
+                    <= original_start < original_end):
+                # A late match for the previous cue can consume an entire cue
+                # with no usable Words evidence. Restore both DVR intervals.
+                previous.set_start(previous_original_start)
+                previous.set_end(previous_original_end)
+                event.set_start(original_start)
+                event.set_end(original_end)
+            if previous.end() > event.start():
+                if index in anchored_starts and index - 1 not in anchored_ends and previous.start() < event.start():
+                    previous.set_end(event.start())
+                else:
+                    event.set_start(previous.end())
+        if event.end() <= event.start():
+            event.set_end(event.start() + 1)
+
+    align_progress.progress(3)
+    new_events_count = 0
+    if should_add_new_events:
+        # An overlong word can corroborate a missing lead-in when its onset
+        # matches the single-word DVR cue and follows a clean run of speech.
+        overlong_words = defaultdict(list)
+        for word in words:
+            if word.duration.ordinal > max_word_duration_ms:
+                tokens = _transcribed_word_to_plain_tokens(word.text, lang)
+                if len(tokens) == 1:
+                    overlong_words[tokens[0]].append(word.start.ordinal)
+        for index in range(1, len(events) - 1):
+            event = events[index]
+            previous, following = events[index - 1], events[index + 1]
+            displayed = displayed_tokens[index]
+            if (len(displayed) != 1 or selected_candidates[index] is not None
+                    or index + 1 in anchored_starts or index + 1 in anchored_ends
+                    or index - 1 not in anchored_ends):
+                continue
+            onsets = [start for start in overlong_words.get(displayed[0], ())
+                      if 0 < start - event.start() <= max_offset_ms]
+            if len(onsets) != 1:
+                continue
+            onset = onsets[0]
+            left = bisect_left(words_start_ms, previous.end())
+            right = bisect_left(words_start_ms, onset, lo=left)
+            end = onset + 600
+            if (right - left < 4 or onset - previous.end() > 4000
+                    or any(i in claimed or not word_tokens[i] for i in range(left, right))
+                    or candidate_has_large_silence(left, right)
+                    or not 0 <= onset - words_filtered[right - 1].end.ordinal <= 120
+                    or following.end() - end < 600):
+                continue
+            prefix = ' '.join(word.text for word in words_filtered[left:right])
+            event.set_text(prefix + ' ' + event.text())
+            event.set_normalized_texts(_subtitle_text_to_plain(event.text()))
+            event.set_start(words_start_ms[left])
+            event.set_end(end)
+            following.set_start(max(end, following.start()))
+            claimed.update(range(left, right))
+
+        for index, event in enumerate(events):
+            if not re.fullmatch(r"\s*(?:\[[^\]]*\bmusic\b[^\]]*]|\([^)]*\bmusic\b[^)]*\))\s*",
+                                event.text(), re.IGNORECASE):
+                continue
+            next_start = events[index + 1].start() if index + 1 < len(events) else sys.maxsize
+            start_idx = bisect_left(words_start_ms, event.start())
+            limit = min(event.end() + 1200, next_start)
+            end_idx = bisect_left(words_start_ms, limit, lo=start_idx)
+            run = [word_idx for word_idx in range(start_idx, end_idx)
+                   if word_tokens[word_idx] and word_idx not in claimed
+                   and words_start_end_ms[word_idx][1] <= limit]
+            if (len(run) < 3 or run[-1] - run[0] + 1 != len(run)
+                    or words_start_end_ms[run[0]][0] >= event.end()
+                    or candidate_has_large_silence(run[0], run[-1] + 1)):
+                continue
+            sentences = srt_words_to_sentences([words_filtered[word_idx] for word_idx in run],
+                                               lang, correct_text=False)
+            event.set_text(event.text() + '\n' + ' '.join(sentence.text.replace('\n', ' ')
+                                                         for sentence in sentences))
+            event.set_end(max(event.end(), words_start_end_ms[run[-1]][1]))
+            event.set_normalized_texts(_subtitle_text_to_plain(event.text()))
+            claimed.update(run)
+
+        gap_index = 0
+        runs = []
+        run = []
+        previous_word = None
+        for word_idx, word in enumerate(words_filtered):
+            while gap_index < len(events) and events[gap_index].end() <= word.start.ordinal:
+                gap_index += 1
+            gap_start = events[gap_index - 1].end() if gap_index else 0
+            gap_end = events[gap_index].start() if gap_index < len(events) else sys.maxsize
+            short_internal_gap = gap_index > 0 and gap_end - gap_start < 8000
+            available = (word_idx not in claimed and gap_start <= word.start.ordinal
+                         and word.end.ordinal <= gap_end and bool(word_tokens[word_idx])
+                         and (not short_internal_gap or word.duration.ordinal <= SILENCE_FOR_NEW_SENTENCE))
+            if run and (not available or run[-1][0] != gap_index
+                        or word.start.ordinal - previous_word.end.ordinal > SILENCE_FOR_NEW_SENTENCE):
+                runs.append(run)
+                run = []
+            if available:
+                run.append((gap_index, word, word_idx))
+            previous_word = word
+        if run:
+            runs.append(run)
+
+        for run in runs:
+            gap_index = run[0][0]
+            run_words = [word for _, word, _ in run]
+            if (any(index in claimed for _, _, index in run)
+                    or (gap_index and run_words[0].start.ordinal < events[gap_index - 1].end())):
+                continue
+            following_index = run[-1][2] + 1
+            shifted = []
+            gap_start = events[gap_index - 1].end() if gap_index else run_words[0].start.ordinal
+            if (gap_index < len(events) and len(run_words) >= 6
+                    and events[gap_index].start() - gap_start >= 8000
+                    and not run_words[-2].text.rstrip().endswith(('.', '?', '!'))
+                    and not run_words[-1].text.rstrip().endswith(('.', '?', '!'))):
+                boundary = events[gap_index].start()
+                continuation = []
+                tail_end = run_words[-1].end.ordinal
+                for word_index in range(following_index, len(words_filtered)):
+                    word = words_filtered[word_index]
+                    if (word_index in claimed or not word_tokens[word_index]
+                            or word.start.ordinal - tail_end > 250
+                            or word.end.ordinal > boundary + 2500):
+                        break
+                    continuation.append(word)
+                    tail_end = word.end.ordinal
+                    if word.text.rstrip().endswith(('.', '?', '!')):
+                        break
+                if (continuation and tail_end > boundary
+                        and continuation[-1].text.rstrip().endswith(('.', '?', '!'))
+                        and all(not tokens for tokens in word_tokens[
+                            bisect_left(words_start_ms, tail_end):bisect_left(words_start_ms, tail_end + 5000)])):
+                    # This sentence crosses into an unanchored DVR passage.
+                    # Move only the adjacent cues that need room, as a group.
+                    drift = tail_end - boundary
+                    for index in range(gap_index, len(events)):
+                        event = events[index]
+                        if shifted and event.start() >= shifted[-1].end() + drift:
+                            break
+                        if selected_candidates[index] is not None or not displayed_tokens[index]:
+                            shifted.clear()
+                            break
+                        shifted.append(event)
+                    if shifted:
+                        run_words.extend(continuation)
+            if (not shifted and len(run_words) >= 3 and 0 < gap_index < len(events)
+                    and following_index < len(words_filtered)):
+                previous_word, tail = run_words[-2:]
+                following_word = words_filtered[following_index]
+                boundary = events[gap_index].start()
+                if (previous_word.text.rstrip().endswith(('.', '?', '!'))
+                        and tail.text.isalpha()
+                        and 0 <= boundary - tail.end.ordinal <= 250
+                        and 0 <= following_word.start.ordinal - tail.end.ordinal <= 250
+                        and following_word.end.ordinal > boundary):
+                    # A new sentence starts in the gap but continues underneath
+                    # the next caption. Keep the complete sentence before it.
+                    run_words.pop()
+            if len(run_words) < 2 or run_words[-1].end.ordinal - run_words[0].start.ordinal < 500:
+                continue
+            if (len(run_words) >= 4 and run_words[0].text.endswith('...')
+                    and run_words[1].duration.ordinal >= 2500
+                    and _transcribed_word_to_plain_tokens(run_words[0].text, lang)
+                    == _transcribed_word_to_plain_tokens(run_words[1].text, lang)):
+                # Discard a stretched, repeated lead-in while keeping the
+                # rest of the speech run available for recovery.
+                run_words = run_words[2:]
+            word_durations = [word.duration.ordinal for word in run_words]
+            # Unsupported text in a gap needs usable word timing. Whisper may
+            # bunch many words onto one instant or stretch a short fragment.
+            if ((len(run_words) >= 4 and sum(duration <= 20 for duration in word_durations) * 2 >= len(run_words))
+                    or (len(run_words) == 2 and min(word_durations) <= 20 and sum(word_durations) < 1000)
+                    or (len(run_words) <= 4 and max(word_durations) > 4000)):
+                continue
+            if 0 < gap_index < len(events):
+                gap_duration = events[gap_index].start() - events[gap_index - 1].end()
+                original_gap = original_range_ms[gap_index][0] - original_range_ms[gap_index - 1][1]
+                shortened_overlong_cue = (original_duration_ms[gap_index - 1] > 10000
+                                           and events[gap_index - 1].duration() <= 10000
+                                           and gap_duration >= 8000)
+                duration = run_words[-1].end.ordinal - run_words[0].start.ordinal
+                after_previous = run_words[0].start.ordinal - events[gap_index - 1].end()
+                if (gap_duration < 2500 or (gap_duration < 4000 and len(run_words) < 3)
+                        or (original_gap < 2500 and not shortened_overlong_cue)
+                        or (gap_duration < 8000 and events[gap_index].start() - run_words[-1].end.ordinal < 250)
+                        or (duration < 2000 and after_previous < 750)):
+                    continue
+            run_tokens = [token for word in run_words for token in _transcribed_word_to_plain_tokens(word.text, lang)]
+            previous_texts = events[gap_index - 1].normalized_texts() if gap_index else []
+            following_texts = events[gap_index].normalized_texts() if gap_index < len(events) else []
+            if max(word_durations) > 4000 and len(run_tokens) >= 4 and len(run_tokens) % 2 == 0:
+                phrase = run_tokens[:2]
+                if (run_tokens == phrase * (len(run_tokens) // 2)
+                        and any(text.split()[-2:] == phrase for text in previous_texts)):
+                    continue
+            if (any(text.split()[-len(run_tokens):] == run_tokens for text in previous_texts)
+                    or any(text.split()[:len(run_tokens)] == run_tokens for text in following_texts)):
+                continue
+            if shifted:
+                for event in shifted:
+                    event.set_start(event.start() + drift)
+                    event.set_end(event.end() + drift)
+                claimed.update(range(following_index, following_index + len(continuation)))
+            for sentence in srt_words_to_sentences(run_words, lang, correct_text=False):
+                inserted = subtitle_facade.insert(gap_index + new_events_count)
+                inserted.set_start(sentence.start.ordinal)
+                inserted.set_end(max(sentence.start.ordinal + 1, sentence.end.ordinal))
+                inserted.set_text(sentence.text)
+                new_events_count += 1
+        for index, event in subtitle_facade.events():
+            event.set_index(index + 1)
+
+    align_progress.progress(4)
+    adjustments = [(abs(original_start - event.start()), abs(original_end - event.end()))
+                   for (original_start, original_end), event in zip(original_range_ms, events)]
+    start_adjustments, end_adjustments = zip(*adjustments)
+    stats_str = (f"max_start_adj {max(start_adjustments):.1f}ms, "
+                 f"max_end_adj {max(end_adjustments):.1f}ms, "
+                 f"ave_start_adj {average(start_adjustments):.1f}ms, "
+                 f"ave_end_adj {average(end_adjustments):.1f}ms, new events {new_events_count}")
+    # Count only anchors that survived overlap resolution. Inserted speech does
+    # not count toward confidence in the original captions.
+    dialogue_words = sum(dialogue_word_counts.values())
+    matched_words = 0
+    supported_words = 0.0
+    fully_anchored_cues = 0
+    start_offsets = []
+    for index in dialogue_word_counts:
+        event = events[index]
+        start_anchored = anchored_starts.get(index) == event.start()
+        end_anchored = anchored_ends.get(index) == event.end()
+        matched = matched_word_counts.get(index, 0)
+        matched_words += matched
+        supported_words += matched * (0.7 + 0.15 * (start_anchored + end_anchored))
+        fully_anchored_cues += start_anchored and end_anchored
+        if start_anchored:
+            start_offsets.append(event.start() - original_range_ms[index][0])
+    confidence = f"{100 * supported_words / dialogue_words:.1f}" if dialogue_words and not is_ripped else "n/a"
+    offset_jumps = [abs(current - previous) for previous, current in zip(start_offsets, start_offsets[1:])]
+    max_offset_jump = str(max(offset_jumps)) if offset_jumps else "n/a"
+    stats_str += (f", confidence={confidence}, dialogue_words={dialogue_words}, matched_words={matched_words}"
+                  f", dialogue_cues={len(dialogue_word_counts)}, fully_anchored_cues={fully_anchored_cues}"
+                  f", start_anchors={len(start_offsets)}, max_offset_jump_ms={max_offset_jump}")
+    changed = bool(new_events_count or any(start or end for start, end in adjustments)
+                   or any(event.text() != text for event, text in zip(events, original_texts)))
+    logger.info("subtitle alignment stats: %s", stats_str)
+    align_progress.stop()
+    return changed, stats_str
+
+
+def _fix_subtitle_audio_alignment_legacy(subtitle_inout: Union[AssFile, SubRipFile], words: SubRipFile, lang='en',
+                                         should_add_new_events=True, filename: str = None,
+                                         input_info: dict = None) -> tuple[
     bool, str]:
     """
     Fix the subtitle to be aligned to the audio using the transcribed words.
@@ -2002,13 +2818,180 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
     align_progress = progress.progress(f"{progress_task_name}subtitle alignment", 0,
                                        (len(min_fuzz_ratios) + 3) * passes)
 
-    # TODO: original event that is too quiet to be picked up by transcribing
-    # TODO: omitted event that transcribing picked up that should be combined with existing event
+    def apply_sequence_alignment(found_range_ms: list[Union[None, Tuple[int, int]]],
+                                 words_claimed: list[bool]) -> int:
+        """
+        Anchor subtitle events to transcribed words using global token order before the local fuzzy search.
+        This prevents repeated phrases at the current, but wrong, timestamp from claiming words that belong to
+        later subtitle events.
+        """
+        transcript_tokens: list[str] = []
+        transcript_token_word_idx: list[int] = []
+        for word_idx, word in enumerate(words_filtered):
+            tokens = _transcribed_word_to_plain_tokens(word.text, lang)
+            for token in tokens:
+                transcript_tokens.append(token)
+                transcript_token_word_idx.append(word_idx)
+
+        if not transcript_tokens:
+            return 0
+
+        transcript_token_set = set(transcript_tokens)
+        subtitle_tokens: list[str] = []
+        subtitle_token_event_idx: list[int] = []
+        event_token_counts = [0] * len(events)
+
+        for event_idx, event in enumerate(events):
+            if event.is_sound_effect() or event.is_normalized_text_blank():
+                continue
+            event_text = max(
+                event.normalized_texts(),
+                key=lambda e: (sum(1 for token in e.split() if token in transcript_token_set),
+                               len(e.split()),
+                               len(e)))
+            event_tokens = event_text.split()
+            if not event_tokens:
+                continue
+            event_token_counts[event_idx] = len(event_tokens)
+            subtitle_tokens.extend(event_tokens)
+            subtitle_token_event_idx.extend([event_idx] * len(event_tokens))
+
+        if not subtitle_tokens:
+            return 0
+
+        matched_words_by_event: list[set[int]] = [set() for _ in events]
+        matched_tokens_by_event = [0] * len(events)
+        matcher = SequenceMatcher(None, subtitle_tokens, transcript_tokens, autojunk=False)
+        for subtitle_pos, transcript_pos, size in matcher.get_matching_blocks():
+            for offset in range(size):
+                event_idx = subtitle_token_event_idx[subtitle_pos + offset]
+                matched_tokens_by_event[event_idx] += 1
+                matched_words_by_event[event_idx].add(transcript_token_word_idx[transcript_pos + offset])
+
+        current_match_info: list[Union[None, tuple[int, int, int]]] = [None] * len(events)
+        for event_idx, event in enumerate(events):
+            current_start_idx = bisect_left(words_start_ms, event.start())
+            if current_start_idx == len(words_start_ms):
+                continue
+            current_end_idx = bisect_right(words_start_ms, event.end()) - 1
+            if current_end_idx < current_start_idx:
+                continue
+            while current_end_idx >= current_start_idx and words_start_end_ms[current_end_idx][1] > event.end():
+                current_end_idx -= 1
+            if current_end_idx < current_start_idx:
+                continue
+            current_text = ' '.join(
+                list(map(lambda e: e.text, words_filtered[current_start_idx:current_end_idx + 1])))
+            current_ratio = max(map(lambda e: fuzz.ratio(e, current_text), event.normalized_texts()))
+            if current_ratio >= 90:
+                current_match_info[event_idx] = (current_start_idx, current_end_idx + 1, current_ratio)
+
+        def has_current_match_collision(event_idx: int) -> bool:
+            current = current_match_info[event_idx]
+            if current is None:
+                return False
+            for other_event_idx, other in enumerate(current_match_info):
+                if other_event_idx == event_idx or other is None:
+                    continue
+                if current[0] < other[1] and other[0] < current[1]:
+                    return True
+            return False
+
+        candidates: list[tuple[int, int, int, int, int]] = []
+        for event_idx, matched_word_indexes in enumerate(matched_words_by_event):
+            if found_range_ms[event_idx] is not None:
+                continue
+            event_token_count = event_token_counts[event_idx]
+            if event_token_count == 0 or not matched_word_indexes:
+                continue
+
+            coverage = matched_tokens_by_event[event_idx] / event_token_count
+            min_coverage = 0.75 if event_token_count < 4 else 0.55
+            if coverage < min_coverage:
+                continue
+
+            start_word_idx = min(matched_word_indexes)
+            end_word_idx = max(matched_word_indexes) + 1
+            if start_word_idx >= end_word_idx:
+                continue
+            if any(words_claimed[start_word_idx:end_word_idx]):
+                continue
+
+            event = events[event_idx]
+            word_count = event.get_normalized_word_count()
+            max_word_count = max(word_count + 3, ceil(word_count * 1.8))
+            if end_word_idx - start_word_idx > max_word_count:
+                continue
+            if words_filtered[end_word_idx - 1].start.ordinal > (
+                    words_filtered[start_word_idx].start.ordinal + event.duration() + max_offset_ms):
+                continue
+
+            transcribed_text = ' '.join(map(lambda e: e.text, words_filtered[start_word_idx:end_word_idx]))
+            ratio = max(map(lambda e: fuzz.ratio(e, transcribed_text), event.normalized_texts()))
+            min_ratio = 90 if event_token_count < 4 else 78
+            if ratio < min_ratio:
+                continue
+
+            start_new_ms = words_filtered[start_word_idx].start.ordinal
+            end_new_ms = words_filtered[end_word_idx - 1].end.ordinal
+            start_delta = abs(start_new_ms - event.start())
+            end_delta = abs(end_new_ms - event.end())
+            if start_delta > max_offset_ms and end_delta > max_offset_ms:
+                continue
+
+            current = current_match_info[event_idx]
+            if current is None or not has_current_match_collision(event_idx):
+                continue
+            current_start_idx, current_end_idx, _ = current
+            current_start_ms = words_filtered[current_start_idx].start.ordinal
+            current_end_ms = words_filtered[current_end_idx - 1].end.ordinal
+            if abs(current_start_ms - start_new_ms) <= 250 and abs(current_end_ms - end_new_ms) <= 250:
+                continue
+
+            score = int(ratio * 10 + coverage * 100 - (start_delta / 1000))
+            candidates.append((event_idx, start_word_idx, end_word_idx, ratio, score))
+
+        candidates.sort(key=lambda e: (e[0], -e[4]))
+        aligned_count = 0
+        previous_end_word_idx = -1
+        for event_idx, start_word_idx, end_word_idx, ratio, _ in candidates:
+            if found_range_ms[event_idx] is not None:
+                continue
+            if start_word_idx < previous_end_word_idx:
+                continue
+            if any(words_claimed[start_word_idx:end_word_idx]):
+                continue
+            if end_word_idx <= start_word_idx:
+                continue
+
+            start_new_ms = words_filtered[start_word_idx].start.ordinal
+            end_new_ms = words_filtered[end_word_idx - 1].end.ordinal
+            logger.debug("event %i sequence match at (%s %+i, %s %+i) r%i for '%s'",
+                         event_idx,
+                         common.ms_to_ts(start_new_ms), start_new_ms - events[event_idx].start(),
+                         common.ms_to_ts(end_new_ms), end_new_ms - events[event_idx].end(),
+                         ratio, events[event_idx].log_text())
+            found_range_ms[event_idx] = (start_new_ms, end_new_ms)
+            for word_idx in range(start_word_idx, end_word_idx):
+                words_claimed[word_idx] = True
+            events[event_idx].set_start(start_new_ms)
+            events[event_idx].set_end(end_new_ms)
+            previous_end_word_idx = end_word_idx
+            aligned_count += 1
+
+        if aligned_count:
+            logger.debug("sequence aligned %i/%i subtitle events", aligned_count, len(events))
+        return aligned_count
+
+    # TODO: handle original event that is too quiet to be picked up by transcribing, so there should be a gap in transcription or all or part of the original event
+    # TODO: omitted event that transcribing picked up that should be combined with existing event because the original was partial
     last_fuzz_ratio = min_fuzz_ratios[-1]
     for pass_num in range(1, passes + 1):
         found_range_ms: list[Union[None, Tuple[int, int]]] = [None] * len(events)
         words_claimed = [False] * len(words_filtered)
         progress_base = (pass_num - 1) * (len(min_fuzz_ratios) + 4)
+
+        apply_sequence_alignment(found_range_ms, words_claimed)
 
         # check if current ranges are good fits
         for event_idx, event in enumerate(events):
@@ -2237,7 +3220,7 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
                             end_new_idx -= 1
                         while suspicious_first_word(event_idx, start_new_idx, end_new_idx):
                             logger.debug("event %i removing from match suspicious first word %s", event_idx,
-                                         words_filtered[start_new_idx - 1].text)
+                                         words_filtered[start_new_idx].text)
                             start_new_idx += 1
 
                         start_new_ms = words_filtered[start_new_idx].start.ordinal

@@ -5,6 +5,9 @@ import shutil
 import tempfile
 import unittest
 from typing import Union
+from unittest.mock import Mock, patch
+
+import pysrt
 from xml.etree import ElementTree as ET
 
 import profanity_filter
@@ -99,8 +102,10 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
     def setUp(self) -> None:
         logging.getLogger().setLevel(logging.DEBUG)
         tools.mock_all()
-        # This method will unnecessarily fail for our test cases
-        profanity_filter.words_in_dictionary_pct = lambda a, b, c: 100.00
+        self.whisper = Mock()
+        self.enterContext(patch.object(profanity_filter, 'lazy_get_whisper_models', return_value=[self.whisper]))
+        self.enterContext(patch.object(profanity_filter, '_get_lang_tool', return_value=None))
+        self.enterContext(patch.object(profanity_filter, 'words_in_dictionary_pct', return_value=100.0))
 
     def tearDown(self) -> None:
         tools.mock_verify_all()
@@ -207,6 +212,19 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             else:
                 shutil.copy(f"../fixtures/{raw_audio_basename}", audio_filename)
 
+            words = {
+                'filtered.wav': [('Hey', .50, .80), ('there', .80, 1.10),
+                                 ('what', 4.14, 4.40), ('the', 4.40, 4.60), ('hell.', 4.60, 5.00)],
+                'not_filtered.wav': [('Hey', .50, .80), ('there', .80, 1.10),
+                                     ("how's", 4.14, 4.40), ('it', 4.40, 4.60), ('going?', 4.60, 5.00)],
+                None: [],
+            }[raw_audio_basename]
+            self.whisper.transcribe.return_value = {
+                'segments': [{'words': [
+                    {'word': word, 'start': start, 'end': end} for word, start, end in words
+                ]}] if words else [],
+            }
+
         return mock
 
     def _mock_ffmpeg_extract_subtitle_transcribe_check(self, srt_basename: [None, str]):
@@ -253,6 +271,7 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             self.assertTrue("'-metadata:s:a:1', 'title=Original'" in arguments_str,
                             'Original audio expected: ' + arguments_str)
             self.assertTrue("':volume=0" in arguments_str, 'audio filter with mute expected: ' + arguments_str)
+            self.assertIn("asetnsamples=n=128:p=0,volume=", arguments_str)
             self.assertTrue(
                 f"{constants.K_AUDIO_TO_TEXT_VERSION}={profanity_filter.AUDIO_TO_TEXT_VERSION}" in arguments_str,
                 'audio2text version expected: ' + arguments_str)
@@ -408,7 +427,8 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
             self._mock_ffmpeg_extract_audio_for_transcribing("filtered.wav"),
             self._mock_ffmpeg_extract_subtitle_original('needs_filtered.srt.txt'),
-            self._mock_ffmpeg_create_with_filtered_streams(4, mapped_stream_count=9),
+            self._mock_ffmpeg_create_with_filtered_streams(
+                4, mapped_stream_count=9, expected_args=["between(t,4.4,5.0)"]),
         ])
         profanity_filter.do_profanity_filter(mkv_path)
 
@@ -436,6 +456,7 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             self._mock_ffmpeg_create_with_filtered_streams(
                 5, mapped_stream_count=8,
                 expected_args=[
+                    "between(t,4.4,5.0)",
                     f"'-metadata:s:s:2', '{constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION}={profanity_filter.AUDIO_TO_TEXT_SUBTITLE_VERSION}'",
                 ]),
         ])
@@ -482,7 +503,8 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
             self._mock_ffmpeg_extract_audio_for_transcribing("filtered.wav"),
             self._mock_ffmpeg_extract_subtitle_original_filtered('needs_filtered.ssa.txt', 'needs_filtered.ssa.txt'),
-            self._mock_ffmpeg_create_with_filtered_streams(4, mapped_stream_count=8),
+            self._mock_ffmpeg_create_with_filtered_streams(
+                4, mapped_stream_count=8, expected_args=["between(t,4.4,5.0)"]),
         ])
         profanity_filter.do_profanity_filter(mkv_path)
 
@@ -519,6 +541,63 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         ])
         profanity_filter.do_profanity_filter(mkv_path)
 
+    def _assert_srt_alignment_handoff(self, succeeds, shift=1000):
+        with tempfile.NamedTemporaryFile(suffix='.mkv') as media:
+            fixture = json.loads(self._read_file(
+                '../fixtures/media_state_filtered_sub_orig_text_sub_filtered_sub_words_text.json'))
+            for stream in fixture['streams']:
+                if stream['codec_type'] == 'subtitle':
+                    stream['codec_name'] = 'subrip'
+            fixture['format']['tags'].update({
+                constants.K_FILTER_VERSION: '0',
+                constants.K_AUDIO_TO_TEXT_VERSION: str(profanity_filter.AUDIO_TO_TEXT_VERSION),
+            })
+            tools.ffprobe = proc_invoker.MockProcInvoker('ffprobe', mocks=[
+                {'method_name': 'check_output', 'result': json.dumps(fixture)},
+                {'method_name': 'check_output', 'result': ''},
+            ])
+            original_cue = pysrt.open('../fixtures/needs_filtered.srt.txt')[1]
+            expected_start = original_cue.start.ordinal + (shift if succeeds else 0)
+            expected_end = original_cue.end.ordinal + (shift if succeeds else 0)
+            alignment_stats = 'confidence=100.0, max_offset_jump_ms=0'
+            create = self._mock_ffmpeg_create_with_filtered_streams(
+                3, mapped_stream_count=8,
+                expected_args=[f"between(t,{expected_start / 1000},{expected_end / 1000})"])
+
+            def verify_output(method_name, arguments, **kwargs):
+                filtered = next(path for path in arguments if path.endswith('.filtered.srt'))
+                cue = pysrt.open(filtered)[1]
+                self.assertEqual((expected_start, expected_end), (cue.start.ordinal, cue.end.ordinal))
+                metadata = f'{constants.K_SUB_ALIGNMENT_STATS}={alignment_stats}'
+                self.assertEqual(succeeds, metadata in arguments)
+                return create(method_name, arguments, **kwargs)
+
+            tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
+                self._mock_ffmpeg_extract_subtitle_original_filtered_words(
+                    'needs_filtered.srt.txt', 'needs_filtered.srt.txt', 'needs_filtered.srt.txt'),
+                verify_output,
+            ])
+
+            def align(cues, words, **kwargs):
+                cues.shift(milliseconds=shift)
+                if not succeeds:
+                    raise ValueError('Alignment failed after mutating the working copy')
+                return bool(shift), alignment_stats
+
+            with (patch.object(profanity_filter.os, 'nice'),
+                  patch.object(profanity_filter, 'fix_subtitle_audio_alignment', side_effect=align) as align_mock):
+                profanity_filter.do_profanity_filter(media.name, workdir=os.path.dirname(media.name))
+            align_mock.assert_called_once()
+
+    def test_srt_masking_uses_aligned_cues(self):
+        self._assert_srt_alignment_handoff(succeeds=True)
+
+    def test_srt_alignment_failure_keeps_original_cues(self):
+        self._assert_srt_alignment_handoff(succeeds=False)
+
+    def test_srt_alignment_reports_stats_when_cues_are_unchanged(self):
+        self._assert_srt_alignment_handoff(succeeds=True, shift=0)
+
     def test_remove_filtered_sub_orig_text_sub_filtered_sub_words_text(self):
         fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
         os.close(fd)
@@ -549,11 +628,31 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
                                constants.K_FILTER_VERSION: '0',
                                constants.K_AUDIO_TO_TEXT_VERSION: str(profanity_filter.AUDIO_TO_TEXT_VERSION),
                            })
+        extract = self._mock_ffmpeg_extract_subtitle_original_filtered_words(
+            'needs_filtered.ssa.txt', 'needs_filtered.ssa.txt', 'needs_filtered.srt.txt')
+
+        def extract_timed_words(method_name, arguments, **kwargs):
+            result = extract(method_name, arguments, **kwargs)
+            previous = next(path for path in arguments if '.filtered.previous.' in path)
+            with open(previous, 'r+') as handle:
+                filtered = handle.read().replace('what the hell', 'what ***')
+                handle.seek(0)
+                handle.write(filtered)
+                handle.truncate()
+            words = next(path for path in arguments if path.endswith('.words.srt'))
+            pysrt.SubRipFile(items=[
+                pysrt.SubRipItem(index=i, text=word, start=start, end=end)
+                for i, (word, start, end) in enumerate([
+                    ('Hey', 500, 800), ('there', 800, 1100), ('what', 4140, 4400),
+                    ('the', 4400, 4600), ('hell', 4600, 5000),
+                ], start=1)
+            ]).save(words, encoding='utf-8')
+            return result
+
         tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
-            self._mock_ffmpeg_extract_subtitle_original_filtered_words('needs_filtered.ssa.txt',
-                                                                       'needs_filtered.ssa.txt',
-                                                                       'needs_filtered.srt.txt'),
-            self._mock_ffmpeg_create_with_filtered_streams(3, mapped_stream_count=8),
+            extract_timed_words,
+            self._mock_ffmpeg_create_with_filtered_streams(
+                3, mapped_stream_count=8, expected_args=["between(t,4.4,5.0)"]),
         ])
         profanity_filter.do_profanity_filter(mkv_path)
 
