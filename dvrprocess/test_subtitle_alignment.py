@@ -289,6 +289,16 @@ class SubtitleAlignmentTest(unittest.TestCase):
                 self.assertEqual([(0, 650), (650, 1650)],
                                  [(cue.start(), cue.end()) for _, cue in result.events()])
 
+    def test_combined_synthetic_delayed_dialogue(self):
+        self._assert_combined('synthetic_delayed_dialogue', ('Well damn today.',))
+
+    def test_combined_perrymason_s05e02_opening(self):
+        self._assert_combined('perrymason_s05e02_opening', (
+            'ALL RIGHT, MRS. MURDOCK,\nALL RIGHT. NOW, PLEASE,',
+            "DO YOU OR DON'T YOU LIVE\nIN THAT NEIGHBORHOOD?",
+            'WELL, LET ME SEE NOW.',
+        ))
+
     def test_combined_batman_s01e01(self):
         self._assert_combined('batman_s01e01', ("Don't mention it, Mr. Harris.", 'A million dollars.', 'I care.'))
 

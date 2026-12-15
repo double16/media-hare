@@ -1,6 +1,7 @@
 import logging
 import re
 import unittest
+from pathlib import Path
 
 import pysrt
 
@@ -667,6 +668,26 @@ class CensorWordTimelineTest(unittest.TestCase):
         timeline = profanity_filter.CensorWordTimeline(
             [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], 'eng')
         return timeline.mute_spans(text, ranges, start, end, matched_padding_ms=padding)
+
+    def test_aligned_mute_preserves_adjacent_dialogue(self):
+        fixture_id = 'synthetic_delayed_dialogue'
+        fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'subtitle_alignment' / fixture_id
+        captions = pysrt.open(fixture / f'{fixture_id}-original.srt')
+        words = pysrt.open(fixture / f'{fixture_id}-words.srt')
+        profanity_filter.fix_subtitle_audio_alignment(captions, words)
+        cue = captions[0]
+        masked, stopped, ranges = profanity_filter._filter_text(
+            profanity_filter.load_censor_list(), profanity_filter.load_stop_list(),
+            profanity_filter.load_allow_list(), cue.text)
+        self.assertEqual('Well *** today.', masked)
+        self.assertFalse(stopped)
+        (start, end), = profanity_filter.CensorWordTimeline(words, 'eng').mute_spans(
+            cue.text, ranges, cue.start.ordinal, cue.end.ordinal)
+        # The synthetic source places the target at 1650 ms between two separate speech clips.
+        self.assertLessEqual(1350, start)
+        self.assertLessEqual(start, 1650)
+        self.assertGreaterEqual(end, 2050)
+        self.assertLessEqual(end, 2350)
 
     def test_word_intervals(self):
         words = [('well', 100, 180), ('awful', 200, 310), ('dreadful', 350, 400),

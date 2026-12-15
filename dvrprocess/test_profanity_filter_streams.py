@@ -1,9 +1,11 @@
 import json
 import logging
 import os
+import re
 import shutil
 import tempfile
 import unittest
+from pathlib import Path
 from typing import Union
 from unittest.mock import Mock, patch
 
@@ -665,6 +667,103 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
                 expected = (profanity_filter.CMD_RESULT_FILTERED if should_remux
                             else profanity_filter.CMD_RESULT_MARKED)
                 self.assertEqual(expected, result)
+
+    def test_perrymason_opening_publishes_aligned_subtitles_without_masks(self):
+        name = 'perrymason_s05e02_opening'
+        fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'subtitle_alignment' / name
+        info = json.loads((fixture / 'probe.json').read_text())
+        info['format']['tags'][constants.K_AUDIO_TO_TEXT_VERSION] = str(profanity_filter.AUDIO_TO_TEXT_VERSION)
+        tools.ffprobe = proc_invoker.MockProcInvoker('ffprobe', mocks=[
+            {'method_name': 'check_output', 'result': json.dumps(info)},
+            {'method_name': 'check_output', 'result': ''},
+        ])
+
+        def extract(method_name, arguments, **kwargs):
+            for track in ('original', 'words'):
+                output = next(path for path in arguments if path.endswith(f'.{track}.srt'))
+                shutil.copyfile(fixture / f'{name}-{track}.srt', output)
+            return 0
+
+        create = self._mock_ffmpeg_create_without_masks(3, aligned=True)
+
+        def remux(method_name, arguments, **kwargs):
+            filtered = next(path for path in arguments if path.endswith('.filtered.srt'))
+            expected = pysrt.open(fixture / f'{name}-combined.srt')
+            self.assertEqual([str(cue) for cue in expected], [str(cue) for cue in pysrt.open(filtered)])
+            return create(method_name, arguments, **kwargs)
+
+        tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[extract, remux])
+        with tempfile.NamedTemporaryFile(suffix='.mkv') as media, patch.object(profanity_filter.os, 'nice'):
+            result = profanity_filter.do_profanity_filter(media.name, workdir=os.path.dirname(media.name))
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, result)
+
+    def _run_perrymason_filter_fixture(self, episode, output):
+        fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'profanity_filter' / f'perrymason_s05e{episode}'
+        info = json.loads((fixture / 'probe.json').read_text())
+        info['format']['tags'][constants.K_AUDIO_TO_TEXT_VERSION] = str(profanity_filter.AUDIO_TO_TEXT_VERSION)
+        tools.ffprobe = proc_invoker.MockProcInvoker('ffprobe', mocks=[
+            {'method_name': 'check_output', 'result': json.dumps(info)},
+            {'method_name': 'check_output', 'result': ''},
+        ])
+
+        def extract(method_name, arguments, **kwargs):
+            for track in ('original', 'words'):
+                path = next(path for path in arguments if path.endswith(f'.{track}.srt'))
+                shutil.copyfile(fixture / f'{track}.srt', path)
+            return 0
+
+        mocks = [extract]
+        if output is None:
+            tools.mkvpropedit = proc_invoker.MockProcInvoker('mkvpropedit', mocks=[
+                self._mock_mkvpropedit_tags(),
+            ])
+        else:
+            create = self._mock_ffmpeg_create_with_filtered_streams(
+                3, mapped_stream_count=8, expected_args=["'-disposition:s:1', '-default+forced'"])
+
+            def remux(method_name, arguments, **kwargs):
+                filtered = next(path for path in arguments if path.endswith('.filtered.srt'))
+                forced = next(path for path in arguments if path.endswith('.filtered-forced.srt'))
+                expected = [cue.text for cue in pysrt.open(fixture / 'filtered.srt')]
+                actual = [cue.text for cue in pysrt.open(filtered)]
+                # Alignment can recover additional dialogue at the excerpt boundaries.
+                self.assertIn(expected, [actual[i:i + len(expected)] for i in range(len(actual))])
+                self.assertEqual([cue.text for cue in pysrt.open(fixture / 'forced.srt')],
+                                 [cue.text for cue in pysrt.open(forced)])
+                output(arguments)
+                return create(method_name, arguments, **kwargs)
+
+            mocks.append(remux)
+        tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=mocks)
+        with tempfile.NamedTemporaryFile(suffix='.mkv') as media, patch.object(profanity_filter.os, 'nice'):
+            return profanity_filter.do_profanity_filter(media.name, workdir=os.path.dirname(media.name))
+
+    def test_perrymason_whole_cue_stop_mask(self):
+        # This records a known false positive in dialogue about a ship.
+        def check_output(arguments):
+            self.assertIn('between(t,474.77,476.656)', str(arguments))
+            self.assertTrue(any(arg.startswith('PFILTER_STOPPED=') and arg != 'PFILTER_STOPPED='
+                                for arg in arguments))
+
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, self._run_perrymason_filter_fixture('04', check_output))
+
+    def test_perrymason_word_mask_covers_target(self):
+        def check_output(arguments):
+            ((start, end),) = re.findall(r'between\(t,([\d.]+),([\d.]+)\)', str(arguments))
+            # The numeric caption mismatch can trigger a full-cue fallback.
+            self.assertLessEqual(264.060, float(start))
+            self.assertLessEqual(float(start), 264.420)
+            self.assertLessEqual(264.540, float(end))
+            self.assertLessEqual(float(end), 265.780)
+            self.assertFalse(any(arg.startswith('PFILTER_STOPPED=') and arg != 'PFILTER_STOPPED='
+                                 for arg in arguments))
+
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, self._run_perrymason_filter_fixture('07', check_output))
+
+    def test_perrymason_generated_captions_skip_alignment(self):
+        with patch.object(profanity_filter, 'fix_subtitle_audio_alignment') as align:
+            self.assertEqual(profanity_filter.CMD_RESULT_MARKED, self._run_perrymason_filter_fixture('17', None))
+        align.assert_not_called()
 
     def test_remove_filtered_sub_orig_text_sub_filtered_sub_words_text(self):
         fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
