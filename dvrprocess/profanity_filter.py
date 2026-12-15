@@ -40,7 +40,7 @@ from common import subtitle, tools, config, constants, progress, edl_util, fsuti
 from common.proc_invoker import StreamCapturingProgress
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 29
+FILTER_VERSION = 30
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 
@@ -1526,9 +1526,11 @@ def _filter_text(censor_list, stop_list, allow_list, text):
 
 
 # Ignore subtitle formatting and speaker annotations when matching spoken words.
-DISPLAY_WORDS = re.compile(
-    r"\{[^}]*}|<[^>]*>|\[[^\]]*]|\([^)]*\)|\\[Nn]|(?m:^[ \t]*-?[A-Z][A-Z .'-]+:)|"
-    r"(?P<word>[^\W_]+(?:['’][^\W_]+)*)"
+DISPLAY_MARKUP = r"\{[^}]*}|<[^>]*>|\[[^\]]*]|\([^)]*\)|\\[Nn]|(?m:^[ \t]*-?[A-Z][A-Z .'-]+:)|"
+DISPLAY_WORD = r"(?P<word>[^\W_]+(?:['’][^\W_]+)*)"
+DISPLAY_WORDS = re.compile(DISPLAY_MARKUP + DISPLAY_WORD)
+MUTE_DISPLAY_WORDS = re.compile(
+    DISPLAY_MARKUP + r"\$(?P<dollars>[0-9]{1,3}(?:,[0-9]{3}){1,3}|[0-9]{1,12})(?!\w|[.,][0-9])|" + DISPLAY_WORD
 )
 
 
@@ -1544,24 +1546,33 @@ class CensorWordTimeline:
         self.max_ends = list(accumulate(self.ends, max))
         self.tokens = [_transcribed_word_to_plain_tokens(word.text, language) for word in self.words]
 
-    def mute_spans(self, text, censor_ranges, start, end, projected_speech=None, *,
-                   matched_padding_ms=MATCHED_MUTE_PADDING_MS):
-        fallback = [(start, end)]
-        if not censor_ranges or not self.words:
-            return fallback
+    def _displayed_tokens(self, text, censor_ranges, pattern):
         displayed = []
         censored = set()
         unmatched_ranges = set(censor_ranges)
-        for match in DISPLAY_WORDS.finditer(text):
-            if match.lastgroup != 'word':
+        for match in pattern.finditer(text):
+            if match.lastgroup == 'dollars':
+                amount = int(match['dollars'].replace(',', ''))
+                unit = 'dollar' if amount == 1 else 'dollars'
+                tokens = _transcribed_word_to_plain_tokens(f'{num2words(amount)} {unit}', self.language)
+            elif match.lastgroup == 'word':
+                tokens = _transcribed_word_to_plain_tokens(match[0], self.language)
+            else:
                 continue
-            tokens = _transcribed_word_to_plain_tokens(match[0], self.language)
             overlapping = {(left, right) for left, right in censor_ranges
                            if left < match.end() and match.start() < right}
             if overlapping and tokens:
                 censored.update(range(len(displayed), len(displayed) + len(tokens)))
                 unmatched_ranges.difference_update(overlapping)
             displayed.extend(tokens)
+        return displayed, censored, unmatched_ranges
+
+    def mute_spans(self, text, censor_ranges, start, end, projected_speech=None, *,
+                   matched_padding_ms=MATCHED_MUTE_PADDING_MS):
+        fallback = [(start, end)]
+        if not censor_ranges or not self.words:
+            return fallback
+        displayed, censored, unmatched_ranges = self._displayed_tokens(text, censor_ranges, DISPLAY_WORDS)
         if not censored or unmatched_ranges:
             return fallback
 
@@ -1577,6 +1588,11 @@ class CensorWordTimeline:
 
         # The earliest and latest complete matches bound every possible ordered match.
         earliest = match_in_order(displayed, range(len(heard)))
+        if None in earliest and '$' in text and self.language in ('en', 'eng', 'en_US'):
+            spoken_display, spoken_censored, unmatched = self._displayed_tokens(text, censor_ranges, MUTE_DISPLAY_WORDS)
+            spoken_earliest = match_in_order(spoken_display, range(len(heard)))
+            if spoken_censored and not unmatched and None not in spoken_earliest:
+                displayed, censored, earliest = spoken_display, spoken_censored, spoken_earliest
         latest = match_in_order(reversed(displayed), reversed(range(len(heard))))[::-1]
         if None in earliest:
             # A single uncensored substitution still leaves a clear positional match.

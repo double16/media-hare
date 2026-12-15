@@ -3,6 +3,8 @@ import logging
 import os
 import re
 import shutil
+import struct
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,7 +15,7 @@ import pysrt
 from xml.etree import ElementTree as ET
 
 import profanity_filter
-from common import tools, proc_invoker, constants, config, is_ripped_from_media
+from common import tools, proc_invoker, constants, config, is_ripped_from_media, map_opus_audio_stream
 
 #
 # Testing scenarios:
@@ -94,6 +96,42 @@ EMPTY_WAV: bytes = (
         b'data' +
         b'\x00\x00\x00\x00'  # Subchunk 2 size (0 bytes, since it's empty)
 )
+
+
+class SurroundMuteTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg is required for the 5.1 PCM check')
+    def test_mute_preserves_unselected_channels_and_adjacent_samples(self):
+        self.enterContext(patch.object(tools, 'ffmpeg', tools.FFmpegProcInvoker()))
+        self.enterContext(patch.object(tools, '_ffmpeg_audio_layouts', []))
+        sample_rate = 48000
+        signal = 'aevalsrc=0.0625|0.125|0.1875|0.25|0.3125|0.375:s=48000:d=0.1:c=5.1(side)'
+        command = ['ffmpeg', '-nostdin', '-v', 'error', '-f', 'lavfi', '-i', signal]
+
+        def render(arguments):
+            pcm = subprocess.check_output([*command, *arguments, '-f', 's16le', 'pipe:1'])
+            return list(struct.iter_unpack('<6h', pcm))
+
+        original = render(['-map', '0:a:0'])
+        self.assertEqual(4800, len(original))
+        self.assertEqual((2048, 4096, 6144, 8192, 10240, 12288), original[0])
+        audio = {'index': 0, 'channels': 6, 'channel_layout': '5.1(side)'}
+
+        # Keep the sample checks clear of the 128-sample filter frame boundaries.
+        before = int(0.027 * sample_rate)
+        inside = slice(int(0.033 * sample_rate), int(0.057 * sample_rate))
+        after = int(0.063 * sample_rate)
+        for mode, muted_channels in ((config.MuteChannels.ALL, 6), (config.MuteChannels.VOICE, 3)):
+            with self.subTest(mode=mode):
+                arguments = []
+                filters = ['asetnsamples=n=128:p=0', "volume=enable='between(t,0.03,0.06)':volume=0"]
+                map_opus_audio_stream(arguments, audio, 0, 'a:0', audio_filters=filters, mute_channels=mode)
+                # Render the production filter graph to PCM before lossy Opus encoding.
+                filtered = render(arguments[:arguments.index('-c:a:0')])
+                self.assertEqual(len(original), len(filtered))
+                self.assertEqual(original[:before], filtered[:before])
+                self.assertEqual(original[after:], filtered[after:])
+                expected = [(0,) * muted_channels + frame[muted_channels:] for frame in original[inside]]
+                self.assertEqual(expected, filtered[inside])
 
 
 class ProfanityFilterStreamsTest(unittest.TestCase):
@@ -750,11 +788,7 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
     def test_perrymason_word_mask_covers_target(self):
         def check_output(arguments):
             ((start, end),) = re.findall(r'between\(t,([\d.]+),([\d.]+)\)', str(arguments))
-            # The numeric caption mismatch can trigger a full-cue fallback.
-            self.assertLessEqual(264.060, float(start))
-            self.assertLessEqual(float(start), 264.420)
-            self.assertLessEqual(264.540, float(end))
-            self.assertLessEqual(float(end), 265.780)
+            self.assertEqual((264.420, 264.540), (float(start), float(end)))
             self.assertFalse(any(arg.startswith('PFILTER_STOPPED=') and arg != 'PFILTER_STOPPED='
                                  for arg in arguments))
 
