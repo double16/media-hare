@@ -40,7 +40,7 @@ from common import subtitle, tools, config, constants, progress, edl_util, fsuti
 from common.proc_invoker import StreamCapturingProgress
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 28
+FILTER_VERSION = 29
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 
@@ -571,6 +571,9 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         filtered_spans = []
         stopped_spans = []
         projected_speech = {}
+        material_alignment = False
+        # Keep the legacy alignment threshold for publishing a timing-only correction.
+        alignment_threshold_ms = 100
         try:
             media_duration_ms = int(float(input_info['format']['duration']) * 1000)
         except (KeyError, TypeError, ValueError, OverflowError):
@@ -599,6 +602,8 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
                     shutil.copy(subtitle_original_filename, f"{debug_base}.original.{subtitle_codec}")
                 if aligned:
                     logger.info("Using aligned subtitle: %s", aligned_stats)
+                    material_alignment = _subtitle_cues_changed(
+                        ass_data, ass_data_aligned, timing_threshold_ms=alignment_threshold_ms)
                     ass_data = ass_data_aligned
                 if aligned_stats:
                     tags[constants.K_SUB_ALIGNMENT_STATS] = aligned_stats
@@ -646,6 +651,8 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
                     aligned_stats = None
                 if aligned:
                     logger.info("Using aligned subtitle: %s", aligned_stats)
+                    material_alignment = _subtitle_cues_changed(
+                        srt_data, srt_data_aligned, timing_threshold_ms=alignment_threshold_ms)
                     srt_data = srt_data_aligned
                 if aligned_stats:
                     tags[constants.K_SUB_ALIGNMENT_STATS] = aligned_stats
@@ -690,17 +697,23 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
             del tags[constants.K_FILTER_SKIP]
         common.write_mkv_tags(tags, tags_filename)
 
-        if subtitle_filtered_idx is not None:
-            # We are re-running the filter. Check the previous and current filtered subtitles.
-            # If there is no filtering, mark as changed to remove the filtered streams
-            filtered_changed = not subtitle.cmp_subtitle_text(subtitle_codec, subtitle_filtered_filename,
-                                                              subtitle_filtered_previous_filename) or len(
-                filtered_spans) == 0
-        else:
-            # Not yet filtered, see if we need to filter it
-            filtered_changed = len(filtered_spans) > 0
+        has_masks = bool(filtered_spans)
+        keep_filtered_subtitle = has_masks or material_alignment
+        filtered_changed = (
+            keep_filtered_subtitle != (subtitle_filtered_idx is not None)
+            or has_masks != (subtitle_filtered_forced_idx is not None)
+            or has_masks != (audio_filtered_idx is not None)
+        )
+        if not filtered_changed and keep_filtered_subtitle:
+            if has_masks:
+                filtered_changed = not subtitle.cmp_subtitle_text(subtitle_codec, subtitle_filtered_filename,
+                                                                 subtitle_filtered_previous_filename)
+            else:
+                filtered_changed = _subtitle_cues_changed(
+                    subtitle.read_subtitle_data(subtitle_codec, subtitle_filtered_previous_filename),
+                    subtitle.read_subtitle_data(subtitle_codec, subtitle_filtered_filename))
         # If no changes, apply hash attribute
-        # If we did OCR on subtitles, don't lose that, transcode to include it without the filtered streams
+        # Remux when there are newly generated subtitle inputs or the filter version changed.
         if not force and not filtered_changed and not subtitle_srt_generated and not subtitle_srt_words and current_filter_version in [
             str(FILTER_VERSION),
             None, '']:
@@ -735,7 +748,7 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         audio_output_idx = 0
         # For surround sound, filter only the channel in which we expect speech
         # https://stackoverflow.com/questions/33533401/volume-adjust-and-channel-merge-on-video-using-ffmpeg
-        if len(filtered_spans) > 0:
+        if has_masks:
             # FFmpeg checks volume enables at frame starts. Large decoded frames
             # can skip a short mute interval entirely.
             mute_filters = ["asetnsamples=n=128:p=0"]
@@ -762,12 +775,13 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
 
         # Filtered subtitle stream
         subtitle_output_idx = 0
-        if len(filtered_spans) > 0:
+        if keep_filtered_subtitle:
             arguments.extend(["-map", f"{subtitle_filtered_stream}:0",
                               f"-metadata:s:s:{subtitle_output_idx}", f'title={constants.TITLE_FILTERED}',
                               f"-metadata:s:s:{subtitle_output_idx}", f'language={language}',
                               f"-disposition:s:{subtitle_output_idx}", "default"])
             subtitle_output_idx += 1
+        if has_masks:
             arguments.extend(["-map", f"{subtitle_filtered_forced_stream}:0",
                               f"-metadata:s:s:{subtitle_output_idx}", f'title={constants.TITLE_FILTERED_FORCED}',
                               f"-metadata:s:s:{subtitle_output_idx}", f'language={language}',
@@ -2125,6 +2139,22 @@ def subtitle_display_word_count(text: str) -> int:
 
 def subtitle_display_target_ms(word_count: int) -> int:
     return min(4000, max(1000, 300 * word_count))
+
+
+def _subtitle_cues_changed(original: Union[AssFile, SubRipFile], updated: Union[AssFile, SubRipFile],
+                           timing_threshold_ms: int = 0) -> bool:
+    """Compare cue content and average start and end adjustments."""
+    before = [event for _, event in subtitle.new_subtitle_file_facade(original).events()]
+    after = [event for _, event in subtitle.new_subtitle_file_facade(updated).events()]
+    if len(before) != len(after):
+        return True
+    start_adjustment = end_adjustment = 0
+    for previous, current in zip(before, after):
+        if previous.text() != current.text():
+            return True
+        start_adjustment += abs(previous.start() - current.start())
+        end_adjustment += abs(previous.end() - current.end())
+    return max(start_adjustment, end_adjustment) > timing_threshold_ms * len(before)
 
 
 def extend_subtitle_display_times(subtitles: Union[AssFile, SubRipFile],
