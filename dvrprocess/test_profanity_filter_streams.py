@@ -428,7 +428,7 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             self._mock_ffmpeg_extract_audio_for_transcribing("filtered.wav"),
             self._mock_ffmpeg_extract_subtitle_original('needs_filtered.srt.txt'),
             self._mock_ffmpeg_create_with_filtered_streams(
-                4, mapped_stream_count=9, expected_args=["between(t,4.4,5.0)"]),
+                4, mapped_stream_count=9, expected_args=["between(t,4.4,5.125)"]),
         ])
         profanity_filter.do_profanity_filter(mkv_path)
 
@@ -456,7 +456,7 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             self._mock_ffmpeg_create_with_filtered_streams(
                 5, mapped_stream_count=8,
                 expected_args=[
-                    "between(t,4.4,5.0)",
+                    "between(t,4.4,5.125)",
                     f"'-metadata:s:s:2', '{constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION}={profanity_filter.AUDIO_TO_TEXT_SUBTITLE_VERSION}'",
                 ]),
         ])
@@ -504,7 +504,7 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             self._mock_ffmpeg_extract_audio_for_transcribing("filtered.wav"),
             self._mock_ffmpeg_extract_subtitle_original_filtered('needs_filtered.ssa.txt', 'needs_filtered.ssa.txt'),
             self._mock_ffmpeg_create_with_filtered_streams(
-                4, mapped_stream_count=8, expected_args=["between(t,4.4,5.0)"]),
+                4, mapped_stream_count=8, expected_args=["between(t,4.4,5.125)"]),
         ])
         profanity_filter.do_profanity_filter(mkv_path)
 
@@ -652,7 +652,7 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
             extract_timed_words,
             self._mock_ffmpeg_create_with_filtered_streams(
-                3, mapped_stream_count=8, expected_args=["between(t,4.4,5.0)"]),
+                3, mapped_stream_count=8, expected_args=["between(t,4.4,5.125)"]),
         ])
         profanity_filter.do_profanity_filter(mkv_path)
 

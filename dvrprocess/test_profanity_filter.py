@@ -660,13 +660,13 @@ if __name__ == '__main__':
 
 
 class CensorWordTimelineTest(unittest.TestCase):
-    def mute(self, text, words, *, stop=(), allow=(), start=0, end=2000):
+    def mute(self, text, words, *, stop=(), allow=(), start=0, end=2000, padding=0):
         censor = [re.compile(profanity_filter.phrase_to_pattern(phrase), re.IGNORECASE)
                   for phrase in ('awful dreadful', 'awful', 'dreadful')]
         _, _, ranges = profanity_filter._filter_text(censor, stop, allow, text)
         timeline = profanity_filter.CensorWordTimeline(
             [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], 'eng')
-        return timeline.mute_spans(text, ranges, start, end)
+        return timeline.mute_spans(text, ranges, start, end, matched_padding_ms=padding)
 
     def test_word_intervals(self):
         words = [('well', 100, 180), ('awful', 200, 310), ('dreadful', 350, 400),
@@ -677,6 +677,13 @@ class CensorWordTimelineTest(unittest.TestCase):
             'Dreadful awful', [('dreadful', 200, 310), ('awful', 350, 400)]))
         self.assertEqual([(200, 310)], self.mute('Well awful', words, end=325))
         self.assertEqual([(325, 400)], self.mute('Dreadful and', words, start=325, end=520))
+
+    def test_matched_padding_uses_gaps_and_preserves_fallback(self):
+        words = [('well', 100, 180), ('awful', 200, 350), ('day', 410, 510)]
+        self.assertEqual([(180, 410)], self.mute('Awful', words, start=200, end=350, padding=130))
+        self.assertEqual([(200, 350)], self.mute('Dreadful', words, start=200, end=350, padding=130))
+        words[2] = ('day', 340, 510)
+        self.assertEqual([(180, 350)], self.mute('Awful', words, start=200, end=340, padding=130))
 
     def test_short_word_gets_bounded_lead_in(self):
         words = [('a', 380, 500), ('awful', 500, 580), ('day', 580, 800)]

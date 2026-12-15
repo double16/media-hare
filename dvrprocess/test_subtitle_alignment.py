@@ -150,7 +150,7 @@ class SubtitleAlignmentTest(unittest.TestCase):
         return re.findall(r"[^\W_]+(?:'[^\W_]+)*|♪", text.casefold().replace("’", "'"))
 
     def _assert_combined(self, episode: str, timing_cues: tuple[str, ...], *, verify_second_pass=False,
-                         word_variants=(), expected_failure_windows=()):
+                         word_variants=(), expected_failure_windows=(), cue_prefix_variants=()):
         fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'subtitle_alignment' / episode
         actual = pysrt.open(fixture / f'{episode}-original.srt')
         words = pysrt.open(fixture / f'{episode}-words.srt')
@@ -178,11 +178,18 @@ class SubtitleAlignmentTest(unittest.TestCase):
 
         expected_tokens = [(word, cue.start) for cue in expected if compare_text(cue)
                            for word in self._combined_tokens(cue.text)]
-        actual_tokens = [
-            (next((reference for start, end, variant, reference in word_variants
-                   if start <= cue.start.ordinal < end and word == variant), word), cue.start)
-            for cue in actual if compare_text(cue) for word in self._combined_tokens(cue.text)
-        ]
+        actual_tokens = []
+        for cue in actual:
+            if not compare_text(cue):
+                continue
+            text = cue.text
+            for start, end, variant, reference in cue_prefix_variants:
+                if start <= cue.start.ordinal < end and text.startswith(variant):
+                    text = reference + text[len(variant):]
+            for word in self._combined_tokens(text):
+                word = next((reference for start, end, variant, reference in word_variants
+                             if start <= cue.start.ordinal < end and word == variant), word)
+                actual_tokens.append((word, cue.start))
 
         def context(tokens, index):
             if index >= len(tokens):
@@ -290,6 +297,30 @@ class SubtitleAlignmentTest(unittest.TestCase):
             'My orders are to examine Farpoint', 'I recognize this court system',
             "We do exactly what we'd do if this Q never existed.",
         ), verify_second_pass=True)
+
+    def test_combined_tng_the_battle(self):
+        self._assert_combined('st_tng_s01e09', ('Beamed himself to the Stargazer.',))
+
+    def test_combined_tng_angel_one(self):
+        self._assert_combined('st_tng_s01e14', ('to stimulate or enhance sexual pleasure.',))
+
+    def test_combined_tng_11001001(self):
+        self._assert_combined('st_tng_s01e15', ('Picard. Access.',), word_variants=(
+            (1_844_000, 1_849_000, 'binars', 'bynars'),
+        ))
+
+    def test_combined_tng_when_the_bough_breaks(self):
+        self._assert_combined('st_tng_s01e17', ('The Elite Special Investigations Unit. '
+                                               "We're the cops. He's busting the bad guys",),
+                              cue_prefix_variants=((2_918_000, 2_920_000, 'The Well', 'Well'),))
+
+    def test_combined_tng_well_always_have_paris(self):
+        self._assert_combined('st_tng_s01e24', ('The truth.',))
+
+    def test_combined_tng_the_neutral_zone(self):
+        self._assert_combined('st_tng_s01e26', ('Welcome to the 24th century.',), cue_prefix_variants=(
+            (0, 1, 'Star date', 'Stardate'),
+        ))
 
     def test_combined_zorro_s01e01(self):
         self._assert_combined('zorro_s01e01', (

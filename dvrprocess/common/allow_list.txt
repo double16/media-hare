@@ -23,6 +23,7 @@ cock[\s-]and[\s-]bull
 screwed on
 sleep without
 slept without
+boob[\s-]+tube
 # crap table
 # crap tables
 # crap game
