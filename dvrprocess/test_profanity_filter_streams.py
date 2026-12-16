@@ -735,8 +735,8 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             result = profanity_filter.do_profanity_filter(media.name, workdir=os.path.dirname(media.name))
         self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, result)
 
-    def _run_perrymason_filter_fixture(self, episode, output):
-        fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'profanity_filter' / f'perrymason_s05e{episode}'
+    def _run_media_filter_fixture(self, name, output):
+        fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'profanity_filter' / name
         info = json.loads((fixture / 'probe.json').read_text())
         info['format']['tags'][constants.K_AUDIO_TO_TEXT_VERSION] = str(profanity_filter.AUDIO_TO_TEXT_VERSION)
         tools.ffprobe = proc_invoker.MockProcInvoker('ffprobe', mocks=[
@@ -756,18 +756,25 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
                 self._mock_mkvpropedit_tags(),
             ])
         else:
-            create = self._mock_ffmpeg_create_with_filtered_streams(
-                3, mapped_stream_count=8, expected_args=["'-disposition:s:1', '-default+forced'"])
+            expected_forced_path = fixture / 'forced.srt'
+            if expected_forced_path.is_file():
+                create = self._mock_ffmpeg_create_with_filtered_streams(
+                    3, mapped_stream_count=8, expected_args=["'-disposition:s:1', '-default+forced'"])
+            else:
+                create = self._mock_ffmpeg_create_without_masks(3, aligned=True)
 
             def remux(method_name, arguments, **kwargs):
                 filtered = next(path for path in arguments if path.endswith('.filtered.srt'))
-                forced = next(path for path in arguments if path.endswith('.filtered-forced.srt'))
                 expected = [cue.text for cue in pysrt.open(fixture / 'filtered.srt')]
                 actual = [cue.text for cue in pysrt.open(filtered)]
                 # Alignment can recover additional dialogue at the excerpt boundaries.
                 self.assertIn(expected, [actual[i:i + len(expected)] for i in range(len(actual))])
-                self.assertEqual([cue.text for cue in pysrt.open(fixture / 'forced.srt')],
-                                 [cue.text for cue in pysrt.open(forced)])
+                if expected_forced_path.is_file():
+                    forced = next(path for path in arguments if path.endswith('.filtered-forced.srt'))
+                    expected_forced = pysrt.open(expected_forced_path)
+                    actual_forced = pysrt.open(forced)
+                    self.assertEqual([(cue.start.ordinal, cue.end.ordinal, cue.text) for cue in expected_forced],
+                                     [(cue.start.ordinal, cue.end.ordinal, cue.text) for cue in actual_forced])
                 output(arguments)
                 return create(method_name, arguments, **kwargs)
 
@@ -783,7 +790,7 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             self.assertTrue(any(arg.startswith('PFILTER_STOPPED=') and arg != 'PFILTER_STOPPED='
                                 for arg in arguments))
 
-        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, self._run_perrymason_filter_fixture('04', check_output))
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, self._run_media_filter_fixture('perrymason_s05e04', check_output))
 
     def test_perrymason_word_mask_covers_target(self):
         def check_output(arguments):
@@ -792,12 +799,48 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             self.assertFalse(any(arg.startswith('PFILTER_STOPPED=') and arg != 'PFILTER_STOPPED='
                                  for arg in arguments))
 
-        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, self._run_perrymason_filter_fixture('07', check_output))
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, self._run_media_filter_fixture('perrymason_s05e07', check_output))
 
     def test_perrymason_generated_captions_skip_alignment(self):
         with patch.object(profanity_filter, 'fix_subtitle_audio_alignment') as align:
-            self.assertEqual(profanity_filter.CMD_RESULT_MARKED, self._run_perrymason_filter_fixture('17', None))
+            self.assertEqual(profanity_filter.CMD_RESULT_MARKED, self._run_media_filter_fixture('perrymason_s05e17', None))
         align.assert_not_called()
+
+    def test_batman_allows_pussy_willows_without_word_timings(self):
+        def check_output(arguments):
+            self.assertEqual(['PFILTER_STOPPED='], [arg for arg in arguments if arg.startswith('PFILTER_STOPPED=')])
+
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED,
+                         self._run_media_filter_fixture('batman_s01e19', check_output))
+
+    def test_batman_whole_cue_stop_masks(self):
+        # These known false positives cover a mis-split botanical phrase
+        # and a stop phrase that crosses a grammatical boundary.
+        cases = (
+            ('batman_s01e20', '00:21:35.820-00:21:39.660', (1295.820, 1299.660)),
+            ('batman_s01e23', '00:23:49.380-00:23:51.280', (1429.380, 1431.280)),
+        )
+        for name, stopped, mute in cases:
+            with self.subTest(episode=name):
+                def check_output(arguments):
+                    self.assertIn(f'PFILTER_STOPPED={stopped}', arguments)
+                    spans = re.findall(r'between\(t,([\d.]+),([\d.]+)\)', str(arguments))
+                    self.assertEqual([mute], [(float(start), float(end)) for start, end in spans])
+
+                self.assertEqual(profanity_filter.CMD_RESULT_FILTERED,
+                                 self._run_media_filter_fixture(name, check_output))
+
+    def test_batman_stop_word_in_sound_description(self):
+        # The spoken stop still mutes audio, while the annotation gets a text mask.
+        def check_output(arguments):
+            self.assertIn('PFILTER_STOPPED=00:21:33.940-00:21:36.960',
+                          arguments)
+            spans = re.findall(r'between\(t,([\d.]+),([\d.]+)\)', str(arguments))
+            self.assertEqual([(1293.940, 1296.960)],
+                             [(float(start), float(end)) for start, end in spans])
+
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED,
+                         self._run_media_filter_fixture('batman_s01e15', check_output))
 
     def test_remove_filtered_sub_orig_text_sub_filtered_sub_words_text(self):
         fd, mkv_path = tempfile.mkstemp(suffix='.mkv')

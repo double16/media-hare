@@ -302,6 +302,35 @@ class SubtitleAlignmentTest(unittest.TestCase):
     def test_combined_batman_s01e01(self):
         self._assert_combined('batman_s01e01', ("Don't mention it, Mr. Harris.", 'A million dollars.', 'I care.'))
 
+    def test_combined_batman_s01e20_word_boundary(self):
+        # The aligner retimes the affected cue but retains the source word split.
+        self._assert_combined('batman_s01e20_word_boundary', (
+            'Never again to face deprivation.',
+            '- We are rich, Catwoman.',
+        ), expected_failure_windows=((1_295_000, 1_300_000),))
+
+    def test_combined_batman_s01e03_preserves_caption_word(self):
+        self._assert_combined('batman_s01e03_corkscrews', (
+            "It'll be a sad\nday for corkscrews",
+        ))
+
+    def test_combined_batman_s01e12_clincher(self):
+        self._assert_combined('batman_s01e12_clincher', (
+            '- But how do we stop him?',
+        ), expected_failure_windows=((1_312_500, 1_314_000),))
+
+    def test_combined_batman_s01e34_twitch_again(self):
+        self._assert_combined('batman_s01e34_twitch_again', (
+            '- Poor fellow.',
+            '- But he was kidnapped.',
+        ), expected_failure_windows=((665_700, 667_000),))
+
+    def test_combined_batman_s01e34_easy_it(self):
+        self._assert_combined('batman_s01e34_easy_it', (
+            "the biggest eye opener\nthey've ever had.",
+            'my phone or my receiver.',
+        ), expected_failure_windows=((1_524_000, 1_526_000),))
+
     def test_combined_st_tng_s01e01(self):
         self._assert_combined('st_tng_s01e01', (
             'My orders are to examine Farpoint', 'I recognize this court system',

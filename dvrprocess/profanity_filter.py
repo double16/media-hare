@@ -40,7 +40,7 @@ from common import subtitle, tools, config, constants, progress, edl_util, fsuti
 from common.proc_invoker import StreamCapturingProgress
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 30
+FILTER_VERSION = 31
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 
@@ -572,6 +572,7 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         stopped_spans = []
         projected_speech = {}
         material_alignment = False
+        subtitle_only_masks = False
         # Keep the legacy alignment threshold for publishing a timing-only correction.
         alignment_threshold_ms = 100
         try:
@@ -671,6 +672,14 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
                 filtered_text, stopped, censor_ranges = _filter_text(censor_list, stop_list, allow_list, original_text)
                 filter_progress.progress(event_idx)
                 if filtered_text != original_text:
+                    if stopped:
+                        caption = _mask_trailing_annotation(
+                            original_text, censor_list, stop_list, allow_list, word_timeline,
+                            event.start.ordinal, event.end.ordinal)
+                        if caption is not None:
+                            event.text = caption
+                            subtitle_only_masks = True
+                            continue
                     event.text = filtered_text
                     srt_data_forced.data.append(event)
                     filtered_spans.extend(word_timeline.mute_spans(
@@ -691,14 +700,16 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
             logger.info(f"Unknown subtitle codec {subtitle_codec}")
             return CMD_RESULT_ERROR
 
-        if len(stopped_spans) > 0:
+        if stopped_spans:
             tags[constants.K_FILTER_STOPPED] = span_list_to_str(stopped_spans)
+        else:
+            tags.pop(constants.K_FILTER_STOPPED, None)
         if constants.K_FILTER_SKIP in tags:
             del tags[constants.K_FILTER_SKIP]
         common.write_mkv_tags(tags, tags_filename)
 
         has_masks = bool(filtered_spans)
-        keep_filtered_subtitle = has_masks or material_alignment
+        keep_filtered_subtitle = has_masks or subtitle_only_masks or material_alignment
         filtered_changed = (
             keep_filtered_subtitle != (subtitle_filtered_idx is not None)
             or has_masks != (subtitle_filtered_forced_idx is not None)
@@ -732,7 +743,7 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
              f"{constants.K_AUDIO_TO_TEXT_NOTES}={transcribe_notes if transcribe_notes else ''}"])
         arguments.extend(
             ["-metadata", f"{constants.K_AUDIO_TO_TEXT_FILTER}={audio_to_text_filter if audio_to_text_filter else ''}"])
-        if len(stopped_spans) > 0:
+        if stopped_spans or constants.K_FILTER_STOPPED in input_info[constants.K_FORMAT].get(constants.K_TAGS, {}):
             arguments.extend(["-metadata", f"{constants.K_FILTER_STOPPED}={span_list_to_str(stopped_spans)}"])
         arguments.extend(["-metadata", f"{constants.K_FILTER_SKIP}="])
         if common.should_replace_media_title(input_info):
@@ -1537,6 +1548,23 @@ MUTE_DISPLAY_WORDS = re.compile(
 MATCHED_MUTE_PADDING_MS = 125
 
 
+TRAILING_CAPTION_ANNOTATION = re.compile(
+    r"(?P<dialogue>[^()\[\]]+[.!?])(?P<separator>\r?\n[ \t]*)(?P<annotation>\([^()\n]+\)|\[[^\[\]\n]+\])",
+)
+
+
+def _mask_trailing_annotation(text, censor_list, stop_list, allow_list, timeline, start, end):
+    match = TRAILING_CAPTION_ANNOTATION.fullmatch(text)
+    if match is None:
+        return None
+    dialogue, separator, annotation = match.groups()
+    if (_filter_text(censor_list, stop_list, allow_list, dialogue)[0] != dialogue
+            or not _filter_text([], stop_list, allow_list, annotation)[1]
+            or not timeline.has_exact_dialogue(dialogue, start, end)):
+        return None
+    return f"{dialogue}{separator}{annotation[0]}{MASK_STR}{annotation[-1]}"
+
+
 class CensorWordTimeline:
     def __init__(self, words, language):
         self.language = language
@@ -1566,6 +1594,18 @@ class CensorWordTimeline:
                 unmatched_ranges.difference_update(overlapping)
             displayed.extend(tokens)
         return displayed, censored, unmatched_ranges
+
+    def has_exact_dialogue(self, text, start, end):
+        first = bisect_right(self.max_ends, start)
+        last = bisect_left(self.starts, end)
+        if first >= last or self.starts[first] != start or self.ends[last - 1] != end:
+            return False
+        if any(self.starts[i] < start or self.starts[i] >= self.ends[i] or self.ends[i] > end
+               or _is_transcribed_word_suspicious(self.words[i], self.language) for i in range(first, last)):
+            return False
+        displayed, _, _ = self._displayed_tokens(text, (), DISPLAY_WORDS)
+        heard = [token for tokens in self.tokens[first:last] for token in tokens]
+        return bool(displayed) and displayed == heard
 
     def mute_spans(self, text, censor_ranges, start, end, projected_speech=None, *,
                    matched_padding_ms=MATCHED_MUTE_PADDING_MS):

@@ -669,6 +669,22 @@ class CensorWordTimelineTest(unittest.TestCase):
             [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], 'eng')
         return timeline.mute_spans(text, ranges, start, end, matched_padding_ms=padding)
 
+    def test_annotation_mask_requires_complete_clean_dialogue(self):
+        stop = [re.compile(profanity_filter.phrase_to_pattern('awful'), re.IGNORECASE)]
+        text = 'Look here.\n(awful noise)'
+        cases = (
+            ([('Look', 0, 500), ('here', 500, 1000)], 'Look here.\n(***)'),
+            ([('here', 500, 1000)], None),
+            ([('Look', 0, 250), ('here', 250, 500), ('awful', 500, 1000)], None),
+            ([('Look', 0, 500), ('here', 500, 900)], None),
+        )
+        for words, expected in cases:
+            with self.subTest(words=words):
+                timeline = profanity_filter.CensorWordTimeline(
+                    [pysrt.SubRipItem(text=word, start=start, end=end) for word, start, end in words], 'eng')
+                self.assertEqual(expected, profanity_filter._mask_trailing_annotation(
+                    text, [], stop, [], timeline, 0, 1000))
+
     def test_aligned_mute_preserves_adjacent_dialogue(self):
         fixture_id = 'synthetic_delayed_dialogue'
         fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'subtitle_alignment' / fixture_id
