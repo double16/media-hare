@@ -40,7 +40,7 @@ from common import subtitle, tools, config, constants, progress, edl_util, fsuti
 from common.proc_invoker import StreamCapturingProgress
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 31
+FILTER_VERSION = 32
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 
@@ -2653,9 +2653,12 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
             following.set_start(max(end, following.start()))
             claimed.update(range(left, right))
 
+        music_annotation = re.compile(r"\s*(?:\[[^\]]*\bmusic\b[^\]]*]|\([^)]*\bmusic\b[^)]*\))\s*",
+                                      re.IGNORECASE)
+        music_cues = {index for index, event in enumerate(events) if music_annotation.fullmatch(event.text())}
+        rejected_music_runs = {}
         for index, event in enumerate(events):
-            if not re.fullmatch(r"\s*(?:\[[^\]]*\bmusic\b[^\]]*]|\([^)]*\bmusic\b[^)]*\))\s*",
-                                event.text(), re.IGNORECASE):
+            if index not in music_cues:
                 continue
             next_start = events[index + 1].start() if index + 1 < len(events) else sys.maxsize
             start_idx = bisect_left(words_start_ms, event.start())
@@ -2667,6 +2670,12 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
             if (len(run) < 3 or run[-1] - run[0] + 1 != len(run)
                     or words_start_end_ms[run[0]][0] >= event.end()
                     or candidate_has_large_silence(run[0], run[-1] + 1)):
+                continue
+            # Repetition with collapsed word timings is weak evidence of speech over music.
+            if (len(word_tokens[run[0]]) == 1
+                    and all(word_tokens[word_idx] == word_tokens[run[0]] for word_idx in run)
+                    and sum(words_filtered[word_idx].duration.ordinal <= 40 for word_idx in run) >= 2):
+                rejected_music_runs[index] = run[0]
                 continue
             sentences = srt_words_to_sentences([words_filtered[word_idx] for word_idx in run],
                                                lang, correct_text=False)
@@ -2704,6 +2713,13 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
             run_words = [word for _, word, _ in run]
             if (any(index in claimed for _, _, index in run)
                     or (gap_index and run_words[0].start.ordinal < events[gap_index - 1].end())):
+                continue
+            rejected_start = rejected_music_runs.get(gap_index)
+            if (rejected_start is not None and gap_index - 1 in music_cues
+                    and words_start_ms[rejected_start] - run_words[0].start.ordinal <= 2 * max_offset_ms
+                    and words_start_ms[rejected_start] - run_words[-1].end.ordinal <= max_offset_ms
+                    and all(word_tokens[word_idx] == word_tokens[rejected_start] for _, _, word_idx in run)):
+                # Do not recover the lead-in to the same repeated artifact between music cues.
                 continue
             following_index = run[-1][2] + 1
             shifted = []

@@ -813,6 +813,16 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         self.assertEqual(profanity_filter.CMD_RESULT_FILTERED,
                          self._run_media_filter_fixture('batman_s01e19', check_output))
 
+    def test_zorro_allows_blow_up_and_removes_muted_audio(self):
+        def check_output(arguments):
+            maps = [value for option, value in zip(arguments, arguments[1:]) if option == '-map']
+            self.assertIn('0:1', maps)  # Original audio
+            self.assertIn(('-c:a:0', 'copy'), zip(arguments, arguments[1:]))
+            self.assertTrue({'0:0', '0:2', '0:3'}.isdisjoint(maps))  # Previous filter outputs
+
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED,
+                         self._run_media_filter_fixture('zorro_s01e38', check_output))
+
     def test_batman_whole_cue_stop_masks(self):
         # These known false positives cover a mis-split botanical phrase
         # and a stop phrase that crosses a grammatical boundary.

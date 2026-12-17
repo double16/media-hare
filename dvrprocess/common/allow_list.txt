@@ -25,6 +25,7 @@ sleep without
 slept without
 boob[\s-]+tube
 pussy[\s-]+willows
+blow[\s-]up
 # crap table
 # crap tables
 # crap game

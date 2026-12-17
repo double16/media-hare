@@ -367,6 +367,24 @@ class SubtitleAlignmentTest(unittest.TestCase):
             'Fugitive shot while attempting to escape.',
         ))
 
+    def test_combined_zorro_s01e32_music(self):
+        self._assert_combined('zorro_s01e32_music', (
+            'Oh, we meet again, señor.',
+            '[whip cracks]',
+            '[suspenseful music playing]',
+        ))
+
+    def test_merge_recovers_repeated_speech_over_music(self):
+        captions = SubRipFile(items=[self._srt_item(1, 2000, 5000, '[music playing]')])
+        words = SubRipFile(items=[
+            self._srt_item(index, start, start + 240, 'Go.')
+            for index, start in enumerate((2400, 2700, 3000), 1)
+        ])
+
+        profanity_filter.fix_subtitle_audio_alignment(captions, words)
+
+        self.assertEqual(['[music playing]\nGo. Go. Go.'], [cue.text for cue in captions])
+
     def test_combined_perrymason_s05e01(self):
         self._assert_combined('perrymason_s05e01', (
             'More violence in Derrick Flats', 'Include Boyd Alison in that group',

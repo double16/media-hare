@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'dvrprocess'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'dvrprocess'))
 
 import pysrt
 import profanity_filter
