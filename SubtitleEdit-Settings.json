@@ -1,16 +1,12 @@
 {
-  "general": {
-    "subtitleLineMaximumLength": 42,
-    "subtitleMaximumCharactersPerSeconds": 20.0,
-    "subtitleOptimalCharactersPerSeconds": 15.0,
-    "dialogStyle": "DashBothLinesWithSpace"
+  "General": {
+    "SubtitleLineMaximumLength": 42,
+    "SubtitleMaximumCharactersPerSeconds": 20.0,
+    "SubtitleOptimalCharactersPerSeconds": 15.0,
+    "DialogStyle": "DashBothLinesWithSpace"
   },
-  "videoOcr": {
-    "ocrEngine": "Tesseract",
-    "tesseractLastLanguage": "eng",
-    "ocrTesseract4RgbThreshold": 200,
-    "ocrBinaryImageCompareRgbThreshold": 200,
-    "useItalicsInTesseract": true,
-    "useMusicSymbolsInTesseract": true
+  "Ocr": {
+    "OcrEngine": "Tesseract",
+    "TesseractLanguage": "eng"
   }
 }
