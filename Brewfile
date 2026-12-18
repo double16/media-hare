@@ -10,4 +10,5 @@ brew "buildkit"
 # "cliPluginsExtraDirs": [ "/opt/homebrew/lib/docker/cli-plugins" ]
 
 cask "losslesscut"
+cask "subtitle-edit"
 
