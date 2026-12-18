@@ -2,16 +2,25 @@
 
 set -e
 
-source /etc/environment
-export DISPLAY
+# Support version check
+if [[ "$1" == "--version" ]]; then
+    /usr/share/subtitle-edit/seconv --version
+    exit 0
+fi
 
 PWD0="$(pwd)"
-
-cd /usr/share/subtitle-edit
 
 FILE="$1"
 if ! [[ -e "${FILE}" ]]; then
     FILE="${PWD0}/${FILE}"
 fi
 
-mono SubtitleEdit.exe /convert "${FILE}" srt /ocrengine:tesseract /FixCommonErrors /MergeSameTimeCodes /RedoCasing /BalanceLines
+# Use seconv v5 (native)
+/usr/share/subtitle-edit/seconv "${FILE}" subrip \
+    --settings:/usr/share/subtitle-edit/Settings.json \
+    --ocr-engine:tesseract \
+    --fix-common-errors \
+    --merge-same-time-codes \
+    --redo-casing \
+    --balance-lines \
+    --overwrite

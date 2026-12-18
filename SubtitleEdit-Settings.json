@@ -1,0 +1,16 @@
+{
+  "general": {
+    "subtitleLineMaximumLength": 42,
+    "subtitleMaximumCharactersPerSeconds": 20.0,
+    "subtitleOptimalCharactersPerSeconds": 15.0,
+    "dialogStyle": "DashBothLinesWithSpace"
+  },
+  "videoOcr": {
+    "ocrEngine": "Tesseract",
+    "tesseractLastLanguage": "eng",
+    "ocrTesseract4RgbThreshold": 200,
+    "ocrBinaryImageCompareRgbThreshold": 200,
+    "useItalicsInTesseract": true,
+    "useMusicSymbolsInTesseract": true
+  }
+}
