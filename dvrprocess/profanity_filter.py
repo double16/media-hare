@@ -40,7 +40,7 @@ from common import subtitle, tools, config, constants, progress, edl_util, fsuti
 from common.proc_invoker import StreamCapturingProgress
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 32
+FILTER_VERSION = 33
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 
@@ -1633,6 +1633,23 @@ class CensorWordTimeline:
             spoken_earliest = match_in_order(spoken_display, range(len(heard)))
             if spoken_censored and not unmatched and None not in spoken_earliest:
                 displayed, censored, earliest = spoken_display, spoken_censored, spoken_earliest
+        if (None in earliest and self.language in ('en', 'eng', 'en_US')
+                and len(displayed) == len(heard) + 1):
+            spoken = [token for token, _ in heard]
+            contractions = [
+                i for i in sorted(censored)
+                if 0 < i < len(heard) - 1
+                and displayed[i + 1] in ('is', 'has')
+                and spoken[i] == displayed[i] + "'s"
+                and displayed[:i] == spoken[:i]
+                and displayed[i + 2:] == spoken[i + 1:]
+            ]
+            if len(contractions) == 1:
+                # The expanded auxiliary has no independent timestamp.
+                contraction = contractions[0]
+                censored = {i if i <= contraction else i - 1 for i in censored}
+                displayed = spoken
+                earliest = list(range(len(heard)))
         latest = match_in_order(reversed(displayed), reversed(range(len(heard))))[::-1]
         if None in earliest:
             # A single uncensored substitution still leaves a clear positional match.
@@ -2615,6 +2632,55 @@ def fix_subtitle_audio_alignment(subtitle_inout: Union[AssFile, SubRipFile], wor
     align_progress.progress(3)
     new_events_count = 0
     if should_add_new_events:
+        for index in range(1, len(events)):
+            event = events[index]
+            candidate = selected_candidates[index]
+            displayed = displayed_tokens[index]
+            if (candidate is None or len(displayed) < 4 or index not in anchored_starts
+                    or index not in anchored_ends or event.has_beginning_sound_effect()
+                    or not original_texts[index][:1].islower()):
+                continue
+            right = bisect_left(words_start_ms, anchored_starts[index])
+            if (not 4 <= right < candidate.end_word_idx or words_start_end_ms[right][0] != event.start()
+                    or normalized_transcribed_text(right, candidate.end_word_idx) != ' '.join(displayed)):
+                continue
+            previous = events[index - 1]
+            left = right
+            while left > 0:
+                word = words_filtered[left - 1]
+                following = words_filtered[left]
+                if (left - 1 in claimed or not word_tokens[left - 1]
+                        or word.start.ordinal < previous.end()
+                        or not 40 <= word.duration.ordinal <= 900
+                        or not 0 <= following.start.ordinal - word.end.ordinal <= 120
+                        or raw_word_index[id(word)] + 1 != raw_word_index[id(following)]
+                        or word.text.rstrip().endswith(('.', '?', '!'))):
+                    break
+                left -= 1
+            first = words_filtered[left]
+            previous_word = previous_word_by_id.get(id(first))
+            if (not 4 <= right - left <= 12
+                    or not original_range_ms[index][0] <= first.start.ordinal < original_range_ms[index][1]
+                    or not first.text[0].isupper()
+                    or (previous_word is not None
+                        and first.start.ordinal - previous_word.end.ordinal < SILENCE_FOR_NEW_SENTENCE)):
+                continue
+            # Words already present in the preceding caption can be unclaimed
+            # when that caption has weak alignment. Avoid repeating them.
+            prefix_tokens = [token for tokens in word_tokens[left:right] for token in tokens]
+            previous_tokens = displayed_tokens[index - 1]
+            previous_pairs = set(zip(previous_tokens, previous_tokens[1:]))
+            if any(pair in previous_pairs and grammatical_words.isdisjoint(pair)
+                   for pair in zip(prefix_tokens, prefix_tokens[1:])):
+                continue
+            # Leave the captioned tail and its line breaks intact.
+            prefix = ' '.join(word.text for word in words_filtered[left:right])
+            event.set_text(prefix + '\n' + event.text())
+            event.set_normalized_texts(_subtitle_text_to_plain(event.text()))
+            event.set_start(first.start.ordinal)
+            anchored_starts[index] = first.start.ordinal
+            claimed.update(range(left, right))
+
         # An overlong word can corroborate a missing lead-in when its onset
         # matches the single-word DVR cue and follows a clean run of speech.
         overlong_words = defaultdict(list)

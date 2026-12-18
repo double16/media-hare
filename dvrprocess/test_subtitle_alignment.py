@@ -422,6 +422,22 @@ class SubtitleAlignmentTest(unittest.TestCase):
             'If you spit blood when you brush,',
         ))
 
+    def test_combined_enterprise_recovers_missing_word(self):
+        self._assert_combined('st_enterprise_s01e02_missing_that', (
+            'It would be unwise to discharge that weapon in this room.',
+            'What goes on here?',
+            'May I call you John?',
+            'Am I supposed to be impressed that you know my name?',
+            "I've learned a great deal about you--",
+        ))
+
+    def test_combined_enterprise_recovers_missing_sentence_lead_in(self):
+        self._assert_combined('st_enterprise_s01e02_missing_lead_in', (
+            'Any direction.',
+            "I really don't want to have to carry you out of here.",
+            'You okay?',
+        ))
+
     def test_numbers_s01e05_preserves_both_thumb_cues(self):
         episode = 'numbers_s01e05'
         fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'subtitle_alignment' / episode

@@ -705,6 +705,28 @@ class CensorWordTimelineTest(unittest.TestCase):
         self.assertGreaterEqual(end, 2050)
         self.assertLessEqual(end, 2350)
 
+    def test_enterprise_mute_preserves_dialogue_around_contraction(self):
+        fixture = (Path(__file__).resolve().parents[1] / 'fixtures' / 'profanity_filter'
+                   / 'st_enterprise_s01e02_contraction')
+        captions = pysrt.open(fixture / 'original.srt')
+        words = pysrt.open(fixture / 'words.srt')
+        projection = {}
+        profanity_filter.fix_subtitle_audio_alignment(captions, words, projected_speech=projection)
+        cue = next(cue for cue in captions if cue.text == 'What the hell is that\nsupposed to mean?')
+        masked, stopped, ranges = profanity_filter._filter_text(
+            profanity_filter.load_censor_list(), profanity_filter.load_stop_list(),
+            profanity_filter.load_allow_list(), cue.text)
+        self.assertEqual('What *** is that\nsupposed to mean?', masked)
+        self.assertFalse(stopped)
+        spans = profanity_filter.CensorWordTimeline(words, 'eng').mute_spans(
+            cue.text, ranges, cue.start.ordinal, cue.end.ordinal, projection.get(id(cue)))
+        (start, end), = spans
+        # Original audio confirms the target between the preserved parts of "What" and "that".
+        self.assertLessEqual(start, 2_622_140)
+        self.assertGreaterEqual(end, 2_622_360)
+        self.assertGreaterEqual(start, 2_622_020)
+        self.assertLessEqual(end, 2_622_380)
+
     def test_word_intervals(self):
         words = [('well', 100, 180), ('awful', 200, 310), ('dreadful', 350, 400),
                  ('and', 450, 500), ('awful', 550, 660)]
