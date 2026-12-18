@@ -1,0 +1,107 @@
+{
+  "format": {
+    "format_name": "matroska,webm",
+    "duration": "1798.765000",
+    "tags": {
+      "PFILTER_HASH": "baa1b344194efcfccf750b032ebf2d08e7d3ed54717b3e36a40bbf3b0c96ac7eaaab673ca146bc185608f7973d591a41146bf785d87792ec142b5caeeb957d25",
+      "PFILTER_VERSION": "31"
+    }
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "opus",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "disposition": {
+        "default": 1,
+        "forced": 0
+      },
+      "tags": {
+        "language": "eng",
+        "title": "Filtered"
+      }
+    },
+    {
+      "index": 1,
+      "codec_type": "audio",
+      "codec_name": "ac3",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      },
+      "tags": {
+        "language": "eng",
+        "title": "Original"
+      }
+    },
+    {
+      "index": 2,
+      "codec_type": "subtitle",
+      "codec_name": "subrip",
+      "disposition": {
+        "default": 1,
+        "forced": 0
+      },
+      "tags": {
+        "language": "eng",
+        "title": "Filtered"
+      }
+    },
+    {
+      "index": 3,
+      "codec_type": "subtitle",
+      "codec_name": "subrip",
+      "disposition": {
+        "default": 0,
+        "forced": 1
+      },
+      "tags": {
+        "language": "eng",
+        "title": "Filtered Only"
+      }
+    },
+    {
+      "index": 4,
+      "codec_type": "subtitle",
+      "codec_name": "subrip",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      },
+      "tags": {
+        "language": "eng",
+        "title": "Original"
+      }
+    },
+    {
+      "index": 5,
+      "codec_type": "subtitle",
+      "codec_name": "subrip",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      },
+      "tags": {
+        "language": "eng",
+        "title": "Words",
+        "AUDIO2TEXT_VERSION": "7"
+      }
+    },
+    {
+      "index": 6,
+      "codec_type": "video",
+      "codec_name": "mpeg2video",
+      "width": 720,
+      "height": 480,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      },
+      "tags": {}
+    }
+  ]
+}

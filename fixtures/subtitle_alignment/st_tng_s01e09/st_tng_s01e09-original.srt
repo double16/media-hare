@@ -1,0 +1,3795 @@
+1
+00:00:00,529 --> 00:00:01,929
+to the Ferengi three days ago
+
+2
+00:00:01,964 --> 00:00:03,330
+they have so far responded only
+
+3
+00:00:03,365 --> 00:00:06,467
+with the message,
+"Stand by, Enterprise."
+
+4
+00:00:06,502 --> 00:00:07,801
+( door chimes )
+
+5
+00:00:10,840 --> 00:00:13,841
+You sent for me, sir?
+
+6
+00:00:13,876 --> 00:00:15,175
+Yes, Doctor.
+
+7
+00:00:15,211 --> 00:00:16,643
+Sit down.
+
+8
+00:00:20,516 --> 00:00:22,483
+Um, look...
+
+9
+00:00:22,518 --> 00:00:25,452
+this, perhaps,
+may be nothing
+
+10
+00:00:25,488 --> 00:00:30,657
+but I've been feeling
+a bit odd of late.
+
+11
+00:00:31,794 --> 00:00:33,360
+Uh, fatigued
+
+12
+00:00:33,395 --> 00:00:36,897
+and now I've got
+this damned headache.
+
+13
+00:00:36,932 --> 00:00:38,465
+A what?
+
+14
+00:00:38,501 --> 00:00:39,566
+Headache, headache.
+
+15
+00:00:39,602 --> 00:00:41,702
+Surely you know
+what a headache is.
+
+16
+00:00:41,737 --> 00:00:43,170
+Of course.
+
+17
+00:00:43,238 --> 00:00:46,206
+But I don't often
+encounter them.
+
+18
+00:00:47,476 --> 00:00:49,576
+The reason is
+obvious, of course.
+
+19
+00:00:49,612 --> 00:00:51,879
+What are the Ferengi up to?
+
+20
+00:00:51,914 --> 00:00:53,547
+"Stand by, Enterprise."
+
+21
+00:00:53,582 --> 00:00:54,915
+Stand by for what?
+
+22
+00:00:54,950 --> 00:00:56,483
+I don't see a thing wrong.
+
+23
+00:00:56,519 --> 00:00:58,585
+No, neither
+can I
+
+24
+00:00:58,621 --> 00:01:00,954
+unless they're baiting
+some kind of trap.
+
+25
+00:01:00,990 --> 00:01:02,189
+With your head.
+
+26
+00:01:02,224 --> 00:01:05,459
+I see nothing physically wrong
+
+27
+00:01:05,494 --> 00:01:08,862
+but I want to run some
+additional scans in Sick Bay.
+
+28
+00:01:08,898 --> 00:01:10,063
+Doctor, all I've got is...
+
+29
+00:01:10,099 --> 00:01:12,366
+...is an order to report
+to Sick Bay
+
+30
+00:01:12,401 --> 00:01:13,901
+from the only
+person aboard
+
+31
+00:01:13,936 --> 00:01:16,336
+this ship who can
+give you an order.
+
+32
+00:01:16,372 --> 00:01:17,905
+Captain, from First Officer.
+
+33
+00:01:17,940 --> 00:01:20,007
+They're finally
+sending a message.
+
+34
+00:01:20,042 --> 00:01:21,675
+On my way, Number One.
+
+35
+00:01:22,545 --> 00:01:23,677
+Sorry, Doctor.
+
+36
+00:01:23,712 --> 00:01:25,045
+Duty calls.
+
+37
+00:01:27,483 --> 00:01:29,316
+RIKER:
+They're prepared
+to talk, sir.
+
+38
+00:01:29,351 --> 00:01:30,384
+Did they give any hint
+
+39
+00:01:30,419 --> 00:01:32,019
+what they've
+been waiting for?
+
+40
+00:01:32,054 --> 00:01:33,487
+Negative, Captain.
+
+41
+00:01:33,522 --> 00:01:35,422
+They've identified
+their commander as Bok.
+
+42
+00:01:35,457 --> 00:01:36,390
+Daimon Bok.
+
+43
+00:01:36,425 --> 00:01:37,991
+You'll be able
+to see him now, sir.
+
+44
+00:01:38,027 --> 00:01:39,693
+They're willing
+to communicate on visual.
+
+45
+00:01:39,728 --> 00:01:41,595
+Open hailing frequencies.
+
+46
+00:01:41,630 --> 00:01:43,397
+YAR:
+Frequencies open, sir.
+
+47
+00:01:43,432 --> 00:01:45,899
+Ferengi vessel,
+this is Captain Jean-Luc Picard
+
+48
+00:01:45,935 --> 00:01:46,967
+of the Enterprise.
+
+49
+00:01:47,002 --> 00:01:48,802
+We are transmitting visually.
+
+50
+00:01:50,940 --> 00:01:53,907
+Is this the Captain Picard?
+
+51
+00:01:53,943 --> 00:01:55,842
+Do we know each other?
+
+52
+00:01:55,878 --> 00:01:58,512
+I know you,
+Picard.
+
+53
+00:01:58,547 --> 00:02:00,414
+Then you have the advantage
+of me.
+
+54
+00:02:00,449 --> 00:02:02,149
+Is this Bok?
+
+55
+00:02:02,184 --> 00:02:05,986
+I am Bok, Daimon of the Ferengi.
+
+56
+00:02:06,021 --> 00:02:12,259
+I have asked you here to discuss
+a mutual problem, Captain.
+
+57
+00:02:12,294 --> 00:02:14,027
+What problem is that,
+Daimon Bok?
+
+58
+00:02:14,063 --> 00:02:19,399
+I insist on speaking
+of that matter in person.
+
+59
+00:02:19,435 --> 00:02:23,403
+Shall we meet on your vessel
+or mine?
+
+60
+00:02:27,810 --> 00:02:30,177
+Hailing frequencies closed.
+
+61
+00:02:30,212 --> 00:02:33,447
+Captain, I sense considerable
+deception on Bok's part
+
+62
+00:02:33,482 --> 00:02:34,615
+and danger.
+
+63
+00:02:34,650 --> 00:02:36,116
+Then we should
+meet him here.
+
+64
+00:02:36,151 --> 00:02:37,951
+Keep him under
+our control.
+
+65
+00:02:39,421 --> 00:02:41,121
+Now open, sir.
+
+66
+00:02:41,957 --> 00:02:43,824
+I appreciate your offer,
+Daimon Bok.
+
+67
+00:02:43,859 --> 00:02:45,859
+We would like you
+to be our guest here.
+
+68
+00:02:45,894 --> 00:02:47,494
+As you wish, Picard.
+
+69
+00:02:47,529 --> 00:02:51,999
+Perhaps this will begin
+a new era of cooperation
+
+70
+00:02:52,034 --> 00:02:53,533
+for both our people.
+
+71
+00:02:53,569 --> 00:02:56,203
+In one Earth hour, then?
+
+72
+00:02:56,238 --> 00:02:58,338
+In one hour, Daimon Bok.
+
+73
+00:02:58,374 --> 00:03:00,474
+End transmission.
+
+74
+00:03:02,945 --> 00:03:05,812
+I can't believe
+they're coming here.
+
+75
+00:03:06,715 --> 00:03:09,182
+They did agree
+a bit easily.
+
+76
+00:03:09,218 --> 00:03:12,352
+In one hour,
+we shall know why.
+
+77
+00:03:38,380 --> 00:03:42,215
+Space, the final frontier.
+
+78
+00:03:42,251 --> 00:03:46,887
+These are the voyages
+of the Starship Enterprise.
+
+79
+00:03:46,922 --> 00:03:49,122
+Its continuing mission--
+
+80
+00:03:49,158 --> 00:03:52,159
+to explore
+strange new worlds
+
+81
+00:03:52,194 --> 00:03:57,364
+to seek out new life
+and new civilizations
+
+82
+00:03:57,399 --> 00:04:02,402
+to boldly go
+where no one has gone before.
+
+83
+00:05:01,863 --> 00:05:05,432
+You're always accustomed
+to getting your own way, Doctor?
+
+84
+00:05:05,467 --> 00:05:07,367
+Only when my way
+makes sense, Captain.
+
+85
+00:05:07,402 --> 00:05:10,437
+There's still 40 minutes
+until the Ferengi beam over.
+
+86
+00:05:10,472 --> 00:05:12,639
+I'll have these scans
+done in ten.
+
+87
+00:05:12,674 --> 00:05:13,873
+Seems an awful lot of effort
+
+88
+00:05:13,909 --> 00:05:15,575
+for something
+as simple as a headache.
+
+89
+00:05:15,610 --> 00:05:16,843
+"As simple"?
+
+90
+00:05:16,878 --> 00:05:18,311
+You should not have a headache
+
+91
+00:05:18,346 --> 00:05:20,213
+unless there's
+something wrong, sir.
+
+92
+00:05:20,248 --> 00:05:22,549
+Maybe true that headaches
+were once quite common once.
+
+93
+00:05:22,584 --> 00:05:25,218
+That was in the days
+before the brain was charted
+
+94
+00:05:25,253 --> 00:05:27,153
+before we understood
+the nature of pain.
+
+95
+00:05:27,189 --> 00:05:29,155
+When we were suffering
+from things
+
+96
+00:05:29,191 --> 00:05:30,457
+such as the common cold.
+
+97
+00:05:30,492 --> 00:05:32,325
+So, what's the cause
+of my headache?
+
+98
+00:05:33,328 --> 00:05:35,295
+Haven't the slightest idea.
+
+99
+00:05:40,936 --> 00:05:42,535
+Feel better?
+
+100
+00:05:44,473 --> 00:05:46,105
+The pain's gone.
+
+101
+00:05:46,141 --> 00:05:47,373
+Medical fakery.
+
+102
+00:05:47,409 --> 00:05:49,242
+The pain is actually
+still there.
+
+103
+00:05:49,277 --> 00:05:50,944
+It's just cloaked.
+
+104
+00:05:53,315 --> 00:05:54,814
+I'll want further exams.
+
+105
+00:05:54,850 --> 00:05:55,748
+Doctor...
+
+106
+00:05:55,784 --> 00:05:58,451
+When the Ferengi matter
+is settled.
+
+107
+00:06:01,590 --> 00:06:03,923
+Commander, you'll soon be
+getting an intruder alert.
+
+108
+00:06:03,959 --> 00:06:06,259
+What? Wesley, if you've got
+something to report...
+
+109
+00:06:06,294 --> 00:06:07,760
+If you scan heading
+4-4, mark 1-6-3
+
+110
+00:06:07,796 --> 00:06:09,028
+Lieutenant,
+you'll find...
+
+111
+00:06:09,064 --> 00:06:10,263
+Intruder alert, sir.
+
+112
+00:06:10,298 --> 00:06:11,297
+( alarm sounding )
+
+113
+00:06:11,333 --> 00:06:13,967
+I've got something, sir.
+
+114
+00:06:14,002 --> 00:06:15,869
+It's an old-style
+starship, sir--
+
+115
+00:06:15,904 --> 00:06:17,003
+constellation class--
+
+116
+00:06:17,038 --> 00:06:19,072
+heading this way
+under impulse power.
+
+117
+00:06:19,140 --> 00:06:20,406
+Says who?
+
+118
+00:06:20,442 --> 00:06:23,943
+Ensign, answer
+the first officer's question.
+
+119
+00:06:23,979 --> 00:06:25,411
+( clears throat )
+
+120
+00:06:25,447 --> 00:06:27,680
+Says the long-distance
+sensors, sir.
+
+121
+00:06:27,716 --> 00:06:29,048
+I was in Engineering,
+playing around
+
+122
+00:06:29,084 --> 00:06:30,416
+with boosting
+the sensor output...
+
+123
+00:06:30,452 --> 00:06:31,718
+Boosting it?
+
+124
+00:06:31,753 --> 00:06:33,052
+How?
+
+125
+00:06:35,524 --> 00:06:37,390
+We will discuss this later.
+
+126
+00:06:37,425 --> 00:06:38,525
+Reading it now, sir.
+
+127
+00:06:38,560 --> 00:06:41,394
+It's a constellation-class
+starship heading this way
+
+128
+00:06:41,429 --> 00:06:44,364
+under impulse power,
+sending no call letters, sir.
+
+129
+00:06:44,399 --> 00:06:46,399
+The correct procedure...
+
+130
+00:06:50,238 --> 00:06:51,504
+What's wrong, sir?
+
+131
+00:06:51,540 --> 00:06:56,075
+Oh, it's only a... just a...
+just a mild headache.
+
+132
+00:06:57,479 --> 00:06:58,878
+The correct procedure, Ensign
+
+133
+00:06:58,914 --> 00:07:00,713
+would have been
+to signal the Bridge
+
+134
+00:07:00,749 --> 00:07:02,215
+of your finding immediately.
+
+135
+00:07:02,250 --> 00:07:03,182
+Yes, sir.
+
+136
+00:07:03,218 --> 00:07:04,817
+Bringing it
+here personally--
+
+137
+00:07:04,853 --> 00:07:06,686
+perhaps with the idea
+of being on hand
+
+138
+00:07:06,721 --> 00:07:08,054
+for the Ferengi beam-over--
+
+139
+00:07:08,089 --> 00:07:09,389
+might have imperiled
+this vessel
+
+140
+00:07:09,424 --> 00:07:11,224
+had it been something
+hostile approaching.
+
+141
+00:07:11,259 --> 00:07:12,458
+Yes, sir.
+
+142
+00:07:12,494 --> 00:07:13,993
+We are receiving
+no signal at all
+
+143
+00:07:14,029 --> 00:07:15,962
+from the approaching
+starship, sir.
+
+144
+00:07:18,300 --> 00:07:20,600
+Time, sir.
+
+145
+00:07:20,635 --> 00:07:21,834
+Time?
+
+146
+00:07:21,870 --> 00:07:23,870
+Oh, for the Ferengi beam-over.
+
+147
+00:07:23,905 --> 00:07:25,905
+Do you see any problem connected
+
+148
+00:07:25,941 --> 00:07:28,975
+with this old starship
+coming in, Number One?
+
+149
+00:07:29,010 --> 00:07:30,076
+I suggest it would be safer, sir
+
+150
+00:07:30,111 --> 00:07:31,678
+to have the Ferengi here
+whatever happens.
+
+151
+00:07:31,713 --> 00:07:32,912
+Mm-hmm, concur.
+
+152
+00:07:32,948 --> 00:07:33,913
+Stand by.
+
+153
+00:07:33,949 --> 00:07:35,815
+Hailing frequencies open, sir.
+
+154
+00:07:48,663 --> 00:07:51,564
+Welcome in peace
+to the Enterprise ,Daimon Bok.
+
+155
+00:07:51,600 --> 00:07:54,267
+It is our pleasure,
+Captain Picard.
+
+156
+00:07:54,302 --> 00:07:58,137
+Might I introduce
+my first officer, Kazago...
+
+157
+00:07:58,173 --> 00:08:00,440
+my second, Rata.
+
+158
+00:08:00,475 --> 00:08:05,178
+This is my first officer,
+Commander William Riker.
+
+159
+00:08:05,213 --> 00:08:07,146
+Second in command, Data.
+
+160
+00:08:07,182 --> 00:08:08,081
+Counselor Troi...
+
+161
+00:08:08,116 --> 00:08:10,950
+We have heard that
+you use females.
+
+162
+00:08:10,986 --> 00:08:13,319
+Clothed females!
+
+163
+00:08:13,355 --> 00:08:15,989
+Most interesting.
+
+164
+00:08:17,025 --> 00:08:18,491
+They are that, sir.
+
+165
+00:08:18,526 --> 00:08:21,661
+And the android
+was mentioned, too.
+
+166
+00:08:21,696 --> 00:08:23,229
+What is
+its price?
+
+167
+00:08:23,264 --> 00:08:26,532
+We should like
+to purchase it.
+
+168
+00:08:26,568 --> 00:08:28,167
+He is not for sale.
+
+169
+00:08:28,203 --> 00:08:30,770
+Commander Data
+is, um...
+
+170
+00:08:30,805 --> 00:08:32,505
+He's, um...
+
+171
+00:08:32,540 --> 00:08:34,040
+...is secondhand merchandise
+
+172
+00:08:34,075 --> 00:08:35,742
+and you wouldn't want him.
+
+173
+00:08:35,777 --> 00:08:37,443
+Secondhand, sir?
+
+174
+00:08:40,482 --> 00:08:43,316
+Oh, of course, a human joke.
+
+175
+00:08:43,351 --> 00:08:45,251
+Excuse me, Captain.
+
+176
+00:08:45,286 --> 00:08:47,754
+The unidentified starship
+is coming in.
+
+177
+00:08:47,789 --> 00:08:49,455
+Still no signal at all.
+
+178
+00:08:49,491 --> 00:08:51,090
+Think nothing of it.
+
+179
+00:08:51,126 --> 00:08:53,626
+It is under our control.
+
+180
+00:08:53,662 --> 00:08:55,495
+One of our starships
+under your control?
+
+181
+00:08:55,530 --> 00:08:59,065
+Do not be alarmed, Captain.
+
+182
+00:08:59,100 --> 00:09:02,001
+It is a gift from us
+
+183
+00:09:02,037 --> 00:09:05,705
+with which we honor
+the hero of Maxia.
+
+184
+00:09:06,641 --> 00:09:08,074
+Who?
+
+185
+00:09:08,109 --> 00:09:09,876
+Why you, Picard,
+of course.
+
+186
+00:09:11,112 --> 00:09:14,814
+Do you not remember
+the Battle of Maxia?
+
+187
+00:09:14,849 --> 00:09:18,117
+I'm sorry. I do not
+remember it, Daimon Bok.
+
+188
+00:09:18,153 --> 00:09:19,919
+Data?
+
+189
+00:09:19,954 --> 00:09:21,954
+Captain, he may refer
+to an encounter
+
+190
+00:09:21,990 --> 00:09:24,824
+which occurred nine years ago
+in Maxia Star System
+
+191
+00:09:24,859 --> 00:09:26,693
+in which an
+unidentified
+starship...
+
+192
+00:09:26,728 --> 00:09:28,828
+Unidentified?!
+
+193
+00:09:30,532 --> 00:09:33,399
+That fine vessel was Ferengi.
+
+194
+00:09:33,435 --> 00:09:36,202
+Which you destroyed, sir.
+
+195
+00:09:38,139 --> 00:09:39,739
+The Battle of Maxia.
+
+196
+00:09:39,774 --> 00:09:43,710
+I've never heard it referred to
+so dramatically before.
+
+197
+00:09:44,979 --> 00:09:46,245
+My sincere regrets, Bok
+
+198
+00:09:46,281 --> 00:09:49,115
+but that vessel
+refused to identify itself.
+
+199
+00:09:49,150 --> 00:09:50,950
+It simply attacked us.
+
+200
+00:09:50,985 --> 00:09:52,218
+We defended ourselves.
+
+201
+00:09:52,253 --> 00:09:57,090
+Such mistakes happen in space.
+
+202
+00:09:57,125 --> 00:09:58,458
+Hardly a mistake, sir.
+
+203
+00:09:58,493 --> 00:09:59,492
+Your report shows
+
+204
+00:09:59,527 --> 00:10:00,760
+it deliberately
+attacked...
+
+205
+00:10:00,795 --> 00:10:03,329
+YAR:
+Do you want arriving vessel
+on main viewer, sir?
+
+206
+00:10:03,364 --> 00:10:05,765
+It's only a thousand
+kilometers away now.
+
+207
+00:10:05,800 --> 00:10:07,433
+Put it on your viewer.
+
+208
+00:10:07,469 --> 00:10:09,068
+Main viewer.
+
+209
+00:10:09,104 --> 00:10:11,137
+There is no one aboard it.
+
+210
+00:10:11,172 --> 00:10:13,372
+The logs will be downloaded
+
+211
+00:10:13,408 --> 00:10:16,476
+into the Enterprise's
+records...
+
+212
+00:10:16,511 --> 00:10:18,144
+at a price.
+
+213
+00:10:18,179 --> 00:10:20,179
+No price.
+
+214
+00:10:20,215 --> 00:10:21,748
+No price?
+
+215
+00:10:21,783 --> 00:10:23,850
+What is the purpose of this?
+
+216
+00:10:23,885 --> 00:10:24,984
+What...
+
+217
+00:10:30,925 --> 00:10:32,825
+I just felt
+something, too, Captain.
+
+218
+00:10:32,861 --> 00:10:36,729
+Perhaps it is...
+his conscience?
+
+219
+00:10:36,765 --> 00:10:38,030
+Bridge to Sick Bay.
+
+220
+00:10:38,066 --> 00:10:39,966
+No, no, no, I'm fine.
+
+221
+00:10:40,001 --> 00:10:44,437
+It felt as if... as if it were
+something from your past.
+
+222
+00:10:45,673 --> 00:10:47,206
+It's all right. I'm fine.
+
+223
+00:10:49,444 --> 00:10:51,244
+What is all this about?
+
+224
+00:10:51,279 --> 00:10:55,715
+It is about the battle
+I mentioned, Captain.
+
+225
+00:10:55,750 --> 00:11:00,052
+A gift in honor
+of that occasion.
+
+226
+00:11:00,088 --> 00:11:03,256
+Look at that ship closely.
+
+227
+00:11:03,291 --> 00:11:05,525
+Magnify, please,
+Lieutenant La Forge.
+
+228
+00:11:05,560 --> 00:11:06,726
+Aye, sir.
+
+229
+00:11:13,101 --> 00:11:14,233
+Why?
+
+230
+00:11:17,038 --> 00:11:19,105
+That's the Stargazer.
+
+231
+00:11:19,140 --> 00:11:21,841
+That's my old ship.
+
+232
+00:11:25,113 --> 00:11:26,746
+How did you find it?
+
+233
+00:11:26,781 --> 00:11:28,281
+It was a derelict...
+
+234
+00:11:28,316 --> 00:11:29,982
+adrift in space
+
+235
+00:11:30,018 --> 00:11:31,417
+on the far side
+
+236
+00:11:31,452 --> 00:11:32,685
+of this
+star system.
+
+237
+00:11:32,720 --> 00:11:37,657
+How it got there is none
+of my business, Captain.
+
+238
+00:11:37,692 --> 00:11:43,362
+But now that vessel is yours
+if you wish to have it.
+
+239
+00:11:44,666 --> 00:11:47,900
+We are not selling it
+to him?
+
+240
+00:11:47,936 --> 00:11:52,004
+Consider it
+an act of friendship.
+
+241
+00:11:52,040 --> 00:11:55,007
+At no cost?
+
+242
+00:11:55,043 --> 00:11:57,276
+Ugly.
+
+243
+00:11:57,312 --> 00:11:59,745
+Very ugly.
+
+244
+00:12:04,651 --> 00:12:05,984
+I believe so.
+
+245
+00:12:06,020 --> 00:12:09,254
+Like a thought but
+rather mechanical in nature.
+
+246
+00:12:09,289 --> 00:12:12,257
+Are you sure it wasn't
+one of my thoughts?
+
+247
+00:12:12,292 --> 00:12:14,126
+At that moment,
+I remembered
+
+248
+00:12:14,161 --> 00:12:16,828
+being at the helm
+of the Stargazer.
+
+249
+00:12:16,864 --> 00:12:18,430
+A maneuver was being made.
+
+250
+00:12:18,465 --> 00:12:20,198
+We were hit.
+
+251
+00:12:20,234 --> 00:12:22,467
+Something's burning.
+
+252
+00:12:22,503 --> 00:12:24,036
+I can smell smoke.
+
+253
+00:12:24,071 --> 00:12:25,737
+Can you smell it?
+
+254
+00:12:26,640 --> 00:12:29,741
+There's nothing burning,
+Jean-Luc.
+
+255
+00:12:29,777 --> 00:12:32,110
+Oh...
+
+256
+00:12:32,146 --> 00:12:35,714
+That was just
+part of my memory.
+
+257
+00:12:35,749 --> 00:12:38,650
+Memory or nightmare?
+
+258
+00:12:38,685 --> 00:12:41,920
+Well, it was strong,
+whatever it was.
+
+259
+00:12:41,955 --> 00:12:43,388
+You ready, Number One?
+
+260
+00:12:43,424 --> 00:12:45,457
+Staff's waiting,
+if Dr. Crusher approves.
+
+261
+00:12:45,492 --> 00:12:47,459
+I'll do better than that.
+
+262
+00:12:47,494 --> 00:12:48,794
+I'll go along.
+
+263
+00:12:52,099 --> 00:12:56,001
+We were traveling at warp 2
+through the Maxia Zeta System
+
+264
+00:12:56,036 --> 00:12:58,170
+and this unidentified starship
+suddenly appeared
+
+265
+00:12:58,205 --> 00:13:00,338
+and fired on us--
+point-blank range.
+
+266
+00:13:00,374 --> 00:13:01,573
+RIKER:
+Where did it
+come from?
+
+267
+00:13:01,608 --> 00:13:05,110
+It must have been lying
+in some deep moon crater.
+
+268
+00:13:05,145 --> 00:13:06,778
+First attack damaged
+the shields.
+
+269
+00:13:06,847 --> 00:13:09,414
+In the confusion,
+they hit us a second time.
+
+270
+00:13:09,450 --> 00:13:10,982
+YAR:
+No clue who they were?
+
+271
+00:13:11,018 --> 00:13:12,818
+No names, no reason.
+
+272
+00:13:12,853 --> 00:13:14,519
+Can you identify them, Vigo?
+
+273
+00:13:14,555 --> 00:13:17,089
+If they come in a second time
+with our shields damaged...
+
+274
+00:13:17,124 --> 00:13:18,523
+Sir, who's Vigo?
+
+275
+00:13:18,559 --> 00:13:20,892
+He's my weapons officer
+on the Stargazer.
+
+276
+00:13:24,398 --> 00:13:28,100
+I'm getting quite
+caught up in this.
+
+277
+00:13:28,135 --> 00:13:31,136
+Your shields were failing, sir.
+
+278
+00:13:31,171 --> 00:13:34,339
+Mm-hmm. I... improvised.
+
+279
+00:13:34,374 --> 00:13:37,375
+With the enemy vessel
+coming in for the kill
+
+280
+00:13:37,411 --> 00:13:39,578
+I ordered a sensor bearing
+
+281
+00:13:39,613 --> 00:13:41,279
+and when it came
+into the return arc...
+
+282
+00:13:41,315 --> 00:13:44,349
+You performed what Starfleet
+textbooks now refer to as
+
+283
+00:13:44,384 --> 00:13:45,584
+the "Picard Maneuver."
+
+284
+00:13:45,619 --> 00:13:48,220
+Well, I did what any good
+helmsman would have done.
+
+285
+00:13:48,255 --> 00:13:49,321
+I dropped into high warp
+
+286
+00:13:49,356 --> 00:13:51,623
+stopped right off
+the enemy vessel's bow
+
+287
+00:13:51,658 --> 00:13:53,325
+fired everything I had.
+
+288
+00:13:53,360 --> 00:13:55,460
+And blowing into
+maximum warp speed
+
+289
+00:13:55,496 --> 00:13:58,930
+you appeared for an instant
+to be in two places at once.
+
+290
+00:13:58,966 --> 00:14:01,166
+And our attacker fired
+on the wrong one.
+
+291
+00:14:01,201 --> 00:14:04,369
+"I did what any good helmsman
+would have done."
+
+292
+00:14:04,404 --> 00:14:05,704
+You did it first, sir.
+
+293
+00:14:05,739 --> 00:14:08,473
+It was a save-our-skins
+maneuver.
+
+294
+00:14:09,476 --> 00:14:11,810
+We were finished, on fire.
+
+295
+00:14:11,845 --> 00:14:13,245
+We had to abandon ship.
+
+296
+00:14:13,280 --> 00:14:17,582
+We... limped through space
+in shuttlecraft for weeks
+
+297
+00:14:17,618 --> 00:14:19,784
+before we were picked up.
+
+298
+00:14:19,820 --> 00:14:25,423
+Well, I haven't thought
+about this for years.
+
+299
+00:14:25,459 --> 00:14:29,027
+Sir, the Ferengi are standing
+by for us to take the Stargazer.
+
+300
+00:14:29,062 --> 00:14:31,296
+I want to go over to her.
+
+301
+00:14:31,331 --> 00:14:33,098
+I understand, sir.
+
+302
+00:14:33,133 --> 00:14:36,601
+As soon as my people have
+made certain that she's safe.
+
+303
+00:14:36,637 --> 00:14:39,271
+And after I have another
+look at you, Captain.
+
+304
+00:14:39,306 --> 00:14:42,140
+( sighs )
+
+305
+00:15:12,272 --> 00:15:14,472
+"USS Stargazer.
+
+306
+00:15:14,508 --> 00:15:16,474
+"Constellation Class.
+
+307
+00:15:16,510 --> 00:15:22,113
+Starfleet Registry NCC 2893."
+
+308
+00:15:25,319 --> 00:15:27,385
+I activated
+the emergency power cells.
+
+309
+00:15:27,421 --> 00:15:29,721
+Amazing they still work.
+
+310
+00:15:31,425 --> 00:15:36,328
+The rest of the ship is clear
+of surprises, Lieutenant Yar.
+
+311
+00:15:36,363 --> 00:15:39,364
+You know, when I read
+about this ship at the Academy
+
+312
+00:15:39,399 --> 00:15:41,800
+I never dreamed I'd be on her.
+
+313
+00:15:41,835 --> 00:15:43,401
+Yar to Enterprise.
+
+314
+00:15:43,437 --> 00:15:44,836
+All clear, sir.
+
+315
+00:16:03,523 --> 00:16:06,591
+Hello, old friend.
+
+316
+00:16:25,112 --> 00:16:27,579
+You will find this
+most intriguing, sir.
+
+317
+00:16:27,614 --> 00:16:29,681
+What did you find, Data?
+
+318
+00:16:29,716 --> 00:16:33,385
+Last entry dated nine
+years ago, sir-- by you.
+
+319
+00:16:33,420 --> 00:16:37,722
+"We are forced to abandon
+our starship."
+
+320
+00:16:37,758 --> 00:16:40,992
+"May she find her way
+without us."
+
+321
+00:16:41,028 --> 00:16:43,261
+Apparently she did, sir.
+
+322
+00:16:47,334 --> 00:16:50,101
+How do you feel, Captain?
+
+323
+00:16:50,137 --> 00:16:51,803
+Oh, I'm fine, Doctor.
+
+324
+00:16:51,838 --> 00:16:53,104
+Lieutenant Yar
+
+325
+00:16:53,140 --> 00:16:55,774
+run a structural analysis
+on the Stargazer
+
+326
+00:16:55,809 --> 00:16:57,042
+for an impulse tow.
+
+327
+00:16:57,077 --> 00:16:58,643
+Data, download all computers
+
+328
+00:16:58,679 --> 00:17:00,312
+to the Enterprise and file.
+
+329
+00:17:14,961 --> 00:17:18,028
+( high-pitched chirping )
+
+330
+00:17:24,971 --> 00:17:27,471
+Try this, hero of Maxia.
+
+331
+00:17:27,507 --> 00:17:29,173
+( high-pitched whine )
+
+332
+00:17:29,208 --> 00:17:30,274
+Oh!
+
+333
+00:17:30,309 --> 00:17:31,776
+( high-pitched chirping )
+
+334
+00:17:38,684 --> 00:17:40,151
+Captain.
+
+335
+00:17:40,186 --> 00:17:42,286
+Another headache?
+
+336
+00:17:42,321 --> 00:17:43,587
+This really worries me.
+
+337
+00:17:43,623 --> 00:17:45,623
+I want you back
+on the Enterprise.
+
+338
+00:17:45,658 --> 00:17:46,624
+But my things.
+
+339
+00:17:46,659 --> 00:17:47,691
+I'll see they're sent
+
+340
+00:17:47,727 --> 00:17:49,326
+to your Enterprise quarters.
+
+341
+00:17:56,903 --> 00:18:00,905
+Enterprise now taking
+possession of Stargazer, Kazago.
+
+342
+00:18:00,940 --> 00:18:02,873
+Permission granted, Riker.
+
+343
+00:18:02,909 --> 00:18:05,776
+Actually, it was
+quite a bargain, Kazago.
+
+344
+00:18:05,812 --> 00:18:08,612
+I thought the Ferengi always
+made a profit on things.
+
+345
+00:18:08,648 --> 00:18:11,248
+( snarls )
+
+346
+00:18:11,284 --> 00:18:11,315
+Set subwarp speed
+for towing, La Forge.
+
+347
+00:18:15,254 --> 00:18:16,987
+Aye, sir.
+
+348
+00:18:19,892 --> 00:18:22,126
+Starfleet has responded
+to our request, sir.
+
+349
+00:18:22,161 --> 00:18:25,262
+DATA:
+A tug will rendezvous with us
+and tow the Stargazer
+
+350
+00:18:25,298 --> 00:18:27,398
+back to Xendi Starbase Nine.
+
+351
+00:18:27,433 --> 00:18:29,200
+Very well, Data.
+
+352
+00:18:30,536 --> 00:18:33,771
+How was it, Captain?
+
+353
+00:18:33,806 --> 00:18:35,706
+Very strange, Number One.
+
+354
+00:18:35,741 --> 00:18:38,943
+Like going back to the house
+you grew up in
+
+355
+00:18:38,978 --> 00:18:40,344
+but no one's home
+
+356
+00:18:40,379 --> 00:18:42,046
+except phantoms
+of the past.
+
+357
+00:18:42,081 --> 00:18:44,281
+It has troubled you.
+
+358
+00:18:44,317 --> 00:18:46,217
+( sighs )
+
+359
+00:18:46,252 --> 00:18:50,754
+Not half as much as
+this damned headache.
+
+360
+00:18:50,790 --> 00:18:53,424
+Take over, Number One.
+
+361
+00:18:54,994 --> 00:18:56,427
+Aye, sir.
+
+362
+00:18:59,465 --> 00:19:01,131
+What's wrong?
+
+363
+00:19:04,904 --> 00:19:07,471
+I wish I could say.
+
+364
+00:19:07,506 --> 00:19:09,907
+( high-pitched chirping )
+
+365
+00:19:27,693 --> 00:19:29,693
+( groaning softly )
+
+366
+00:19:29,729 --> 00:19:31,061
+( high-pitched chirping )
+
+367
+00:19:31,097 --> 00:19:35,232
+Shields weakening, Captain.
+
+368
+00:19:35,268 --> 00:19:36,700
+Torpedoes armed.
+
+369
+00:19:36,736 --> 00:19:38,435
+( weapons firing )
+
+370
+00:19:38,471 --> 00:19:40,070
+Where are they?
+
+371
+00:19:40,106 --> 00:19:41,705
+Oh, my God, sir!
+
+372
+00:19:41,774 --> 00:19:42,873
+( weapons firing )
+
+373
+00:19:42,909 --> 00:19:44,208
+Fire. Fire!
+
+374
+00:19:45,378 --> 00:19:47,211
+( weapons firing )
+
+375
+00:19:48,214 --> 00:19:50,814
+What is it, Data?
+
+376
+00:19:52,885 --> 00:19:55,252
+Why all the mystery?
+
+377
+00:19:55,288 --> 00:19:57,454
+The records
+of the Stargazer, sir.
+
+378
+00:19:57,490 --> 00:19:59,990
+What the Ferengi call
+the Battle of Maxia.
+
+379
+00:20:00,026 --> 00:20:02,459
+It seems the Captain's
+personal log contains
+
+380
+00:20:02,495 --> 00:20:05,296
+a much different version
+of that conflict
+
+381
+00:20:05,331 --> 00:20:06,830
+than the official
+historic account.
+
+382
+00:20:06,866 --> 00:20:09,033
+What are you saying?
+
+383
+00:20:09,068 --> 00:20:10,834
+It would appear
+that the starship
+
+384
+00:20:10,870 --> 00:20:13,804
+which Captain Picard
+attacked had in fact
+
+385
+00:20:13,839 --> 00:20:15,205
+been under a flag of truce.
+
+386
+00:20:15,241 --> 00:20:16,173
+What?
+
+387
+00:20:16,208 --> 00:20:18,242
+And, apparently,
+the Captain destroyed the ship
+
+388
+00:20:18,277 --> 00:20:19,510
+without notice or provocation.
+
+389
+00:20:19,545 --> 00:20:22,313
+Impossible! What about the fire
+aboard the Stargazer?
+
+390
+00:20:22,348 --> 00:20:24,214
+An accident in engineering.
+
+391
+00:20:24,250 --> 00:20:25,182
+And what proof?
+
+392
+00:20:25,217 --> 00:20:27,217
+It's logged
+in his own voice, sir.
+
+393
+00:20:32,625 --> 00:20:36,260
+This is a confession
+given by me, Jean-Luc Picard
+
+394
+00:20:36,295 --> 00:20:38,295
+commanding USS Stargazer.
+
+395
+00:20:38,331 --> 00:20:39,797
+What does this mean?
+
+396
+00:20:39,832 --> 00:20:40,831
+I don't know, sir.
+
+397
+00:20:40,866 --> 00:20:42,333
+It sounds like your voice.
+
+398
+00:20:42,368 --> 00:20:43,334
+It is, Number One.
+
+399
+00:20:43,369 --> 00:20:45,803
+But I refuse to believe
+you ever said that.
+
+400
+00:20:45,838 --> 00:20:47,972
+I admit I must have mistaken
+
+401
+00:20:48,007 --> 00:20:51,542
+their subspace antenna
+for a weapons cluster.
+
+402
+00:20:51,577 --> 00:20:54,511
+Unfortunately,
+I fired our main phasers
+
+403
+00:20:54,547 --> 00:20:58,349
+and our direct hits destroyed
+the unknown vessel.
+
+404
+00:20:58,384 --> 00:21:00,718
+I've assumed they've simulated
+your voice somehow.
+
+405
+00:21:00,753 --> 00:21:02,519
+I've already put Data
+to work on it.
+
+406
+00:21:02,555 --> 00:21:03,454
+Thank you, Will.
+
+407
+00:21:03,489 --> 00:21:06,290
+I never made
+that log entry, of course.
+
+408
+00:21:06,325 --> 00:21:09,760
+But it still leaves you
+with a duty to perform.
+
+409
+00:21:09,795 --> 00:21:10,928
+I know, sir.
+
+410
+00:21:10,963 --> 00:21:13,564
+I must report to Starfleet.
+
+411
+00:21:13,599 --> 00:21:15,366
+That's at least one full day
+
+412
+00:21:15,401 --> 00:21:17,735
+subspace communication
+to reach there.
+
+413
+00:21:17,770 --> 00:21:22,072
+And one more full day
+for their answer to return.
+
+414
+00:21:22,108 --> 00:21:24,942
+I'd like to have
+the truth of this by then.
+
+415
+00:21:24,977 --> 00:21:28,145
+I'd hate to have to prepare
+a formal defense.
+
+416
+00:21:28,214 --> 00:21:30,247
+I can't believe
+they'd ask for your command.
+
+417
+00:21:30,282 --> 00:21:31,415
+Why wouldn't they?
+
+418
+00:21:31,450 --> 00:21:34,618
+With the Ferengi making
+these friendship overtures
+
+419
+00:21:34,653 --> 00:21:37,421
+I could become a severe
+embarrassment to Starfleet.
+
+420
+00:21:37,456 --> 00:21:40,324
+I'm certain the Ferengi
+are behind the fake log.
+
+421
+00:21:40,359 --> 00:21:42,693
+No wonder they're
+waiting out there.
+
+422
+00:21:42,728 --> 00:21:44,094
+Headache back, sir?
+
+423
+00:21:44,130 --> 00:21:46,263
+Damn.
+
+424
+00:21:46,298 --> 00:21:49,299
+I'll call the Doctor again.
+
+425
+00:21:49,335 --> 00:21:51,502
+It's no wonder with
+all this going on.
+
+426
+00:21:51,537 --> 00:21:53,370
+Try to relax.
+
+427
+00:22:02,515 --> 00:22:05,349
+This is a confession,
+given by me, Jean-Luc Picard
+
+428
+00:22:05,384 --> 00:22:07,251
+commanding USS Stargazer
+
+429
+00:22:07,286 --> 00:22:09,787
+in the hopes
+that my belated honesty
+
+430
+00:22:09,822 --> 00:22:12,589
+will be taken into account
+by Starfleet
+
+431
+00:22:12,625 --> 00:22:15,759
+when judging my actions
+during a confrontation
+
+432
+00:22:15,795 --> 00:22:17,694
+with an unidentified vessel.
+
+433
+00:22:17,730 --> 00:22:19,797
+Open hailing frequencies,
+Geordi.
+
+434
+00:22:19,832 --> 00:22:20,631
+Open, sir.
+
+435
+00:22:20,666 --> 00:22:22,166
+I'll take it
+in the ready room.
+
+436
+00:22:22,201 --> 00:22:24,601
+Secure channel,
+La Forge.
+
+437
+00:22:24,637 --> 00:22:26,470
+Secure, sir.
+
+438
+00:22:27,807 --> 00:22:31,141
+Starship Ferengi, this is
+Commander Riker here.
+
+439
+00:22:31,177 --> 00:22:34,011
+I'd like to speak
+to First Officer Kazago.
+
+440
+00:22:34,046 --> 00:22:35,145
+A problem, Riker?
+
+441
+00:22:35,181 --> 00:22:37,347
+Are channels secure on your end?
+
+442
+00:22:39,051 --> 00:22:40,651
+It is now.
+
+443
+00:22:40,686 --> 00:22:43,720
+Are you aware of the details
+of the Battle of Maxia?
+
+444
+00:22:43,756 --> 00:22:46,390
+Captain Bok has just made me
+aware of it, Riker.
+
+445
+00:22:46,425 --> 00:22:49,159
+The infamy of your Picard
+is now fully known.
+
+446
+00:22:49,195 --> 00:22:50,094
+"Infamy"?
+
+447
+00:22:50,129 --> 00:22:52,796
+I would call
+the wanton destruction
+
+448
+00:22:52,832 --> 00:22:55,099
+of an unarmed vessel "infamy."
+
+449
+00:22:55,134 --> 00:22:59,203
+And if I produced evidence
+that Captain Picard's log entry
+
+450
+00:22:59,238 --> 00:23:01,505
+was falsified
+to indicate that...
+
+451
+00:23:01,540 --> 00:23:03,307
+I can hardly imagine
+you contacted me
+
+452
+00:23:03,342 --> 00:23:04,808
+to discuss an ancient battle.
+
+453
+00:23:04,844 --> 00:23:06,376
+What do you want of me?
+
+454
+00:23:06,412 --> 00:23:07,578
+Just one question:
+
+455
+00:23:07,613 --> 00:23:11,548
+As you humans say,
+"I'm all ears."
+
+456
+00:23:11,584 --> 00:23:14,551
+First officer to first officer,
+Kazago...
+
+457
+00:23:14,587 --> 00:23:18,355
+if your Captain Bok knew
+about this
+
+458
+00:23:18,390 --> 00:23:19,957
+then why this peaceful meeting
+
+459
+00:23:19,992 --> 00:23:21,959
+to present us
+with the Stargazer?
+
+460
+00:23:21,994 --> 00:23:24,761
+We freely give you back
+your derelict warship
+
+461
+00:23:24,797 --> 00:23:27,397
+and now you accuse us
+of crime, Riker?
+
+462
+00:23:27,433 --> 00:23:30,167
+I can bear no more insults.
+
+463
+00:23:30,202 --> 00:23:31,702
+( beeping )
+
+464
+00:23:40,014 --> 00:23:43,048
+You're not
+resting, Captain.
+
+465
+00:23:43,083 --> 00:23:44,783
+More like dying, Doctor.
+
+466
+00:23:44,818 --> 00:23:46,385
+Over here.
+
+467
+00:23:51,892 --> 00:23:54,192
+What is wrong with me?
+
+468
+00:23:54,228 --> 00:23:56,695
+I wish to hell
+I knew, Captain
+
+469
+00:23:56,730 --> 00:23:57,596
+but something unusual
+
+470
+00:23:57,631 --> 00:23:59,364
+has definitely been
+happening to you.
+
+471
+00:23:59,400 --> 00:24:00,966
+You doctors always say
+the obvious
+
+472
+00:24:01,001 --> 00:24:02,100
+as though it's a revelation.
+
+473
+00:24:02,136 --> 00:24:04,870
+Why do captains always act
+like they're immortal?
+
+474
+00:24:08,709 --> 00:24:11,410
+No.
+
+475
+00:24:11,445 --> 00:24:13,745
+( laughing )
+
+476
+00:24:13,781 --> 00:24:15,747
+( humming whine grows louder)
+
+477
+00:24:21,622 --> 00:24:24,289
+( groans softly )
+
+478
+00:24:29,063 --> 00:24:31,196
+( sighs )
+
+479
+00:24:31,231 --> 00:24:34,266
+You didn't tell me
+it had been this bad.
+
+480
+00:24:34,301 --> 00:24:37,869
+It wasn't this bad,
+but it's getting worse.
+
+481
+00:24:37,905 --> 00:24:39,771
+This should
+help a little.
+
+482
+00:24:46,513 --> 00:24:49,348
+It's got to be some kind
+of emotional pressure
+
+483
+00:24:49,383 --> 00:24:51,316
+connected with the Stargazer.
+
+484
+00:24:51,352 --> 00:24:55,020
+I got this headache
+long before I even knew
+
+485
+00:24:55,055 --> 00:24:57,456
+my old ship still existed.
+
+486
+00:25:00,594 --> 00:25:03,662
+Still, perhaps
+you're partly right.
+
+487
+00:25:03,697 --> 00:25:06,198
+Want to talk about it?
+
+488
+00:25:07,668 --> 00:25:09,735
+I'm here.
+
+489
+00:25:09,770 --> 00:25:14,573
+The fight, Maxia,
+I destroyed an entire vessel.
+
+490
+00:25:14,608 --> 00:25:15,874
+Entire crew...
+
+491
+00:25:15,909 --> 00:25:18,977
+Did you have a choice?
+
+492
+00:25:19,013 --> 00:25:20,712
+I don't know anymore.
+
+493
+00:25:20,748 --> 00:25:21,980
+I just don't know.
+
+494
+00:25:22,016 --> 00:25:27,119
+Commander Riker has told me
+about the altered log
+
+495
+00:25:27,154 --> 00:25:29,621
+if that's what's troubling you.
+
+496
+00:25:31,959 --> 00:25:35,394
+The last three nights, I've...
+
+497
+00:25:35,429 --> 00:25:38,397
+I've heard these voices...
+
+498
+00:25:38,432 --> 00:25:43,168
+I'm on the Bridge
+of my old ship.
+
+499
+00:25:43,203 --> 00:25:45,971
+There's fire all around me.
+
+500
+00:25:46,006 --> 00:25:48,840
+The Klaxons, smoke...
+
+501
+00:25:48,876 --> 00:25:52,277
+and then I give the order.
+
+502
+00:25:52,312 --> 00:25:56,481
+And now the Stargazer
+is really here.
+
+503
+00:25:56,517 --> 00:25:58,283
+And that that log...
+
+504
+00:25:58,318 --> 00:26:01,887
+now am I going crazy?
+
+505
+00:26:01,922 --> 00:26:04,856
+How do I know I was
+in my right mind at Maxia?
+
+506
+00:26:04,892 --> 00:26:07,626
+How do I know
+I'm in my right mind now?
+
+507
+00:26:14,334 --> 00:26:16,501
+( hissing )
+
+508
+00:26:18,839 --> 00:26:20,005
+What was that?
+
+509
+00:26:20,040 --> 00:26:23,075
+Something to
+let you sleep.
+
+510
+00:26:26,980 --> 00:26:29,481
+Yeah, sleep.
+
+511
+00:26:37,791 --> 00:26:39,524
+Sleep.
+
+512
+00:26:42,863 --> 00:26:45,597
+( device humming )
+
+513
+00:26:49,236 --> 00:26:51,503
+( both devices humming )
+
+514
+00:27:10,858 --> 00:27:12,591
+( Klaxon wailing )
+
+515
+00:27:12,626 --> 00:27:13,992
+Shields weakening, Captain.
+
+516
+00:27:14,027 --> 00:27:15,260
+( Picard grunts )
+
+517
+00:27:15,295 --> 00:27:16,895
+Torpedoes armed.
+
+518
+00:27:16,930 --> 00:27:18,930
+Where are they?!
+
+519
+00:27:21,135 --> 00:27:23,435
+( moaning )
+
+520
+00:27:23,470 --> 00:27:27,105
+( laughing )
+
+521
+00:27:27,141 --> 00:27:29,975
+And now, my dear Captain
+
+522
+00:27:30,010 --> 00:27:33,512
+you are ready to live the past.
+
+523
+00:27:35,482 --> 00:27:38,116
+Where'd they come from?
+
+524
+00:27:38,152 --> 00:27:40,519
+Measures, sir?
+
+525
+00:27:40,554 --> 00:27:41,353
+Sir?
+
+526
+00:27:41,388 --> 00:27:42,821
+Sir?!
+
+527
+00:27:42,856 --> 00:27:44,923
+( explosion )
+
+528
+00:27:44,958 --> 00:27:46,992
+What should
+we do, sir?
+
+529
+00:27:47,027 --> 00:27:49,261
+Should we fire back?
+
+530
+00:27:49,296 --> 00:27:50,595
+( moaning )
+
+531
+00:27:50,631 --> 00:27:51,963
+Fire, Captain?
+
+532
+00:27:51,999 --> 00:27:52,998
+Fire!
+
+533
+00:27:53,033 --> 00:27:54,166
+( gasping )
+
+534
+00:27:54,201 --> 00:27:57,702
+You will injure yourself
+
+535
+00:27:57,738 --> 00:28:00,405
+as you once injured me.
+
+536
+00:28:00,440 --> 00:28:03,475
+( whining hum increases )
+
+537
+00:28:03,510 --> 00:28:05,911
+Sir!
+
+538
+00:28:05,946 --> 00:28:08,413
+Damage report.
+
+539
+00:28:08,448 --> 00:28:12,884
+Fusion generator under
+surge control, sir.
+
+540
+00:28:12,920 --> 00:28:14,186
+Power systems failing.
+
+541
+00:28:14,221 --> 00:28:16,621
+Set the green bearing
+on hostile ship.
+
+542
+00:28:16,657 --> 00:28:18,423
+Seven, mark 18, sir.
+
+543
+00:28:18,458 --> 00:28:20,992
+Phasers, sir?
+
+544
+00:28:21,028 --> 00:28:22,260
+Sir?
+
+545
+00:28:22,296 --> 00:28:24,496
+Ready phasers and lock.
+
+546
+00:28:24,531 --> 00:28:26,665
+Stand by at warp nine.
+
+547
+00:28:26,700 --> 00:28:28,133
+Heading...
+
+548
+00:28:28,168 --> 00:28:31,670
+7-7, mark 20.
+
+549
+00:28:31,705 --> 00:28:33,238
+Engage.
+
+550
+00:28:33,273 --> 00:28:34,873
+( explosion )
+
+551
+00:28:36,043 --> 00:28:37,609
+Steady.
+
+552
+00:28:37,644 --> 00:28:40,278
+Now! Reverse and stop!
+
+553
+00:28:40,314 --> 00:28:42,247
+Phasers fire! Torpedoes away.
+
+554
+00:28:42,282 --> 00:28:43,415
+( phasers firing )
+
+555
+00:28:43,450 --> 00:28:45,850
+( explosions )
+
+556
+00:28:49,156 --> 00:28:51,356
+( Klaxon wailing )
+
+557
+00:28:51,391 --> 00:28:52,958
+Fire.
+
+558
+00:28:55,095 --> 00:28:57,262
+Fire.
+
+559
+00:29:00,869 --> 00:29:03,336
+I found check-sum
+discrepancies, sir.
+
+560
+00:29:03,371 --> 00:29:04,670
+What does that mean?
+
+561
+00:29:04,706 --> 00:29:06,739
+All information is
+time-coded by entry
+
+562
+00:29:06,775 --> 00:29:08,174
+and the bits when totaled
+
+563
+00:29:08,209 --> 00:29:10,176
+produce an aggregate
+amount which...
+
+564
+00:29:10,211 --> 00:29:12,812
+I don't want a computer
+science lesson, Data.
+
+565
+00:29:12,847 --> 00:29:13,980
+Bottom line?
+
+566
+00:29:14,015 --> 00:29:15,982
+One of these two logs
+is a forgery, sir.
+
+567
+00:29:16,017 --> 00:29:17,116
+Correction.
+
+568
+00:29:17,185 --> 00:29:20,353
+The log just found aboard
+the Stargazer is a forgery.
+
+569
+00:29:20,388 --> 00:29:21,454
+As I said.
+
+570
+00:29:21,489 --> 00:29:24,123
+That is one of them,
+is it not?
+
+571
+00:29:25,060 --> 00:29:26,659
+Captain!
+
+572
+00:29:28,563 --> 00:29:30,129
+You are looking better, sir.
+
+573
+00:29:30,165 --> 00:29:35,101
+A little sleep, thanks to
+the good Doctor, works wonders.
+
+574
+00:29:35,136 --> 00:29:37,103
+What report on the logs?
+
+575
+00:29:37,172 --> 00:29:38,571
+Yes, sir.
+
+576
+00:29:38,606 --> 00:29:40,973
+Whoever tampered with
+your personal log was clever.
+
+577
+00:29:41,009 --> 00:29:42,575
+GEORDI:
+But a bit clumsy.
+
+578
+00:29:42,610 --> 00:29:44,610
+It's definitely
+a fabrication, sir.
+
+579
+00:29:44,646 --> 00:29:46,279
+Number One...
+
+580
+00:29:46,314 --> 00:29:49,449
+I'd like you to take a look
+at this brain scan gra...
+
+581
+00:29:49,484 --> 00:29:51,184
+What are you doing here?
+
+582
+00:29:51,219 --> 00:29:53,519
+I thought I was Captain
+of this starship.
+
+583
+00:29:53,555 --> 00:29:54,454
+Of course you are,
+but I...
+
+584
+00:29:54,489 --> 00:29:56,155
+Thank you for the
+confirmation, Doctor.
+
+585
+00:29:56,191 --> 00:29:57,890
+But now, except for Riker
+
+586
+00:29:57,926 --> 00:30:00,960
+I would like you all
+to return to your stations.
+
+587
+00:30:00,995 --> 00:30:02,395
+Is that clear?
+
+588
+00:30:02,430 --> 00:30:03,896
+Sir.
+
+589
+00:30:08,503 --> 00:30:09,735
+You, too, Doctor.
+
+590
+00:30:09,804 --> 00:30:11,771
+I have business
+with the Commander.
+
+591
+00:30:11,806 --> 00:30:14,707
+Under protest, sir.
+
+592
+00:30:21,049 --> 00:30:22,482
+You have orders for me, sir?
+
+593
+00:30:22,517 --> 00:30:25,251
+Release the Stargazer from
+the tractor beam, Number One.
+
+594
+00:30:25,286 --> 00:30:26,285
+Sir?
+
+595
+00:30:26,321 --> 00:30:27,386
+The tractor beam.
+
+596
+00:30:27,422 --> 00:30:29,455
+Sir, are you abandoning her?
+
+597
+00:30:29,491 --> 00:30:30,923
+No, but her
+inertia will
+
+598
+00:30:30,959 --> 00:30:33,426
+carry the Stargazer
+along with us...
+
+599
+00:30:33,461 --> 00:30:36,762
+or did you sleep
+through the Academy lecture
+
+600
+00:30:36,798 --> 00:30:37,763
+on the conservation
+
+601
+00:30:37,799 --> 00:30:39,765
+of tractor
+beam power?
+
+602
+00:30:39,868 --> 00:30:41,734
+No, sir.
+
+603
+00:30:41,769 --> 00:30:43,970
+I'll release her, of course.
+
+604
+00:30:57,452 --> 00:31:01,487
+Obviously, there's some sort of
+thought-process disorder here
+
+605
+00:31:01,523 --> 00:31:04,724
+but I can't find
+a physical reason for it.
+
+606
+00:31:04,759 --> 00:31:05,892
+Anything?
+
+607
+00:31:05,927 --> 00:31:07,360
+I'm puzzled, too.
+
+608
+00:31:07,395 --> 00:31:11,831
+I keep sensing random thoughts,
+but two sets of them--
+
+609
+00:31:11,866 --> 00:31:14,967
+as if they were his
+but intermixed
+
+610
+00:31:15,003 --> 00:31:17,637
+with other thoughts
+which are also his.
+
+611
+00:31:19,007 --> 00:31:20,940
+I'm busy at the
+moment, Wesley.
+
+612
+00:31:20,975 --> 00:31:23,009
+I know, Mom,
+but this is important.
+
+613
+00:31:23,044 --> 00:31:25,144
+When I went back to
+the main sensors in Engineering
+
+614
+00:31:25,180 --> 00:31:26,846
+to try some more
+sensitivity experiments...
+
+615
+00:31:26,881 --> 00:31:29,849
+Does this have something
+to do with Captain Picard?
+
+616
+00:31:29,884 --> 00:31:30,950
+Yes, ma'am.
+
+617
+00:31:30,985 --> 00:31:33,019
+If this is what you're
+talking about here.
+
+618
+00:31:33,054 --> 00:31:35,655
+I don't know much
+about brain scans
+
+619
+00:31:35,690 --> 00:31:38,157
+but I glanced at these
+when you were studying them
+
+620
+00:31:38,193 --> 00:31:39,892
+and I noticed
+that these patterns
+
+621
+00:31:39,928 --> 00:31:41,394
+are the same as those picked up
+
+622
+00:31:41,429 --> 00:31:43,262
+from the low-intensity
+transmissions
+
+623
+00:31:43,298 --> 00:31:44,397
+from the Ferengi ship.
+
+624
+00:31:44,432 --> 00:31:46,265
+I went back
+and checked
+
+625
+00:31:46,301 --> 00:31:48,401
+and they're exactly the same.
+
+626
+00:31:48,436 --> 00:31:49,835
+What kind of transmissions?
+
+627
+00:31:49,871 --> 00:31:50,803
+I don't know.
+
+628
+00:31:50,838 --> 00:31:53,306
+Engineering has nothing
+like it on record.
+
+629
+00:31:53,341 --> 00:31:54,607
+Let's get to
+the Captain.
+
+630
+00:31:54,642 --> 00:31:56,342
+No. They might be
+affecting the Captain.
+
+631
+00:31:56,377 --> 00:31:57,810
+To Riker.
+
+632
+00:32:01,182 --> 00:32:03,549
+You're welcome, ladies.
+
+633
+00:32:04,886 --> 00:32:06,686
+Adults.
+
+634
+00:32:13,428 --> 00:32:14,894
+The Captain, Commander?
+
+635
+00:32:14,929 --> 00:32:16,028
+Resting in his quarters
+
+636
+00:32:16,097 --> 00:32:18,698
+after ordering both of you
+to return to your duty stations.
+
+637
+00:32:18,733 --> 00:32:20,766
+TROI:
+There have
+been some...
+
+638
+00:32:20,802 --> 00:32:22,268
+Did he say
+low-intensity?
+
+639
+00:32:22,303 --> 00:32:23,202
+Mmm.
+
+640
+00:32:23,238 --> 00:32:25,204
+Some unusual
+low-intensity
+
+641
+00:32:25,240 --> 00:32:27,306
+transmissions from
+the Ferengi vessel.
+
+642
+00:32:27,342 --> 00:32:28,307
+Did who say?
+
+643
+00:32:28,343 --> 00:32:29,475
+My son.
+
+644
+00:32:29,510 --> 00:32:32,144
+Transmissions which exactly
+match certain anomalies
+
+645
+00:32:32,180 --> 00:32:34,113
+found in the Captain's
+brain scans.
+
+646
+00:32:34,148 --> 00:32:35,581
+Something over there
+
+647
+00:32:35,617 --> 00:32:39,252
+is affecting the Captain's
+thought patterns.
+
+648
+00:32:40,421 --> 00:32:43,222
+Computer, give me a location
+on Captain Picard.
+
+649
+00:32:43,258 --> 00:32:47,293
+Captain Picard is
+in Transporter Room 3.
+
+650
+00:32:47,328 --> 00:32:48,394
+What?
+
+651
+00:32:48,429 --> 00:32:52,431
+Computer, emergency order
+to Transporter Room 3.
+
+652
+00:32:52,467 --> 00:32:53,599
+New information.
+
+653
+00:32:53,635 --> 00:32:57,570
+Captain Picard is no longer
+aboard the Enterprise.
+
+654
+00:33:22,597 --> 00:33:23,996
+Welcome back,
+Captain.
+
+655
+00:33:24,032 --> 00:33:26,699
+What is happening?
+
+656
+00:33:26,734 --> 00:33:29,702
+Shields up,
+computer.
+
+657
+00:33:31,439 --> 00:33:32,805
+What are you doing?
+
+658
+00:33:32,840 --> 00:33:36,509
+Collecting on an old debt.
+
+659
+00:33:36,544 --> 00:33:38,678
+( humming whine )
+
+660
+00:33:38,713 --> 00:33:40,379
+( groaning )
+
+661
+00:33:40,415 --> 00:33:42,248
+Stargazer!
+Captain, respond!
+
+662
+00:33:42,283 --> 00:33:43,215
+Shields up, sir.
+
+663
+00:33:43,251 --> 00:33:45,351
+No way to beam
+over any help.
+
+664
+00:33:45,386 --> 00:33:48,054
+Commander, I'm reading
+something very strange here.
+
+665
+00:33:48,089 --> 00:33:50,089
+Low-intensity beam
+of intermittent pulse
+
+666
+00:33:50,124 --> 00:33:52,224
+inside this starship.
+
+667
+00:33:52,260 --> 00:33:54,560
+I have a fix on it, sir.
+
+668
+00:33:54,595 --> 00:33:58,597
+Inside Captain
+Picard's quarters.
+
+669
+00:33:58,633 --> 00:33:58,664
+You transferred some of his
+belongings from the Stargazer?
+
+670
+00:34:01,502 --> 00:34:02,401
+Yes.
+
+671
+00:34:02,437 --> 00:34:04,770
+Including
+a fairly heavy chest.
+
+672
+00:34:04,806 --> 00:34:06,439
+RIKER:
+Go take a look, fast.
+
+673
+00:34:06,474 --> 00:34:07,473
+Commander...
+
+674
+00:34:07,508 --> 00:34:10,176
+the Stargazer
+is now powering up, sir.
+
+675
+00:34:15,083 --> 00:34:21,487
+I have been waiting a long
+nine years for this, Picard.
+
+676
+00:34:22,757 --> 00:34:26,625
+I don't know what
+you're talking about.
+
+677
+00:34:26,661 --> 00:34:28,461
+Do you not, human?
+
+678
+00:34:28,496 --> 00:34:31,130
+Can you not
+remember
+
+679
+00:34:31,165 --> 00:34:36,302
+the crime you committed
+against my very blood?
+
+680
+00:34:36,337 --> 00:34:39,672
+You murdered my only son!
+
+681
+00:34:39,707 --> 00:34:40,806
+Your son?
+
+682
+00:34:40,842 --> 00:34:44,009
+He was commander of the ship
+you destroyed
+
+683
+00:34:44,045 --> 00:34:47,046
+on his first voyage as Daimon.
+
+684
+00:34:47,081 --> 00:34:53,285
+The ship... the Ferengi
+vessel that attacked me.
+
+685
+00:34:53,321 --> 00:34:56,155
+Or is it about to attack me?
+
+686
+00:34:56,190 --> 00:34:58,391
+And I have spent these years
+
+687
+00:34:58,426 --> 00:35:05,131
+searching, seeking,
+a proper blood revenge.
+
+688
+00:35:05,166 --> 00:35:07,967
+And I found it!
+
+689
+00:35:08,002 --> 00:35:11,203
+( humming whine )
+
+690
+00:35:11,239 --> 00:35:12,772
+( gasping )
+
+691
+00:35:13,674 --> 00:35:15,541
+I am rich, Picard.
+
+692
+00:35:15,576 --> 00:35:18,444
+Yet two of these
+cost me the profits
+
+693
+00:35:18,479 --> 00:35:21,580
+of an entire life.
+
+694
+00:35:21,616 --> 00:35:25,885
+You are back in command
+of the Stargazer, Picard.
+
+695
+00:35:25,920 --> 00:35:30,055
+These computers will
+answer your orders.
+
+696
+00:35:30,091 --> 00:35:32,391
+( laughs )
+
+697
+00:35:32,427 --> 00:35:35,795
+Die well, Captain!
+
+698
+00:35:43,237 --> 00:35:46,071
+which is now moving away
+from us under its own power.
+
+699
+00:35:46,106 --> 00:35:47,773
+Enterprise to Stargazer:
+
+700
+00:35:47,808 --> 00:35:49,341
+Please respond.
+
+701
+00:35:57,618 --> 00:36:00,986
+Enterprise to Captain Picard
+aboard Stargazer:
+
+702
+00:36:01,021 --> 00:36:03,522
+Please answer.
+
+703
+00:36:06,860 --> 00:36:09,394
+Mr. Data, what was
+Stargazer's condition?
+
+704
+00:36:09,430 --> 00:36:10,695
+Considerable
+fire damage
+
+705
+00:36:10,731 --> 00:36:12,564
+to interior surfaces
+reported, sir.
+
+706
+00:36:12,599 --> 00:36:14,866
+But none of their main systems
+are crippled.
+
+707
+00:36:14,902 --> 00:36:16,201
+Armaments,
+Lieutenant Yar.
+
+708
+00:36:16,236 --> 00:36:18,003
+Six photon torpedoes short, sir.
+
+709
+00:36:18,038 --> 00:36:19,638
+Probably used when the Captain
+
+710
+00:36:19,673 --> 00:36:22,040
+destroyed his Ferengi attackers
+nine years ago.
+
+711
+00:36:22,075 --> 00:36:23,208
+Otherwise, fully armed.
+
+712
+00:36:23,243 --> 00:36:25,277
+What do you make of it,
+La Forge?
+
+713
+00:36:25,312 --> 00:36:28,480
+Seems to be a network
+of miniature circuitry, sir.
+
+714
+00:36:28,515 --> 00:36:29,748
+Incredibly complex.
+
+715
+00:36:29,816 --> 00:36:31,850
+Maybe... maybe an amplifier.
+
+716
+00:36:34,988 --> 00:36:37,456
+Where was it in the Captain's
+quarters, Mr. Worf?
+
+717
+00:36:37,491 --> 00:36:39,291
+His chest
+from the Stargazer, sir?
+
+718
+00:36:39,326 --> 00:36:40,592
+Just where I had left it.
+
+719
+00:36:40,627 --> 00:36:41,793
+He hadn't yet unpacked.
+
+720
+00:36:41,829 --> 00:36:43,662
+So he may not
+have even known
+
+721
+00:36:43,697 --> 00:36:46,231
+it was there,
+and if this can pick up
+
+722
+00:36:46,266 --> 00:36:49,334
+or magnify thought-altering
+transmissions...
+
+723
+00:36:49,369 --> 00:36:52,237
+It could have prepared him
+for whatever is happening now.
+
+724
+00:36:52,272 --> 00:36:54,306
+Let's find out... or try to.
+
+725
+00:36:54,341 --> 00:36:56,708
+Contact the Ferengi vessel,
+Lieutenant.
+
+726
+00:36:56,743 --> 00:36:57,843
+( com beeping )
+
+727
+00:36:57,878 --> 00:36:59,511
+Hailing frequencies
+open, sir.
+
+728
+00:36:59,546 --> 00:37:01,379
+Enterprise to Ferengi vessel.
+
+729
+00:37:01,415 --> 00:37:02,681
+We transmit visually.
+
+730
+00:37:02,716 --> 00:37:04,082
+Do you respond?
+
+731
+00:37:05,185 --> 00:37:08,153
+Why is our gift to you
+under power, human?
+
+732
+00:37:08,188 --> 00:37:10,522
+I will discuss that
+with your Captain.
+
+733
+00:37:10,557 --> 00:37:12,657
+He is working in our
+ship's laboratory.
+
+734
+00:37:12,693 --> 00:37:14,593
+Where is your Captain?
+
+735
+00:37:14,628 --> 00:37:16,962
+He's beamed himself
+aboard the Stargazer...
+
+736
+00:37:16,997 --> 00:37:20,332
+and I'm wondering if this
+has something to do with it.
+
+737
+00:37:21,635 --> 00:37:23,902
+How do you have
+possession of that?
+
+738
+00:37:23,937 --> 00:37:25,570
+It was found
+in our Captain's chest
+
+739
+00:37:25,606 --> 00:37:27,672
+which was brought over
+from the Stargazer.
+
+740
+00:37:27,708 --> 00:37:31,676
+It is a forbidden device,
+a thought maker.
+
+741
+00:37:31,712 --> 00:37:34,880
+If your Captain is
+criminal enough to own one...
+
+742
+00:37:34,915 --> 00:37:36,081
+Kazago...
+
+743
+00:37:36,116 --> 00:37:38,850
+you know who controls
+those spheres.
+
+744
+00:37:38,886 --> 00:37:40,318
+Now, I ask you again...
+
+745
+00:37:40,354 --> 00:37:42,787
+first officer
+to first officer...
+
+746
+00:37:42,823 --> 00:37:44,289
+what's going on?
+
+747
+00:37:44,324 --> 00:37:48,960
+It is not seemly to question
+one's own Daimon, Riker.
+
+748
+00:37:48,996 --> 00:37:52,197
+I am not prepared to do that.
+
+749
+00:37:52,232 --> 00:37:53,698
+Sir, I have the Stargazer.
+
+750
+00:37:53,734 --> 00:37:55,033
+Switch. Now.
+
+751
+00:37:55,068 --> 00:37:56,134
+( com beeping )
+
+752
+00:37:56,169 --> 00:37:58,703
+Enterprise to Picard.
+
+753
+00:37:58,739 --> 00:38:00,972
+Do not attack again!
+
+754
+00:38:01,008 --> 00:38:03,742
+We are on a peaceful mission!
+
+755
+00:38:03,777 --> 00:38:05,977
+Give your identity!
+
+756
+00:38:06,013 --> 00:38:09,948
+You force us
+to defend ourselves!
+
+757
+00:38:09,983 --> 00:38:11,816
+Phasers full up.
+
+758
+00:38:11,852 --> 00:38:14,352
+Arm torpedoes.
+
+759
+00:38:14,388 --> 00:38:16,821
+Wind up the shield
+at full power.
+
+760
+00:38:20,527 --> 00:38:22,460
+We've lost him, sir.
+
+761
+00:38:22,496 --> 00:38:23,828
+When he put up the shields, sir.
+
+762
+00:38:27,968 --> 00:38:31,436
+Damn! I said get the fusion
+generators under surge control.
+
+763
+00:38:31,471 --> 00:38:33,505
+You're moving much too slowly.
+
+764
+00:38:33,540 --> 00:38:35,173
+Arm the torpedoes, man!
+
+765
+00:38:35,208 --> 00:38:37,809
+( Klaxon wailing )
+
+766
+00:38:37,844 --> 00:38:40,712
+Vigo, get a fire control party
+up here!
+
+767
+00:38:40,747 --> 00:38:45,283
+( echoing ):
+Shields weakening, Captain.
+
+768
+00:38:45,319 --> 00:38:47,085
+MAN:
+Fusion generator on-line.
+
+769
+00:38:47,120 --> 00:38:48,286
+Weapons report.
+
+770
+00:38:48,322 --> 00:38:50,422
+Phasers coming
+to full charge, sir.
+
+771
+00:38:50,457 --> 00:38:52,190
+Torpedoes armed.
+
+772
+00:38:52,225 --> 00:38:53,892
+Who are they?
+
+773
+00:38:53,927 --> 00:38:55,994
+Identify them.
+
+774
+00:38:56,029 --> 00:38:58,496
+They're turning
+for a third pass at us, sir.
+
+775
+00:38:58,532 --> 00:39:01,032
+We can't take
+another hit, Captain.
+
+776
+00:39:03,870 --> 00:39:05,937
+Sir?
+
+777
+00:39:05,973 --> 00:39:08,039
+I now feel anger
+from our Captain--
+
+778
+00:39:08,075 --> 00:39:11,076
+fury over whatever it is
+he is reliving out there.
+
+779
+00:39:11,111 --> 00:39:12,544
+The Battle
+of Maxia, sir.
+
+780
+00:39:12,579 --> 00:39:13,912
+That's what it is.
+
+781
+00:39:13,947 --> 00:39:15,046
+The Picard Maneuver.
+
+782
+00:39:15,082 --> 00:39:17,215
+What is the defense
+against that, Data?
+
+783
+00:39:17,250 --> 00:39:18,817
+There is no defense, sir.
+
+784
+00:39:18,852 --> 00:39:20,552
+Then devise one, fast.
+
+785
+00:39:24,925 --> 00:39:28,159
+First officer Kazago
+to human Riker.
+
+786
+00:39:28,195 --> 00:39:29,327
+Not now, Kazago.
+
+787
+00:39:29,363 --> 00:39:31,429
+We do not wish
+to become involved
+
+788
+00:39:31,465 --> 00:39:34,499
+in what has become
+clearly a Federation matter.
+
+789
+00:39:34,534 --> 00:39:36,267
+Fine, fine. Enterprise out.
+
+790
+00:39:36,303 --> 00:39:38,036
+You should
+also know that
+
+791
+00:39:38,071 --> 00:39:40,972
+Daimon Bok no longer
+commands this vessel.
+
+792
+00:39:42,509 --> 00:39:45,577
+His first officer
+has confined him
+
+793
+00:39:45,612 --> 00:39:50,548
+for engaging in this
+unprofitable adventure.
+
+794
+00:39:50,584 --> 00:39:53,184
+Good luck, First Officer Riker.
+
+795
+00:39:56,823 --> 00:39:59,824
+I have computed
+a possibility, Commander.
+
+796
+00:39:59,860 --> 00:40:02,227
+Since even deep space
+contains trace gases
+
+797
+00:40:02,262 --> 00:40:05,263
+a vessel in the Picard Maneuver
+might seem to disappear
+
+798
+00:40:05,298 --> 00:40:06,831
+but our sensors could locate
+
+799
+00:40:06,867 --> 00:40:08,900
+any sudden compression
+of those gases.
+
+800
+00:40:08,935 --> 00:40:11,603
+And use it as an aiming point
+and blow our Captain to bits?!
+
+801
+00:40:11,638 --> 00:40:13,471
+This class starship
+has enough power
+
+802
+00:40:13,507 --> 00:40:15,273
+to use our tractor beam
+on it, sir
+
+803
+00:40:15,308 --> 00:40:17,108
+seize it,
+limit its field of fire.
+
+804
+00:40:17,144 --> 00:40:18,276
+Right.
+
+805
+00:40:18,311 --> 00:40:19,878
+Concentrate shields
+at that point.
+
+806
+00:40:19,946 --> 00:40:20,879
+Make it so.
+
+807
+00:40:20,914 --> 00:40:22,380
+I hope you're right, Data.
+
+808
+00:40:23,717 --> 00:40:25,917
+No question of it, sir.
+
+809
+00:40:27,087 --> 00:40:29,554
+Stand by.
+
+810
+00:40:33,860 --> 00:40:36,127
+Lock on tractor beam.
+
+811
+00:40:40,067 --> 00:40:41,366
+Ready phasers.
+
+812
+00:40:41,401 --> 00:40:43,735
+RIKER:
+Captain Picard, listen to me.
+
+813
+00:40:43,770 --> 00:40:46,438
+( Klaxon wailing )
+
+814
+00:40:46,473 --> 00:40:48,306
+Vigo, is that you?
+
+815
+00:40:48,341 --> 00:40:51,042
+It's Commander Riker, sir.
+
+816
+00:40:51,078 --> 00:40:52,377
+Captain... hear me.
+
+817
+00:40:52,446 --> 00:40:53,812
+Look around.
+
+818
+00:40:53,847 --> 00:40:56,448
+The Ferengi are using
+their thought devices on you.
+
+819
+00:40:56,483 --> 00:40:57,582
+Stand by.
+
+820
+00:40:57,617 --> 00:40:59,984
+( explosion )
+
+821
+00:41:00,020 --> 00:41:01,586
+Who is this?
+
+822
+00:41:01,621 --> 00:41:02,887
+It's Riker, sir.
+
+823
+00:41:02,923 --> 00:41:04,189
+Your Number One.
+
+824
+00:41:04,224 --> 00:41:06,725
+Look for a silver sphere.
+
+825
+00:41:08,662 --> 00:41:10,562
+Destroy it with your phaser.
+
+826
+00:41:13,834 --> 00:41:17,035
+( humming whine )
+
+827
+00:41:19,906 --> 00:41:21,372
+Phaser.
+
+828
+00:41:25,312 --> 00:41:27,312
+Sphere.
+
+829
+00:41:29,516 --> 00:41:31,116
+Bok used it.
+
+830
+00:41:31,151 --> 00:41:32,417
+Destroy it!
+
+831
+00:41:33,320 --> 00:41:35,854
+Phaser...
+
+832
+00:41:35,889 --> 00:41:38,523
+destroy the sphere.
+
+833
+00:41:40,026 --> 00:41:42,060
+Destroy the sphere.
+
+834
+00:41:55,142 --> 00:41:57,575
+( explosion )
+
+835
+00:42:06,052 --> 00:42:08,987
+Are you all right, Captain?
+
+836
+00:42:10,390 --> 00:42:12,423
+Captain...
+
+837
+00:42:14,327 --> 00:42:17,128
+Captain, are you all right?
+
+838
+00:42:17,164 --> 00:42:19,531
+Captain, are you all right?!
+
+839
+00:42:19,566 --> 00:42:21,466
+( gasping )
+
+840
+00:42:21,501 --> 00:42:23,701
+Where am I, Number One?
+
+841
+00:42:23,737 --> 00:42:26,171
+Aboard the Stargazer, sir.
+
+842
+00:42:28,074 --> 00:42:29,407
+The sphere you destroyed--
+
+843
+00:42:29,442 --> 00:42:31,075
+it's been controlling
+your thoughts.
+
+844
+00:42:31,111 --> 00:42:32,343
+Bok.
+
+845
+00:42:32,379 --> 00:42:34,479
+Where is Bok?
+
+846
+00:42:34,514 --> 00:42:35,947
+Removed from command, sir
+
+847
+00:42:35,982 --> 00:42:39,284
+and placed under guard for his
+act of personal vengeance.
+
+848
+00:42:39,319 --> 00:42:42,320
+Seems there was
+no profit in it.
+
+849
+00:42:42,355 --> 00:42:45,690
+In revenge, there never is.
+
+850
+00:42:51,298 --> 00:42:54,032
+Let the dead rest...
+
+851
+00:42:54,067 --> 00:42:55,567
+and the past...
+
+852
+00:42:57,070 --> 00:42:59,404
+remain the past...
+
+853
+00:43:03,476 --> 00:43:06,611
+Enterprise, lock on.
+
+854
+00:43:06,646 --> 00:43:08,680
+Beam me home, Riker.
+

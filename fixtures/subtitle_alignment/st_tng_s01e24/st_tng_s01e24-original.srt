@@ -1,0 +1,3768 @@
+1
+00:00:01,217 --> 00:00:05,652
+I have allowed myself
+the luxury of a head start.
+
+2
+00:00:09,458 --> 00:00:10,958
+(beeping)
+
+3
+00:00:15,698 --> 00:00:17,130
+I took advantage.
+
+4
+00:00:17,166 --> 00:00:20,367
+No, no, Lieutenant.
+The advantage was yours.
+
+5
+00:00:20,402 --> 00:00:22,603
+Come again.
+
+6
+00:00:27,910 --> 00:00:29,943
+En garde.
+
+7
+00:00:54,603 --> 00:00:55,869
+(beeping)
+
+8
+00:01:01,744 --> 00:01:04,344
+Interesting move, sir.
+
+9
+00:01:04,380 --> 00:01:06,280
+What technique
+was that?
+
+10
+00:01:06,315 --> 00:01:09,583
+The technique
+of a desperate man.
+
+11
+00:01:10,386 --> 00:01:11,852
+Interesting move,
+sir.
+
+12
+00:01:11,887 --> 00:01:13,353
+What technique
+was that?
+
+13
+00:01:13,389 --> 00:01:16,290
+The technique
+of a desperate man.
+
+14
+00:01:16,325 --> 00:01:18,392
+Captain...
+
+15
+00:01:18,427 --> 00:01:20,594
+what was that?
+
+16
+00:01:26,402 --> 00:01:27,834
+Picard to Bridge.
+
+17
+00:01:27,870 --> 00:01:29,303
+RIKER:
+Captain.
+
+18
+00:01:29,338 --> 00:01:31,305
+Number One,
+did something unusual
+
+19
+00:01:31,340 --> 00:01:32,839
+just occur
+on the Bridge?
+
+20
+00:01:32,875 --> 00:01:36,376
+Yes, sir. We experienced
+some kind of loop
+
+21
+00:01:36,412 --> 00:01:38,879
+where everything
+repeats itself.
+
+22
+00:01:38,914 --> 00:01:40,914
+Here, too.
+
+23
+00:01:40,949 --> 00:01:43,116
+I'm on my way.
+
+24
+00:01:49,291 --> 00:01:51,425
+Report, Mr. Data.
+
+25
+00:01:51,460 --> 00:01:53,360
+Sensors show nothing, sir
+
+26
+00:01:53,395 --> 00:01:55,696
+but it appears
+a moment in time
+
+27
+00:01:55,731 --> 00:01:57,297
+repeated itself
+exactly.
+
+28
+00:01:57,333 --> 00:01:58,231
+For everyone.
+
+29
+00:01:58,267 --> 00:02:00,267
+It was like a feeling
+ofdeja vu.
+
+30
+00:02:00,302 --> 00:02:02,202
+Reports coming in
+from all decks, sir.
+
+31
+00:02:02,237 --> 00:02:03,804
+Computers were
+also affected, sir
+
+32
+00:02:03,839 --> 00:02:04,771
+which would indicate
+
+33
+00:02:04,807 --> 00:02:06,573
+the phenomenon was
+not an illusion
+
+34
+00:02:06,608 --> 00:02:07,941
+but occurred
+in real time.
+
+35
+00:02:07,976 --> 00:02:09,309
+Number One
+
+36
+00:02:09,345 --> 00:02:13,113
+find out if anything
+similar happened
+in this sector.
+
+37
+00:02:14,616 --> 00:02:16,650
+Sir, I am receiving
+an emergency transmission
+
+38
+00:02:16,685 --> 00:02:18,285
+from the Pegos Minor System.
+
+39
+00:02:18,320 --> 00:02:20,220
+Put it on.
+
+40
+00:02:20,255 --> 00:02:21,388
+...542.2.
+
+41
+00:02:21,423 --> 00:02:27,127
+I repeat, this is
+Dr. Paul Manheim.
+
+42
+00:02:27,162 --> 00:02:29,930
+We are in need of help.
+
+43
+00:02:29,965 --> 00:02:34,134
+Urgent. All ships,
+please respond.
+
+44
+00:02:34,169 --> 00:02:41,608
+I repeat,
+coordinates are 66728.9
+
+45
+00:02:41,643 --> 00:02:45,178
+by 7075...
+
+46
+00:02:45,214 --> 00:02:47,047
+It is an automated signal, sir.
+
+47
+00:02:47,082 --> 00:02:49,082
+I am unable
+to establish contact.
+
+48
+00:02:49,118 --> 00:02:50,784
+This is Dr. Paul Manheim.
+
+49
+00:02:50,819 --> 00:02:52,052
+Shut it off.
+
+50
+00:02:52,087 --> 00:02:54,588
+Mr. La Forge, lay in a course
+on those coordinates.
+
+51
+00:02:54,623 --> 00:02:55,655
+Aye, sir.
+
+52
+00:02:55,691 --> 00:02:58,058
+Captain, you act
+as if there's a connection
+
+53
+00:02:58,093 --> 00:02:59,693
+between the time distortion
+
+54
+00:02:59,728 --> 00:03:01,228
+and the distress
+signal.
+
+55
+00:03:01,263 --> 00:03:02,729
+There is.
+
+56
+00:03:02,765 --> 00:03:07,033
+Paul Manheim.
+
+57
+00:03:07,069 --> 00:03:11,204
+15 years ago, he went off
+to work on experiments
+
+58
+00:03:11,240 --> 00:03:12,706
+relating to
+non-linear time.
+
+59
+00:03:12,741 --> 00:03:14,408
+It appears he may
+have achieved
+
+60
+00:03:14,443 --> 00:03:15,742
+some measure
+of success.
+
+61
+00:03:15,778 --> 00:03:16,710
+Speed, warp 8.
+
+62
+00:03:16,745 --> 00:03:18,745
+Aye, sir.
+Warp 8.
+
+63
+00:03:18,781 --> 00:03:20,046
+Engage.
+
+64
+00:03:42,471 --> 00:03:46,740
+Space, the final frontier.
+
+65
+00:03:46,775 --> 00:03:50,677
+These are the voyages
+of the StarshipEnterprise.
+
+66
+00:03:50,712 --> 00:03:52,579
+Its continuing mission--
+
+67
+00:03:52,614 --> 00:03:56,550
+to explore
+strange new worlds
+
+68
+00:03:56,585 --> 00:04:01,154
+to seek out new life
+and new civilizations
+
+69
+00:04:01,190 --> 00:04:05,892
+to boldly go
+where no one has gone before.
+
+70
+00:05:09,257 --> 00:05:11,624
+Estimated arrival,
+Pegos Minor--
+
+71
+00:05:11,660 --> 00:05:14,260
+four hours, 35 minutes,
+17 seconds.
+
+72
+00:05:14,296 --> 00:05:16,229
+I've never heard
+of Paul Manheim.
+
+73
+00:05:16,264 --> 00:05:17,530
+Mr. Data.
+
+74
+00:05:17,565 --> 00:05:21,334
+A highly respected scientist,
+considered a visionary.
+
+75
+00:05:21,369 --> 00:05:23,469
+He advanced several
+time-related theories.
+
+76
+00:05:23,505 --> 00:05:26,472
+One regarding the relationships
+between time and gravity
+
+77
+00:05:26,508 --> 00:05:27,974
+was quite intriguing.
+
+78
+00:05:28,009 --> 00:05:30,410
+But neither that theory, nor any
+other, received wide acceptance.
+
+79
+00:05:30,445 --> 00:05:34,647
+15 years ago, he assembled
+a team of scientists
+
+80
+00:05:34,683 --> 00:05:36,783
+to expand that research.
+
+81
+00:05:36,818 --> 00:05:38,084
+They disappeared.
+
+82
+00:05:38,119 --> 00:05:39,619
+Haven't been heard from since.
+
+83
+00:05:39,654 --> 00:05:41,054
+Did you know him,
+Captain?
+
+84
+00:05:41,089 --> 00:05:43,056
+I knewofhim.
+
+85
+00:05:43,091 --> 00:05:46,092
+He was teaching at the
+university when I was in Paris
+
+86
+00:05:46,127 --> 00:05:49,062
+but I, um...
+didn't have the pleasure.
+
+87
+00:05:49,097 --> 00:05:50,830
+I must change.
+
+88
+00:05:50,865 --> 00:05:52,865
+Number One, inform me
+half an hour
+
+89
+00:05:52,901 --> 00:05:54,834
+before we reach
+those coordinates
+
+90
+00:05:54,869 --> 00:05:58,838
+and keep trying to determine
+if the time distortion
+
+91
+00:05:58,873 --> 00:06:01,441
+was specifically located
+on theEnterprise.
+
+92
+00:06:01,476 --> 00:06:02,442
+Yes, sir.
+
+93
+00:06:02,477 --> 00:06:03,910
+Captain.
+
+94
+00:06:03,945 --> 00:06:05,912
+Excuse me.
+
+95
+00:06:05,947 --> 00:06:07,847
+Yes, what is it,
+Counselor?
+
+96
+00:06:07,882 --> 00:06:11,084
+I think you would prefer
+to discuss this in private.
+
+97
+00:06:11,119 --> 00:06:13,052
+No, that's not necessary.
+Go on.
+
+98
+00:06:13,088 --> 00:06:15,988
+When Professor Manheim's
+name was mentioned
+
+99
+00:06:16,024 --> 00:06:18,958
+you reacted with
+intense emotion.
+
+100
+00:06:18,993 --> 00:06:21,828
+Yes. Please, get
+to the point.
+
+101
+00:06:21,863 --> 00:06:25,732
+I don't want to interfere
+with your personal life
+
+102
+00:06:25,767 --> 00:06:29,502
+but unresolved, strong emotion
+can affect judgment.
+
+103
+00:06:32,607 --> 00:06:34,574
+Well, thank you
+for your concern.
+
+104
+00:06:34,609 --> 00:06:37,610
+As Ship's Counselor,
+I offer my assistance.
+
+105
+00:06:39,013 --> 00:06:41,848
+What do you suggest?
+
+106
+00:06:41,883 --> 00:06:46,819
+Confronting deep personal
+issues is not easy for you.
+
+107
+00:06:46,855 --> 00:06:48,955
+You tend to suppress them.
+
+108
+00:06:48,990 --> 00:06:52,358
+There are a few hours
+until we arrive.
+
+109
+00:06:52,394 --> 00:06:56,562
+Perhaps you should use this
+time to analyze your feelings
+
+110
+00:06:56,598 --> 00:06:58,598
+and put them
+into perspective.
+
+111
+00:06:58,633 --> 00:06:59,732
+Thank you, Counselor.
+
+112
+00:06:59,768 --> 00:07:02,235
+If I should need you further,
+I'll let you know.
+
+113
+00:07:34,068 --> 00:07:36,002
+Bridge.
+
+114
+00:07:36,037 --> 00:07:38,237
+Belay that.
+
+115
+00:07:40,508 --> 00:07:44,410
+Computer, estimated arrival
+at Pegos Minor?
+
+116
+00:07:44,446 --> 00:07:49,415
+COMPUTER:
+Two hours, nine minutes.
+
+117
+00:07:49,451 --> 00:07:52,618
+Holodeck Three.
+
+118
+00:07:59,894 --> 00:08:02,929
+Computer,
+this is Captain Picard.
+
+119
+00:08:02,964 --> 00:08:04,931
+Holodeck Three is clear.
+
+120
+00:08:04,966 --> 00:08:07,834
+Location: Paris.
+
+121
+00:08:07,869 --> 00:08:12,138
+Cafe des Artistes
+as it appeared...
+
+122
+00:08:12,941 --> 00:08:15,908
+22 years ago.
+
+123
+00:08:15,944 --> 00:08:18,911
+April the 9th, 1500 hours...
+
+124
+00:08:18,947 --> 00:08:19,946
+3:00.
+
+125
+00:08:19,981 --> 00:08:22,849
+Warm spring day.
+
+126
+00:08:22,884 --> 00:08:26,219
+COMPUTER:
+Program complete.
+
+127
+00:08:39,801 --> 00:08:42,802
+Monsieur,welcome
+to the Cafe des Artistes.
+
+128
+00:08:42,837 --> 00:08:45,371
+Is this your first time
+in Paris?
+
+129
+00:08:45,406 --> 00:08:46,873
+No.
+
+130
+00:08:46,908 --> 00:08:49,041
+This way.
+
+131
+00:08:51,079 --> 00:08:53,246
+That table.
+
+132
+00:08:53,281 --> 00:08:57,550
+Oh, mais bien sur, Monsieur.
+We are here to please you.
+
+133
+00:09:09,731 --> 00:09:13,666
+I've been away
+far too long.
+
+134
+00:09:13,701 --> 00:09:17,737
+Some wine?
+Some cheese?
+
+135
+00:09:17,772 --> 00:09:19,672
+I'm not very hungry.
+
+136
+00:09:19,707 --> 00:09:22,675
+I really came
+for the view.
+
+137
+00:09:22,710 --> 00:09:26,145
+Perhaps what you hunger
+for is not on the menu.
+
+138
+00:09:26,180 --> 00:09:29,382
+Perhaps not.
+
+139
+00:09:30,585 --> 00:09:34,654
+It was many years ago.
+I had a rendezvous.
+
+140
+00:09:34,689 --> 00:09:37,089
+I was to meet
+someone...
+
+141
+00:09:37,125 --> 00:09:42,395
+someone here,
+at that very table.
+
+142
+00:09:44,098 --> 00:09:47,333
+Your young lady,
+she did not come?
+
+143
+00:09:47,368 --> 00:09:50,303
+Actually, I don't know.
+
+144
+00:09:50,338 --> 00:09:54,440
+I always imagined that she did.
+
+145
+00:09:54,475 --> 00:09:58,010
+You, however, did not.
+
+146
+00:09:59,981 --> 00:10:01,480
+Ah.
+
+147
+00:10:03,751 --> 00:10:06,218
+Well, trust Edouard.
+
+148
+00:10:06,254 --> 00:10:11,457
+I will bring something
+very special, just for you.
+
+149
+00:10:12,427 --> 00:10:16,762
+Let's go, huh?
+We've waited long enough.
+
+150
+00:10:16,798 --> 00:10:19,832
+Fran, you go.
+I'll stay a little longer.
+
+151
+00:10:19,867 --> 00:10:21,701
+He's not coming,
+Gabrielle.
+
+152
+00:10:21,736 --> 00:10:23,769
+No. After last night,
+I know he will.
+
+153
+00:10:23,805 --> 00:10:24,770
+I just know it.
+
+154
+00:10:24,806 --> 00:10:26,472
+Then he would
+be here.
+
+155
+00:10:26,507 --> 00:10:28,774
+You're making a fool
+out of yourself
+
+156
+00:10:28,810 --> 00:10:30,443
+and I will
+not watch.
+
+157
+00:10:35,883 --> 00:10:38,417
+Do we know each other?
+
+158
+00:10:38,453 --> 00:10:40,386
+No.
+
+159
+00:10:40,421 --> 00:10:43,222
+The way you look at me--
+do I remind you of someone?
+
+160
+00:10:43,257 --> 00:10:45,224
+No.
+
+161
+00:10:45,259 --> 00:10:49,362
+Yes, you do somewhat.
+
+162
+00:10:50,298 --> 00:10:53,165
+He's not coming.
+
+163
+00:10:53,201 --> 00:10:55,201
+Why?
+
+164
+00:10:55,236 --> 00:10:58,404
+What did I do to drive him away?
+
+165
+00:10:58,439 --> 00:11:00,940
+Maybe you did nothing.
+
+166
+00:11:00,975 --> 00:11:04,076
+Maybe he had no choice.
+
+167
+00:11:04,112 --> 00:11:06,145
+Maybe he was afraid.
+
+168
+00:11:06,180 --> 00:11:08,447
+Of what? Of me?
+
+169
+00:11:08,483 --> 00:11:11,450
+Oh, of being connected.
+
+170
+00:11:11,486 --> 00:11:14,353
+Rooted.
+
+171
+00:11:14,389 --> 00:11:16,922
+Perhaps, if he's
+as young as you are
+
+172
+00:11:16,958 --> 00:11:20,993
+he doesn't know yet exactly
+what it is he wants to do.
+
+173
+00:11:21,029 --> 00:11:24,397
+Maybe...
+
+174
+00:11:27,502 --> 00:11:30,670
+Enough of this self-indulgence.
+
+175
+00:11:32,006 --> 00:11:35,274
+Exit.
+
+176
+00:11:51,292 --> 00:11:52,925
+Captain, we've
+received communication
+
+177
+00:11:52,960 --> 00:11:54,160
+from the FreighterLalo
+
+178
+00:11:54,228 --> 00:11:56,662
+as well as from a farming colony
+on Coltar IV.
+
+179
+00:11:56,698 --> 00:11:58,798
+Both described the
+same time distortion.
+
+180
+00:11:58,833 --> 00:12:01,801
+The Captain of theLalo
+described it as a hiccup.
+
+181
+00:12:01,836 --> 00:12:03,102
+Hiccup?
+
+182
+00:12:03,137 --> 00:12:05,838
+Actually, sir, that may
+be an incorrect analogy.
+
+183
+00:12:05,873 --> 00:12:06,806
+How so, Data?
+
+184
+00:12:06,841 --> 00:12:08,374
+A hiccup
+is a spasmodic inhalation
+
+185
+00:12:08,409 --> 00:12:09,508
+with closure of the glottis
+
+186
+00:12:09,544 --> 00:12:11,577
+accompanied by
+a peculiar sound.
+
+187
+00:12:11,612 --> 00:12:13,279
+If we were to continue this
+analogy to a body-function
+
+188
+00:12:13,314 --> 00:12:15,748
+what occurred would be
+best represented by a...
+
+189
+00:12:15,817 --> 00:12:16,882
+Enough, Data.
+
+190
+00:12:16,918 --> 00:12:18,884
+Have you been
+able to learn
+any more specifics
+
+191
+00:12:18,920 --> 00:12:20,853
+about the Manheim
+project?
+
+192
+00:12:20,888 --> 00:12:22,822
+All I have found, sir,
+is what you already know.
+
+193
+00:12:22,857 --> 00:12:23,923
+Manheim was concentrating
+
+194
+00:12:23,958 --> 00:12:25,825
+on time gravity experiments
+when he left.
+
+195
+00:12:25,860 --> 00:12:27,226
+LA FORGE:
+Captain.
+
+196
+00:12:27,261 --> 00:12:29,795
+We've reached the coordinates
+specified.
+
+197
+00:12:29,831 --> 00:12:31,130
+There's nothing here.
+
+198
+00:12:31,165 --> 00:12:33,265
+I'm receiving
+new coordinates.
+
+199
+00:12:33,301 --> 00:12:36,168
+It's a relay signal, same
+source as the first one.
+
+200
+00:12:36,204 --> 00:12:37,436
+What are
+they, Worf?
+
+201
+00:12:37,472 --> 00:12:44,477
+664.8 by 1323.7 by 4949.9.
+
+202
+00:12:44,512 --> 00:12:46,412
+Very remote area, sir.
+
+203
+00:12:46,447 --> 00:12:48,581
+It's in the middle
+of the Vandor System
+
+204
+00:12:48,616 --> 00:12:49,849
+a binary star system.
+
+205
+00:12:49,884 --> 00:12:51,550
+Main star is a B-class giant.
+
+206
+00:12:51,586 --> 00:12:53,519
+The companion star
+is a pulsar.
+
+207
+00:12:53,554 --> 00:12:55,588
+Set course for the new
+coordinates, Mr. La Forge.
+
+208
+00:12:55,623 --> 00:12:57,056
+Aye, sir.
+
+209
+00:12:57,091 --> 00:13:00,092
+Why is he making it this
+difficult to find him?
+
+210
+00:13:00,128 --> 00:13:03,963
+Hopefully, he'll
+tell us, Number One.
+
+211
+00:13:08,803 --> 00:13:12,805
+We have reached the
+coordinates, Captain.
+
+212
+00:13:12,840 --> 00:13:15,207
+Sensors indicate
+it is Vandor IV--
+
+213
+00:13:15,243 --> 00:13:17,243
+a planetoid
+in elliptical orbit
+
+214
+00:13:17,278 --> 00:13:18,744
+around the
+binary system.
+
+215
+00:13:18,780 --> 00:13:20,646
+Standard orbit, Mr. La Forge.
+
+216
+00:13:20,681 --> 00:13:21,614
+Aye, sir.
+
+217
+00:13:21,649 --> 00:13:22,648
+Give me a visual.
+
+218
+00:13:22,683 --> 00:13:24,750
+Viewscreen on.
+
+219
+00:13:24,786 --> 00:13:28,187
+WORF:
+There's a small
+force field on the planet.
+
+220
+00:13:28,222 --> 00:13:30,823
+Latitude 20 degrees,
+nine minutes north.
+
+221
+00:13:30,858 --> 00:13:33,559
+Longitude 40 degrees,
+two minutes east
+
+222
+00:13:33,594 --> 00:13:34,827
+of the present terminator.
+
+223
+00:13:34,862 --> 00:13:36,328
+Penetrable?
+
+224
+00:13:36,364 --> 00:13:37,797
+No, sir.
+
+225
+00:13:37,832 --> 00:13:39,231
+Open hailing frequencies.
+
+226
+00:13:39,267 --> 00:13:41,767
+Hailing frequencies
+open, sir.
+
+227
+00:13:41,803 --> 00:13:42,868
+This is Captain...
+
+228
+00:13:42,904 --> 00:13:45,504
+This is the Captain
+of the USSEnterprise
+
+229
+00:13:45,540 --> 00:13:48,240
+responding to your
+call for help.
+
+230
+00:13:48,276 --> 00:13:51,043
+WOMAN:
+Enterprise.
+Thank you for hearing us.
+
+231
+00:13:51,078 --> 00:13:53,045
+Where are you?
+
+232
+00:13:53,080 --> 00:13:55,447
+We're in orbit
+around Vandor, now.
+
+233
+00:13:55,483 --> 00:13:58,551
+Then you can help me.
+I-I don't know what to do.
+
+234
+00:13:58,586 --> 00:14:02,588
+It's only the two of us left.
+He's having convulsions.
+
+235
+00:14:02,623 --> 00:14:04,523
+Please.
+
+236
+00:14:04,559 --> 00:14:07,726
+Can you lock on
+to her coordinates?
+
+237
+00:14:07,762 --> 00:14:10,396
+No, sir. The force field is
+preventing any kind of contact
+
+238
+00:14:10,431 --> 00:14:11,597
+other than audio.
+
+239
+00:14:11,632 --> 00:14:14,099
+There is a force field
+at your location.
+
+240
+00:14:14,135 --> 00:14:15,401
+Yes, I know.
+
+241
+00:14:15,436 --> 00:14:16,468
+Good.
+
+242
+00:14:16,504 --> 00:14:19,338
+But it is preventing us
+from helping you.
+
+243
+00:14:19,373 --> 00:14:22,408
+Now, you must try to find
+some way to shut it down.
+
+244
+00:14:22,443 --> 00:14:24,910
+I'll try.
+
+245
+00:14:27,415 --> 00:14:29,882
+Force field is off.
+
+246
+00:14:29,917 --> 00:14:30,883
+Good.
+
+247
+00:14:30,918 --> 00:14:32,451
+Lock on to their coordinates.
+
+248
+00:14:32,486 --> 00:14:34,486
+Beam them up
+directly to Sick Bay.
+
+249
+00:14:34,522 --> 00:14:36,488
+Dr. Crusher, prepare
+for a medical emergency.
+
+250
+00:14:36,524 --> 00:14:38,591
+Two to beam directly
+up to Sick Bay.
+
+251
+00:14:38,626 --> 00:14:40,593
+CRUSHER:
+We'll be ready, Captain.
+
+252
+00:14:40,628 --> 00:14:43,395
+That's where I'll be.
+
+253
+00:14:43,431 --> 00:14:46,332
+Number One.
+Mr. Data.
+
+254
+00:14:59,981 --> 00:15:02,781
+I'll help.
+
+255
+00:15:02,817 --> 00:15:06,218
+Easy. Easy.
+
+256
+00:15:06,254 --> 00:15:08,487
+I've got his legs.
+
+257
+00:15:12,159 --> 00:15:13,759
+How long has he been like this?
+
+258
+00:15:13,794 --> 00:15:15,694
+Several hours,
+at least.
+
+259
+00:15:15,730 --> 00:15:18,697
+He was in his lab,
+so I can't be sure.
+
+260
+00:15:18,733 --> 00:15:21,901
+I need to do some tests.
+
+261
+00:15:31,379 --> 00:15:33,045
+I... uh...
+
+262
+00:15:35,850 --> 00:15:39,451
+Jean-Luc.
+
+263
+00:15:39,487 --> 00:15:43,622
+I thought the voice
+sounded familiar.
+
+264
+00:15:44,859 --> 00:15:46,292
+Hello.
+
+265
+00:15:46,327 --> 00:15:50,296
+I should have known.
+
+266
+00:15:50,331 --> 00:15:54,433
+Who else would have
+charged to my rescue?
+
+267
+00:15:57,071 --> 00:15:59,572
+Lieutenant Commander Data.
+
+268
+00:15:59,607 --> 00:16:03,108
+This is Jenice...
+Manheim.
+
+269
+00:16:03,144 --> 00:16:06,545
+A pleasure, Mrs. Manheim.
+
+270
+00:16:06,581 --> 00:16:07,880
+Thank you.
+
+271
+00:16:07,915 --> 00:16:10,883
+I have a number
+of questions for you.
+
+272
+00:16:10,918 --> 00:16:13,285
+I hope I can be
+of some help.
+
+273
+00:16:13,321 --> 00:16:15,754
+Why don't we sit down in here?
+
+274
+00:16:15,790 --> 00:16:18,691
+You said that there were
+only two of you left.
+
+275
+00:16:18,726 --> 00:16:21,160
+What happened
+to the rest of the crew?
+
+276
+00:16:21,195 --> 00:16:23,662
+They were working
+at the second lab.
+
+277
+00:16:23,698 --> 00:16:26,398
+Something happened there
+a few weeks ago.
+
+278
+00:16:26,434 --> 00:16:27,833
+They were all killed.
+
+279
+00:16:27,869 --> 00:16:29,668
+It was a terrible accident.
+
+280
+00:16:29,704 --> 00:16:32,371
+I don't know
+exactly what happened.
+
+281
+00:16:32,406 --> 00:16:35,074
+So many brilliant,
+wonderful minds...
+
+282
+00:16:35,109 --> 00:16:37,209
+just gone.
+
+283
+00:16:37,245 --> 00:16:40,145
+Do you know the nature
+of Dr. Manheim's work?
+
+284
+00:16:40,181 --> 00:16:42,815
+Paul's always been
+interested in time.
+
+285
+00:16:42,850 --> 00:16:45,184
+He's never believed
+that it was immutable
+
+286
+00:16:45,219 --> 00:16:47,586
+any more than space
+is immutable.
+
+287
+00:16:47,622 --> 00:16:50,489
+Over the last decade,
+he came to believe
+
+288
+00:16:50,524 --> 00:16:53,525
+that we reside in one
+of infinite dimensions
+
+289
+00:16:53,561 --> 00:16:54,894
+and what holds
+us here
+
+290
+00:16:54,929 --> 00:16:56,729
+is the constancy
+of time.
+
+291
+00:16:56,764 --> 00:16:59,064
+Change that and
+it would be
+what he called
+
+292
+00:16:59,100 --> 00:17:01,967
+opening the window
+to those other dimensions.
+
+293
+00:17:02,003 --> 00:17:04,803
+Which begins
+to explain what happened.
+
+294
+00:17:04,839 --> 00:17:07,239
+Have you been experiencing
+
+295
+00:17:07,275 --> 00:17:08,240
+something up here?
+
+296
+00:17:08,276 --> 00:17:09,775
+Yes, what is emanating here
+
+297
+00:17:09,810 --> 00:17:12,544
+is having repercussions
+light years away
+
+298
+00:17:12,580 --> 00:17:14,179
+maybe even further.
+
+299
+00:17:14,215 --> 00:17:16,815
+That would explain his anxiety.
+
+300
+00:17:16,851 --> 00:17:20,219
+I had no idea it had gone
+so far beyond Vandor.
+
+301
+00:17:20,254 --> 00:17:22,254
+Why this place?
+Why Vandor?
+
+302
+00:17:22,290 --> 00:17:23,722
+All I can tell you about that
+
+303
+00:17:23,758 --> 00:17:25,557
+is that Paul
+and the rest of the team
+
+304
+00:17:25,593 --> 00:17:27,359
+searched for two years
+to find it.
+
+305
+00:17:27,395 --> 00:17:29,862
+Vandor is exactly
+what they needed--
+
+306
+00:17:29,897 --> 00:17:31,931
+a planetoid
+around a binary star.
+
+307
+00:17:31,966 --> 00:17:34,566
+Because of the dense
+gravity of the pulsar.
+
+308
+00:17:34,602 --> 00:17:37,736
+Did your husband ever attempt
+to define these dimensions
+
+309
+00:17:37,772 --> 00:17:39,138
+to give you an idea
+
+310
+00:17:39,173 --> 00:17:40,606
+of what
+he expected?
+
+311
+00:17:40,641 --> 00:17:44,143
+No, but he did say
+that he was very close
+
+312
+00:17:44,178 --> 00:17:46,178
+to proving his theories.
+
+313
+00:17:46,213 --> 00:17:48,147
+And then the accident...
+
+314
+00:17:48,182 --> 00:17:52,151
+Did he anticipate that these
+experiments might be dangerous?
+
+315
+00:17:52,186 --> 00:17:53,986
+I didn't think so
+
+316
+00:17:54,021 --> 00:17:58,490
+but, now in retrospect,
+he probably did.
+
+317
+00:17:58,526 --> 00:18:01,527
+That would explain
+the unusual precautions
+
+318
+00:18:01,562 --> 00:18:05,464
+he began taking
+even before the accident--
+
+319
+00:18:05,499 --> 00:18:07,866
+the force field
+
+320
+00:18:07,902 --> 00:18:09,935
+the elaborate
+security system.
+
+321
+00:18:09,971 --> 00:18:12,037
+And every time he started
+a new experiment
+
+322
+00:18:12,073 --> 00:18:14,173
+he insisted that I stay
+in what he called
+
+323
+00:18:14,208 --> 00:18:15,674
+a protected room.
+
+324
+00:18:15,710 --> 00:18:18,177
+Aha, and that's why you
+weren't affected.
+
+325
+00:18:18,212 --> 00:18:21,647
+Jean-Luc, he would never
+knowingly do anything
+
+326
+00:18:21,682 --> 00:18:22,748
+to hurt anyone.
+
+327
+00:18:22,783 --> 00:18:23,816
+Yes, I believe that.
+
+328
+00:18:23,851 --> 00:18:24,783
+But as he saw
+
+329
+00:18:24,819 --> 00:18:26,552
+his goal
+getting closer--
+
+330
+00:18:26,587 --> 00:18:27,987
+seeming possible--
+
+331
+00:18:28,022 --> 00:18:30,956
+he became more
+and more obsessive.
+
+332
+00:18:30,992 --> 00:18:34,093
+Maybe that clouded
+his judgment.
+
+333
+00:18:39,133 --> 00:18:43,669
+This is not how I imagined
+seeing you again.
+
+334
+00:18:43,704 --> 00:18:45,270
+Nor I you.
+
+335
+00:18:45,306 --> 00:18:47,172
+You've
+done well.
+
+336
+00:18:47,208 --> 00:18:48,941
+A great starship
+
+337
+00:18:48,976 --> 00:18:51,310
+on the far reaches
+of the galaxy.
+
+338
+00:18:51,345 --> 00:18:53,512
+It's everything you'd hoped.
+
+339
+00:18:53,547 --> 00:18:54,747
+(chuckling)
+
+340
+00:18:54,782 --> 00:18:55,814
+Not exactly.
+
+341
+00:18:55,850 --> 00:18:58,650
+Nothing works
+just as you hope.
+
+342
+00:18:58,686 --> 00:19:01,153
+If you can't tell us
+any more
+
+343
+00:19:01,188 --> 00:19:04,623
+I need to send
+a team down to the lab.
+
+344
+00:19:04,658 --> 00:19:06,492
+You can't--
+it's protected.
+
+345
+00:19:06,527 --> 00:19:08,594
+One of the young
+scientists
+
+346
+00:19:08,629 --> 00:19:10,929
+made sure no one
+could get in.
+
+347
+00:19:10,965 --> 00:19:12,464
+CRUSHER:
+Uh, excuse me.
+
+348
+00:19:13,901 --> 00:19:14,900
+Is he worse?
+
+349
+00:19:14,935 --> 00:19:15,901
+He's resting.
+
+350
+00:19:15,936 --> 00:19:17,002
+But I'd like you
+
+351
+00:19:17,038 --> 00:19:19,171
+to undergo
+some tests yourself.
+
+352
+00:19:19,206 --> 00:19:20,906
+My nurse will
+start them.
+
+353
+00:19:20,941 --> 00:19:24,209
+Thank you
+for your kindness, Doctor.
+
+354
+00:19:31,619 --> 00:19:32,551
+She's an old friend.
+
+355
+00:19:32,586 --> 00:19:33,852
+I gathered that.
+
+356
+00:19:33,888 --> 00:19:36,321
+It's her husband I'm more
+concerned with at the moment.
+
+357
+00:19:36,357 --> 00:19:37,523
+What's the prognosis?
+
+358
+00:19:37,558 --> 00:19:38,724
+I believe
+he's dying.
+
+359
+00:19:38,759 --> 00:19:40,659
+His neurochemistry
+has been affected
+
+360
+00:19:40,694 --> 00:19:42,528
+but I don't know how or why.
+
+361
+00:19:42,563 --> 00:19:44,897
+I've never encountered
+anything like it before.
+
+362
+00:19:44,932 --> 00:19:45,964
+How long does he have?
+
+363
+00:19:46,000 --> 00:19:47,132
+Maybe a couple
+of days.
+
+364
+00:19:47,168 --> 00:19:48,133
+It's hard to predict.
+
+365
+00:19:48,169 --> 00:19:49,468
+All I can do
+is maintain him--
+
+366
+00:19:49,503 --> 00:19:50,803
+or attempt
+to maintain him--
+
+367
+00:19:50,838 --> 00:19:52,871
+until I find out
+what's causing the damage.
+
+368
+00:19:52,907 --> 00:19:54,206
+Can we talk
+to him?
+
+369
+00:19:54,241 --> 00:19:56,442
+Not now,
+not yet.
+
+370
+00:20:00,514 --> 00:20:01,613
+Incidentally, Captain
+
+371
+00:20:01,649 --> 00:20:03,449
+the effects
+of the time distortions
+
+372
+00:20:03,484 --> 00:20:05,951
+are now being felt
+in the Ilecom System.
+
+373
+00:20:10,491 --> 00:20:11,457
+Bridge.
+
+374
+00:20:11,492 --> 00:20:12,558
+(beeping)
+
+375
+00:20:12,593 --> 00:20:13,625
+In the past decade
+
+376
+00:20:13,661 --> 00:20:15,894
+Manheim has turned
+some vague theories
+
+377
+00:20:15,930 --> 00:20:17,629
+into a practical
+application.
+
+378
+00:20:17,665 --> 00:20:19,231
+Yes, but without his help
+
+379
+00:20:19,266 --> 00:20:20,732
+I'm not sure we'll be able
+
+380
+00:20:20,768 --> 00:20:22,701
+to pose any
+intelligent questions
+
+381
+00:20:22,736 --> 00:20:25,037
+let alone come up
+with any solutions.
+
+382
+00:20:25,072 --> 00:20:26,171
+Incidentally, Captain
+
+383
+00:20:26,207 --> 00:20:28,107
+the effects
+of the time distortions
+
+384
+00:20:28,142 --> 00:20:30,309
+are now being felt
+in the Ilecom System.
+
+385
+00:20:30,344 --> 00:20:33,479
+It's us, before we stepped
+into the turbolift.
+
+386
+00:20:33,514 --> 00:20:35,414
+It's happening again.
+
+387
+00:20:35,449 --> 00:20:37,749
+I feel no disorientation.
+
+388
+00:20:37,785 --> 00:20:39,451
+Nor do I.
+
+389
+00:20:41,088 --> 00:20:42,221
+What was that?
+
+390
+00:20:42,256 --> 00:20:44,990
+I believe what
+could be termed as
+the Manheim effect
+
+391
+00:20:45,025 --> 00:20:46,692
+is becoming
+more pronounced.
+
+392
+00:20:46,727 --> 00:20:49,528
+This is where
+we started.
+
+393
+00:20:49,563 --> 00:20:50,696
+If we are us.
+
+394
+00:20:50,731 --> 00:20:51,930
+Oh, we are us, sir
+
+395
+00:20:51,966 --> 00:20:53,732
+but they
+are also us
+
+396
+00:20:53,767 --> 00:20:56,368
+so, indeed,
+we are both us...
+
+397
+00:20:56,403 --> 00:20:59,571
+at different points
+along the same time continuum.
+
+398
+00:21:09,150 --> 00:21:10,282
+Bridge.
+
+399
+00:21:10,317 --> 00:21:11,583
+(beeping)
+
+400
+00:21:18,125 --> 00:21:19,491
+What have
+you learned?
+
+401
+00:21:19,527 --> 00:21:21,326
+We have completed a
+scan of the planet's
+surface, sir.
+
+402
+00:21:21,362 --> 00:21:23,061
+We've discovered
+the second lab.
+
+403
+00:21:23,097 --> 00:21:24,496
+It's on the far side
+of the planet--
+
+404
+00:21:24,532 --> 00:21:25,631
+completely destroyed.
+
+405
+00:21:25,666 --> 00:21:28,567
+Unable to determine
+what caused it.
+
+406
+00:21:28,602 --> 00:21:31,036
+Otherwise, very little
+to clarify this situation.
+
+407
+00:21:31,071 --> 00:21:32,905
+Our sensors show
+an immense volume of energy
+
+408
+00:21:32,940 --> 00:21:34,773
+emanating deep
+within the planet
+
+409
+00:21:34,808 --> 00:21:37,109
+and concentrated
+near Manheim's
+remaining laboratory.
+
+410
+00:21:37,144 --> 00:21:38,343
+How is the energy being used?
+
+411
+00:21:38,379 --> 00:21:39,378
+No idea.
+
+412
+00:21:39,413 --> 00:21:40,379
+What's its
+source?
+
+413
+00:21:40,414 --> 00:21:41,380
+I cannot be sure, sir
+
+414
+00:21:41,415 --> 00:21:43,482
+but I believe Manheim
+has developed a method
+
+415
+00:21:43,517 --> 00:21:45,150
+for harnessing energy
+from the pulsar.
+
+416
+00:21:45,186 --> 00:21:46,852
+RIKER:
+It comes down
+to this, Captain--
+
+417
+00:21:46,887 --> 00:21:48,387
+we've learned everything
+we can from here
+
+418
+00:21:48,422 --> 00:21:50,589
+and we are no closer
+to understanding it
+
+419
+00:21:50,624 --> 00:21:52,090
+than we were 12 hours ago.
+
+420
+00:21:52,126 --> 00:21:53,625
+Manheim is unable to help us
+
+421
+00:21:53,661 --> 00:21:57,062
+but, hopefully, having been a
+good scientist, he kept notes.
+
+422
+00:21:57,097 --> 00:21:59,031
+I would need to study
+Manheim's records, sir.
+
+423
+00:21:59,066 --> 00:22:00,098
+In order to do that
+
+424
+00:22:00,134 --> 00:22:01,400
+we're going to have
+to go down there.
+
+425
+00:22:01,435 --> 00:22:03,569
+What about the defense system
+Mrs. Manheim spoke of?
+
+426
+00:22:03,604 --> 00:22:05,404
+It may have been connected
+to the main system
+
+427
+00:22:05,439 --> 00:22:06,738
+and when she lowered
+the shields
+
+428
+00:22:06,774 --> 00:22:08,407
+she may have turned
+that off, as well.
+
+429
+00:22:08,442 --> 00:22:10,142
+If not, we'll deal with it
+as best we can.
+
+430
+00:22:10,177 --> 00:22:11,243
+Prepare your team.
+
+431
+00:22:11,278 --> 00:22:12,444
+Aye, sir.
+
+432
+00:22:19,553 --> 00:22:20,719
+Coordinates set?
+
+433
+00:22:20,754 --> 00:22:22,988
+Yes, sir.
+
+434
+00:22:24,725 --> 00:22:26,692
+Energize.
+
+435
+00:22:38,305 --> 00:22:40,439
+There's a lack of integrity
+at the landing point.
+
+436
+00:22:40,474 --> 00:22:42,541
+I'm losing them.
+
+437
+00:22:42,576 --> 00:22:45,811
+Bring them back-- now!
+
+438
+00:22:51,485 --> 00:22:54,253
+I can't get them to materialize.
+
+439
+00:22:54,288 --> 00:22:56,655
+My readings aren't complete.
+
+440
+00:22:56,691 --> 00:22:58,324
+Keep trying.
+
+441
+00:23:13,641 --> 00:23:15,875
+What are we
+doing back here?
+
+442
+00:23:15,910 --> 00:23:18,644
+You're lucky you made it back
+at all, sir.
+
+443
+00:23:24,452 --> 00:23:27,152
+Where am I?
+
+444
+00:23:27,188 --> 00:23:28,454
+Paul?
+
+445
+00:23:31,926 --> 00:23:32,892
+Thank God.
+
+446
+00:23:32,927 --> 00:23:35,394
+You're on the
+USSEnterprise.
+
+447
+00:23:35,429 --> 00:23:37,596
+They answered
+your distress
+signal.
+
+448
+00:23:37,632 --> 00:23:39,365
+I sent one?
+
+449
+00:23:39,400 --> 00:23:42,935
+Oh Paul, you're going to be
+just fine.
+
+450
+00:23:42,970 --> 00:23:44,670
+No, I am not fine, Jenice.
+
+451
+00:23:44,705 --> 00:23:46,405
+I'm not even close to fine.
+
+452
+00:23:46,440 --> 00:23:47,907
+Bridge, this is Dr. Crusher.
+
+453
+00:23:47,942 --> 00:23:50,209
+Professor Manheim is conscious.
+
+454
+00:23:50,244 --> 00:23:52,044
+MANHEIM:
+Remember, it was worth it.
+
+455
+00:23:52,079 --> 00:23:54,480
+What happened, what
+will happen, all of it.
+
+456
+00:23:54,515 --> 00:23:56,048
+It was all worth it.
+
+457
+00:23:56,083 --> 00:23:57,783
+Again.
+
+458
+00:23:57,818 --> 00:23:59,051
+It's changing again.
+
+459
+00:23:59,086 --> 00:24:00,052
+What is?
+
+460
+00:24:00,087 --> 00:24:01,287
+What do you see?
+
+461
+00:24:01,322 --> 00:24:03,055
+I am having difficulty.
+
+462
+00:24:03,090 --> 00:24:04,957
+With what?
+Are you in pain?
+
+463
+00:24:04,992 --> 00:24:07,493
+I have been on the other side.
+
+464
+00:24:07,528 --> 00:24:10,429
+I have touched
+another dimension.
+
+465
+00:24:10,464 --> 00:24:13,532
+Part of me
+is still there.
+
+466
+00:24:13,567 --> 00:24:15,200
+Help him.
+
+467
+00:24:15,236 --> 00:24:16,702
+Try to stay calm, Dr. Manheim.
+
+468
+00:24:16,737 --> 00:24:19,338
+I don't think it's going to help
+you, struggling against it.
+
+469
+00:24:19,373 --> 00:24:22,574
+My mind is floating
+between two places.
+
+470
+00:24:22,610 --> 00:24:25,811
+It is difficult to know
+which is which.
+
+471
+00:24:25,846 --> 00:24:28,580
+There is no way
+to explain it.
+
+472
+00:24:29,884 --> 00:24:33,686
+Dr. Manheim,
+I'm Captain Picard.
+
+473
+00:24:35,189 --> 00:24:36,789
+The same one?
+
+474
+00:24:38,759 --> 00:24:42,094
+She has told me about you.
+
+475
+00:24:42,129 --> 00:24:44,730
+Not all, but enough.
+
+476
+00:24:44,765 --> 00:24:45,998
+We need your help.
+
+477
+00:24:46,033 --> 00:24:47,900
+The situation is not good.
+
+478
+00:24:47,935 --> 00:24:49,601
+It will get worse.
+
+479
+00:24:49,637 --> 00:24:50,602
+What do we do?
+
+480
+00:24:50,638 --> 00:24:51,704
+How do we stop it?
+
+481
+00:24:51,739 --> 00:24:55,207
+I am having difficulty
+holding the moment.
+
+482
+00:24:55,242 --> 00:24:57,810
+Doctor, this is Lieutenant
+Commander Data.
+
+483
+00:24:57,845 --> 00:25:00,846
+Will you explain
+the situation to him?
+
+484
+00:25:00,881 --> 00:25:02,881
+I am fully versed, sir,
+on all your theories
+
+485
+00:25:02,917 --> 00:25:04,149
+regarding time and gravity.
+
+486
+00:25:04,185 --> 00:25:05,951
+How is that possible?
+
+487
+00:25:05,987 --> 00:25:10,022
+I am not even fully versed
+on all my theories.
+
+488
+00:25:10,057 --> 00:25:11,490
+I am an android.
+
+489
+00:25:11,525 --> 00:25:12,624
+Android?
+
+490
+00:25:12,660 --> 00:25:15,928
+On a Starfleet vessel?
+
+491
+00:25:15,963 --> 00:25:17,663
+I am the only one, sir.
+
+492
+00:25:17,698 --> 00:25:20,165
+Your knowledge
+is useless
+
+493
+00:25:20,201 --> 00:25:21,734
+because the work
+we have done here
+
+494
+00:25:21,769 --> 00:25:23,769
+has made most
+of those theories obsolete.
+
+495
+00:25:23,804 --> 00:25:27,840
+Then you have harnessed
+a dynamic energy source.
+
+496
+00:25:27,875 --> 00:25:29,308
+Then you do
+understand, yes.
+
+497
+00:25:29,343 --> 00:25:31,710
+We were able to locate
+an energy source
+
+498
+00:25:31,746 --> 00:25:33,645
+in the center of this planetoid.
+
+499
+00:25:33,681 --> 00:25:37,616
+We learned to enhance it,
+to focus it.
+
+500
+00:25:37,651 --> 00:25:40,185
+Everything worked too well.
+
+501
+00:25:40,221 --> 00:25:42,788
+The energy from the pulsar.
+
+502
+00:25:42,823 --> 00:25:45,657
+The energy from the planetoid.
+
+503
+00:25:45,693 --> 00:25:47,426
+We opened a crack...
+
+504
+00:25:47,461 --> 00:25:50,496
+a window into another dimension.
+
+505
+00:25:50,531 --> 00:25:52,631
+The time distortion we felt.
+
+506
+00:25:52,666 --> 00:25:53,732
+Felt?
+
+507
+00:25:53,768 --> 00:25:56,835
+Then it is not confined
+to the planetoid?
+
+508
+00:25:56,871 --> 00:25:57,970
+The range is at least
+
+509
+00:25:58,005 --> 00:26:00,606
+several thousand
+light years.
+
+510
+00:26:00,641 --> 00:26:02,608
+Captain, it must be stopped.
+
+511
+00:26:02,643 --> 00:26:04,543
+You must help me to execute
+
+512
+00:26:04,578 --> 00:26:07,513
+a controlled shut-down
+of this experiment.
+
+513
+00:26:07,548 --> 00:26:08,547
+Get my notes.
+
+514
+00:26:08,582 --> 00:26:09,748
+They are in the lab.
+
+515
+00:26:09,784 --> 00:26:13,252
+How do we bypass
+the security system?
+
+516
+00:26:13,287 --> 00:26:15,220
+I'll give you
+the correct coordinates
+
+517
+00:26:15,256 --> 00:26:16,722
+to beam safely down to Vandor
+
+518
+00:26:16,757 --> 00:26:19,425
+and the codes you need
+to bypass security systems
+
+519
+00:26:19,460 --> 00:26:22,327
+to get into my lab.
+
+520
+00:26:22,363 --> 00:26:24,630
+(gasps)
+
+521
+00:26:31,205 --> 00:26:33,138
+If what the professor
+has given me is accurate
+
+522
+00:26:33,174 --> 00:26:35,574
+it is possible
+to repair the damage
+
+523
+00:26:35,609 --> 00:26:37,843
+but it must be perfectly
+timed to coincide
+
+524
+00:26:37,878 --> 00:26:40,345
+with another time
+distortion episode.
+
+525
+00:26:40,381 --> 00:26:42,047
+Can we predict the timing?
+
+526
+00:26:42,083 --> 00:26:43,048
+I believe so, sir.
+
+527
+00:26:43,084 --> 00:26:44,483
+We have to.
+
+528
+00:26:44,518 --> 00:26:47,086
+If we don't seal that hole,
+this other dimension he's opened
+
+529
+00:26:47,121 --> 00:26:48,887
+will rip into the fabric
+of the galaxy.
+
+530
+00:26:48,923 --> 00:26:51,390
+Reality as we perceive it
+will not be the same.
+
+531
+00:26:51,425 --> 00:26:52,391
+Lieutenant Worf.
+
+532
+00:26:52,426 --> 00:26:53,625
+Yes, sir?
+
+533
+00:26:53,661 --> 00:26:56,161
+I want those codes that
+Manheim gave Mr. Data rechecked
+
+534
+00:26:56,197 --> 00:26:57,529
+and then checked again.
+
+535
+00:26:57,565 --> 00:27:00,599
+No one is beaming down to Vandor
+unless we can be reasonably sure
+
+536
+00:27:00,634 --> 00:27:01,733
+they can get through.
+
+537
+00:27:01,769 --> 00:27:02,768
+Aye, sir.
+
+538
+00:27:02,803 --> 00:27:05,137
+I'm sorry for intruding.
+
+539
+00:27:05,172 --> 00:27:07,372
+I was told
+I'd find you here.
+
+540
+00:27:07,408 --> 00:27:09,074
+You're not intruding.
+
+541
+00:27:09,110 --> 00:27:10,542
+We're just finished.
+
+542
+00:27:10,578 --> 00:27:11,677
+Come in.
+
+543
+00:27:11,712 --> 00:27:13,212
+Thank you.
+
+544
+00:27:19,420 --> 00:27:23,055
+I knew you wouldn't come to me.
+
+545
+00:27:23,090 --> 00:27:26,492
+No, not
+under these circumstances.
+
+546
+00:27:26,527 --> 00:27:31,964
+We have unfinished business.
+
+547
+00:27:31,999 --> 00:27:34,333
+Yes, we do.
+
+548
+00:27:34,368 --> 00:27:37,903
+Why didn't you meet me
+that last day in Paris?
+
+549
+00:27:41,308 --> 00:27:42,641
+I was afraid.
+
+550
+00:27:42,676 --> 00:27:44,143
+I didn't want this.
+
+551
+00:27:44,178 --> 00:27:45,110
+What?
+
+552
+00:27:45,146 --> 00:27:46,145
+The truth.
+
+553
+00:27:46,180 --> 00:27:48,947
+Oh, you want me to lie?
+
+554
+00:27:48,983 --> 00:27:50,449
+Of course.
+
+555
+00:27:50,484 --> 00:27:54,153
+A nice, soft, painless lie.
+
+556
+00:27:54,188 --> 00:27:55,587
+Oh, I got the days confused.
+
+557
+00:27:55,623 --> 00:27:58,090
+I thought it was Tuesday
+when it was Wednesday.
+
+558
+00:27:58,125 --> 00:27:59,358
+I went to the Cafe Moulin
+
+559
+00:27:59,393 --> 00:28:01,193
+instead
+of the Cafe des Artistes.
+
+560
+00:28:01,228 --> 00:28:02,294
+Ah, that's better.
+
+561
+00:28:02,329 --> 00:28:05,931
+It was raining
+and you couldn't find a cab.
+
+562
+00:28:05,966 --> 00:28:07,966
+Mm-hmm.
+
+563
+00:28:11,272 --> 00:28:12,871
+I waited all day.
+
+564
+00:28:12,907 --> 00:28:14,773
+And it was raining.
+
+565
+00:28:14,808 --> 00:28:17,776
+It rained the rest of the week.
+
+566
+00:28:17,811 --> 00:28:20,412
+I went to Starfleet
+Headquarters
+
+567
+00:28:20,447 --> 00:28:21,713
+looking for you
+
+568
+00:28:21,749 --> 00:28:24,149
+but you'd already
+shipped out.
+
+569
+00:28:24,185 --> 00:28:30,622
+So, come on, Jean-Luc.
+
+570
+00:28:30,658 --> 00:28:33,192
+Let's hear the truth.
+
+571
+00:28:33,227 --> 00:28:34,626
+It was fear.
+
+572
+00:28:34,662 --> 00:28:39,798
+Fear of seeing you,
+losing my resolve.
+
+573
+00:28:39,833 --> 00:28:41,800
+Fear of staying.
+
+574
+00:28:41,835 --> 00:28:45,804
+Losing myself.
+
+575
+00:28:45,839 --> 00:28:50,309
+Fear that neither
+of these choices was right
+
+576
+00:28:50,344 --> 00:28:55,314
+and that either would have...
+
+577
+00:28:55,349 --> 00:28:59,117
+For a long time,
+not a day went by
+
+578
+00:28:59,153 --> 00:29:02,955
+that I didn't look up
+into the sky
+
+579
+00:29:02,990 --> 00:29:04,423
+and wonder.
+
+580
+00:29:09,897 --> 00:29:12,030
+Each time that I
+returned to Earth
+
+581
+00:29:12,066 --> 00:29:14,399
+my thoughts were
+filled with you.
+
+582
+00:29:14,435 --> 00:29:17,936
+I've thought a lot about this
+over the years.
+
+583
+00:29:17,972 --> 00:29:21,840
+And perhaps you're leaving out
+your greatest fear.
+
+584
+00:29:21,875 --> 00:29:25,244
+The real reason
+you left.
+
+585
+00:29:25,279 --> 00:29:26,745
+Which was?
+
+586
+00:29:26,780 --> 00:29:29,881
+That life
+with me
+
+587
+00:29:29,917 --> 00:29:34,086
+would have somehow made you
+ordinary.
+
+588
+00:29:44,031 --> 00:29:46,698
+(chuckling)
+
+589
+00:29:48,502 --> 00:29:50,769
+You're wonderful.
+
+590
+00:29:50,804 --> 00:29:55,307
+And am I that transparent?
+
+591
+00:29:55,342 --> 00:29:57,175
+Only to me.
+
+592
+00:30:13,060 --> 00:30:18,096
+I wish I could talk to you,
+Professor Manheim.
+
+593
+00:30:18,131 --> 00:30:21,666
+I bet you were really something.
+
+594
+00:30:22,402 --> 00:30:25,837
+(moaning)
+
+595
+00:30:30,611 --> 00:30:31,877
+Deanna.
+
+596
+00:30:31,912 --> 00:30:35,881
+I wanted to see
+how he was doing.
+
+597
+00:30:35,916 --> 00:30:37,349
+The same.
+
+598
+00:30:37,384 --> 00:30:42,120
+Nothing I do seems
+to make any difference.
+
+599
+00:30:44,992 --> 00:30:47,893
+That's not why you're here.
+
+600
+00:30:47,928 --> 00:30:53,064
+I thought I was
+the empath.
+
+601
+00:30:58,572 --> 00:31:00,405
+Are you all right?
+
+602
+00:31:00,440 --> 00:31:01,606
+Why wouldn't I be?
+
+603
+00:31:01,642 --> 00:31:04,576
+I've got one of the medical
+wonders of the galaxy
+
+604
+00:31:04,611 --> 00:31:06,378
+dying in my Sick Bay.
+
+605
+00:31:06,413 --> 00:31:08,380
+That's not what
+I meant.
+
+606
+00:31:08,415 --> 00:31:10,615
+I don't think
+I want to talk
+
+607
+00:31:10,651 --> 00:31:12,884
+about what I think
+you mean.
+
+608
+00:31:12,920 --> 00:31:14,119
+Captain Picard...
+
+609
+00:31:14,154 --> 00:31:18,089
+I can't compete with a ghost
+from his past.
+
+610
+00:31:18,125 --> 00:31:19,257
+No one could.
+
+611
+00:31:19,293 --> 00:31:20,659
+She's not a ghost.
+
+612
+00:31:20,694 --> 00:31:22,227
+She's here right now.
+
+613
+00:31:22,262 --> 00:31:24,963
+She may be in the here and now
+
+614
+00:31:24,998 --> 00:31:27,299
+but it's the ghost he sees.
+
+615
+00:31:27,334 --> 00:31:28,300
+Excuse me.
+
+616
+00:31:28,335 --> 00:31:32,037
+I have to get back
+to my patient.
+
+617
+00:31:35,809 --> 00:31:37,509
+How soon, Mr. Data?
+
+618
+00:31:37,544 --> 00:31:40,111
+If Dr. Manheim's
+information is correct
+
+619
+00:31:40,147 --> 00:31:41,346
+by my calculations
+
+620
+00:31:41,415 --> 00:31:43,848
+the next time distortion
+should occur
+
+621
+00:31:43,884 --> 00:31:45,517
+between 28
+to 47 minutes.
+
+622
+00:31:45,552 --> 00:31:47,419
+CRUSHER:
+Bridge, this is Sick Bay.
+
+623
+00:31:47,454 --> 00:31:50,722
+Dr. Manheim is awake and asking
+to speak to you, Captain.
+
+624
+00:31:50,757 --> 00:31:52,057
+Alone.
+
+625
+00:31:52,092 --> 00:31:54,059
+On my way, Doctor.
+
+626
+00:32:01,068 --> 00:32:03,368
+You asked for me.
+
+627
+00:32:03,403 --> 00:32:05,937
+I am not sure
+
+628
+00:32:05,973 --> 00:32:09,874
+that I remembered all of the
+codes for the security system.
+
+629
+00:32:09,910 --> 00:32:12,010
+You should warn
+anyone going down there.
+
+630
+00:32:12,045 --> 00:32:13,244
+Thank you.
+
+631
+00:32:13,280 --> 00:32:14,546
+I'll tell them to be cautious.
+
+632
+00:32:14,581 --> 00:32:20,318
+What I really wanted to talk
+to you about is Jenice.
+
+633
+00:32:20,354 --> 00:32:23,888
+Dr. Manheim, I did not come here
+to discuss your wife.
+
+634
+00:32:23,924 --> 00:32:25,590
+It is only this.
+
+635
+00:32:25,625 --> 00:32:29,260
+If anything
+should go wrong
+
+636
+00:32:29,296 --> 00:32:34,265
+please take care of her for me.
+
+637
+00:32:41,341 --> 00:32:43,975
+Of course.
+
+638
+00:32:46,346 --> 00:32:48,613
+She never would admit this
+
+639
+00:32:48,648 --> 00:32:52,784
+but she has had a terrible time
+these last years.
+
+640
+00:32:52,819 --> 00:32:54,819
+Had we not been
+so isolated
+
+641
+00:32:54,855 --> 00:32:56,788
+she might have
+left me
+
+642
+00:32:56,823 --> 00:32:58,723
+and I never would have known.
+
+643
+00:32:58,759 --> 00:33:00,692
+At least, not right away.
+
+644
+00:33:00,727 --> 00:33:03,294
+Perhaps I am
+not a man
+
+645
+00:33:03,330 --> 00:33:07,298
+who should have
+a woman like her.
+
+646
+00:33:07,334 --> 00:33:09,501
+She deserves better.
+
+647
+00:33:12,339 --> 00:33:15,106
+You underestimate her.
+
+648
+00:33:15,142 --> 00:33:18,843
+I know, because
+I once did.
+
+649
+00:33:25,919 --> 00:33:28,686
+In both cases,
+the time distortions occurred
+
+650
+00:33:28,722 --> 00:33:30,155
+along the same continuum
+
+651
+00:33:30,190 --> 00:33:33,558
+as a preview or a reprise
+of a specific point in time.
+
+652
+00:33:33,593 --> 00:33:35,393
+Where we are,
+where we were
+
+653
+00:33:35,429 --> 00:33:37,028
+and where we will be.
+
+654
+00:33:37,064 --> 00:33:40,799
+Data, I want this to be
+an away team of one-- you.
+
+655
+00:33:40,834 --> 00:33:44,769
+I don't think there's any reason
+to risk anyone else.
+
+656
+00:33:44,805 --> 00:33:46,571
+It is reasonable, sir.
+
+657
+00:33:46,606 --> 00:33:50,175
+After all, I
+am a machine,
+and dispensable.
+
+658
+00:33:50,210 --> 00:33:52,877
+"Indispensable" is
+the appropriate word.
+
+659
+00:33:52,913 --> 00:33:55,013
+I think it should be
+only you
+
+660
+00:33:55,048 --> 00:33:57,682
+because you seem
+more able to control
+
+661
+00:33:57,717 --> 00:33:59,250
+the effects
+of the time distortion.
+
+662
+00:33:59,286 --> 00:34:00,218
+Oh, I see, sir.
+
+663
+00:34:00,253 --> 00:34:01,186
+That is quite true, sir.
+
+664
+00:34:01,221 --> 00:34:03,021
+I see time
+as a constant
+
+665
+00:34:03,056 --> 00:34:06,224
+whereas humans perceive
+time as flexible.
+
+666
+00:34:06,259 --> 00:34:07,759
+Hence the expression
+
+667
+00:34:07,794 --> 00:34:10,428
+"time flies when
+you're having fun"
+
+668
+00:34:10,464 --> 00:34:12,697
+which, until now, has
+always confused me.
+
+669
+00:34:12,732 --> 00:34:15,934
+Well, I want you
+to put a stitch in time
+
+670
+00:34:15,969 --> 00:34:19,904
+and save
+much more than nine.
+
+671
+00:34:19,940 --> 00:34:20,872
+Sir?
+
+672
+00:34:20,907 --> 00:34:23,241
+If other members
+of the away team
+
+673
+00:34:23,276 --> 00:34:24,676
+became disoriented
+
+674
+00:34:24,711 --> 00:34:27,445
+it could create
+additional problems
+
+675
+00:34:27,481 --> 00:34:29,647
+and perhaps increase the danger.
+
+676
+00:34:29,683 --> 00:34:32,083
+I will go immediately, sir.
+
+677
+00:34:33,220 --> 00:34:35,453
+Good luck, Data.
+
+678
+00:34:38,225 --> 00:34:40,225
+All right.
+
+679
+00:34:40,260 --> 00:34:45,463
+We have the coordinates exactly
+as the professor specified.
+
+680
+00:35:04,484 --> 00:35:05,817
+Enterprise.
+
+681
+00:35:05,852 --> 00:35:07,118
+Picard.
+
+682
+00:35:07,154 --> 00:35:09,387
+I am proceeding to the lab, sir.
+
+683
+00:35:09,422 --> 00:35:12,123
+Maintain an open frequency,
+Mr. Data.
+
+684
+00:35:12,159 --> 00:35:13,691
+Aye, sir.
+
+685
+00:35:16,129 --> 00:35:17,695
+(power humming)
+
+686
+00:35:24,604 --> 00:35:27,105
+(electrical static)
+
+687
+00:35:36,983 --> 00:35:39,217
+Mr. Data, what's going on?
+
+688
+00:35:39,252 --> 00:35:41,286
+Dr. Manheim forgot to mention
+
+689
+00:35:41,321 --> 00:35:43,955
+one of his security
+precautions, sir.
+
+690
+00:35:43,990 --> 00:35:46,824
+I am proceeding
+into the laboratory.
+
+691
+00:36:12,219 --> 00:36:15,820
+(chiming roar)
+
+692
+00:36:21,461 --> 00:36:23,828
+This appears to be
+the instrument
+
+693
+00:36:23,864 --> 00:36:25,396
+Dr. Manheim described.
+
+694
+00:36:25,432 --> 00:36:29,467
+It should confirm when the
+next time effect will occur.
+
+695
+00:36:29,503 --> 00:36:31,369
+Data, did Manheim give
+you enough information
+
+696
+00:36:31,404 --> 00:36:32,670
+to decipher
+the security code?
+
+697
+00:36:32,706 --> 00:36:35,240
+I will know in a moment, sir.
+
+698
+00:36:35,275 --> 00:36:37,575
+According to calculations
+
+699
+00:36:37,611 --> 00:36:41,846
+the next time effect will occur
+in one minute, 30 seconds.
+
+700
+00:36:41,882 --> 00:36:45,316
+What's the next
+step, Mr. Data?
+
+701
+00:36:45,352 --> 00:36:48,820
+I will need to add a specific
+amount of antimatter
+
+702
+00:36:48,855 --> 00:36:50,755
+to rebalance
+and align the system.
+
+703
+00:36:50,790 --> 00:36:52,857
+PICARD:
+Will that plug the hole?
+
+704
+00:36:52,893 --> 00:36:54,859
+Theoretically, yes.
+
+705
+00:36:54,895 --> 00:36:58,196
+In reality, I do not know.
+
+706
+00:37:05,972 --> 00:37:08,206
+When the effect hits
+
+707
+00:37:08,241 --> 00:37:10,275
+the force fields will align
+
+708
+00:37:10,310 --> 00:37:14,479
+opening a clean, straight path
+to the other dimension.
+
+709
+00:37:14,514 --> 00:37:16,447
+Whatever the time distortion
+
+710
+00:37:16,483 --> 00:37:20,418
+I must add the antimatter
+at the appropriate moment.
+
+711
+00:37:20,453 --> 00:37:23,354
+Geordi, if the professor
+was right
+
+712
+00:37:23,390 --> 00:37:25,190
+I will need
+a 27-second countdown.
+
+713
+00:37:25,225 --> 00:37:26,491
+You've got it, Data.
+
+714
+00:37:27,861 --> 00:37:30,528
+Captain, I now have
+the antimatter
+
+715
+00:37:30,564 --> 00:37:32,964
+and am moving towards
+the opening
+
+716
+00:37:32,999 --> 00:37:34,866
+at the end of the lab.
+
+717
+00:37:34,901 --> 00:37:39,904
+The next time distortion
+should occur within seconds.
+
+718
+00:37:39,940 --> 00:37:44,842
+Geordi, begin countdown
+on my mark.
+
+719
+00:37:49,149 --> 00:37:50,415
+Now.
+
+720
+00:37:50,450 --> 00:37:53,084
+LA FORGE:
+27, 26, 25...
+
+721
+00:37:53,119 --> 00:37:58,256
+(echoing):
+24-4, 23-3, 22-2, 21-1, 20...
+
+722
+00:37:58,291 --> 00:37:59,357
+Captain
+
+723
+00:37:59,392 --> 00:38:01,893
+there appear
+to be three of us.
+
+724
+00:38:01,928 --> 00:38:03,962
+Should I drop
+the antimatter
+
+725
+00:38:03,997 --> 00:38:05,296
+or wait for one of you?
+
+726
+00:38:05,332 --> 00:38:06,397
+Only one of us
+
+727
+00:38:06,433 --> 00:38:08,433
+is in the correct
+time continuum.
+
+728
+00:38:08,468 --> 00:38:09,601
+Which one?
+
+729
+00:38:09,636 --> 00:38:11,469
+Me.
+
+730
+00:38:11,504 --> 00:38:13,771
+It's me.
+
+731
+00:38:13,807 --> 00:38:15,373
+LA FORGE:
+Fi-fi-five, fo-fo-four,
+thr-thr-three
+
+732
+00:38:15,408 --> 00:38:18,276
+tw-tw-two, one-one-one.
+Now-now-now.
+
+733
+00:38:21,348 --> 00:38:23,181
+PICARD:
+Data, report.
+
+734
+00:38:23,216 --> 00:38:24,849
+Are you all right?
+
+735
+00:38:24,884 --> 00:38:26,251
+Yes, sir.
+
+736
+00:38:26,286 --> 00:38:27,552
+Is it closed?
+
+737
+00:38:27,587 --> 00:38:30,822
+It is well-patched, sir.
+
+738
+00:38:30,857 --> 00:38:33,157
+Closed indicates
+a permanent condition
+
+739
+00:38:33,193 --> 00:38:34,759
+which I cannot guarantee.
+
+740
+00:38:36,363 --> 00:38:38,429
+Patched is good enough.
+
+741
+00:38:38,465 --> 00:38:39,897
+Well done.
+
+742
+00:38:39,933 --> 00:38:42,333
+Beam back immediately.
+
+743
+00:38:42,369 --> 00:38:45,003
+With pleasure, sir.
+
+744
+00:38:48,808 --> 00:38:50,541
+This is amazing.
+
+745
+00:38:50,577 --> 00:38:54,812
+All your readings are
+completely normal.
+
+746
+00:38:54,848 --> 00:38:56,147
+Where is my wife?
+
+747
+00:38:56,182 --> 00:38:57,515
+Is she all right?
+
+748
+00:38:57,550 --> 00:38:59,384
+She's right here.
+
+749
+00:38:59,419 --> 00:39:00,451
+Jenice.
+
+750
+00:39:00,487 --> 00:39:01,619
+Paul.
+
+751
+00:39:01,655 --> 00:39:03,721
+The effect has
+been reversed.
+
+752
+00:39:03,757 --> 00:39:05,290
+I can feel it.
+
+753
+00:39:05,325 --> 00:39:07,191
+We're safe.
+
+754
+00:39:07,227 --> 00:39:08,426
+How is he?
+
+755
+00:39:08,461 --> 00:39:09,460
+He needs rest.
+
+756
+00:39:09,496 --> 00:39:11,629
+There might be some
+residual effects
+
+757
+00:39:11,665 --> 00:39:14,132
+but other than that,
+he'll be all right.
+
+758
+00:39:14,167 --> 00:39:17,702
+I feel like I am coming
+out of a long tunnel.
+
+759
+00:39:17,737 --> 00:39:18,703
+It's there.
+
+760
+00:39:18,738 --> 00:39:21,506
+Not at all like I thought
+it would be--
+
+761
+00:39:21,541 --> 00:39:22,473
+different.
+
+762
+00:39:22,509 --> 00:39:24,842
+Describe it.
+
+763
+00:39:24,878 --> 00:39:26,878
+I can't. Not yet.
+
+764
+00:39:26,913 --> 00:39:31,249
+The only words that fit
+are too pale
+
+765
+00:39:31,284 --> 00:39:34,485
+because the images
+are so vibrant.
+
+766
+00:39:34,521 --> 00:39:37,722
+It's not like anything, anyone
+has ever experienced before.
+
+767
+00:39:37,757 --> 00:39:39,057
+There was....
+
+768
+00:39:39,092 --> 00:39:42,760
+no, no, thereis
+this kind of life--
+
+769
+00:39:42,796 --> 00:39:48,099
+not like us, not like this...
+
+770
+00:39:48,134 --> 00:39:51,002
+What's the condition
+of my lab?
+
+771
+00:39:51,037 --> 00:39:54,839
+Intact, for the most part.
+
+772
+00:39:54,874 --> 00:39:57,442
+Don't tell me
+we're going back.
+
+773
+00:39:57,477 --> 00:39:59,210
+Oh, Jenice, we are
+so close.
+
+774
+00:39:59,245 --> 00:40:02,613
+We have learned so much
+to walk away.
+
+775
+00:40:02,649 --> 00:40:05,750
+Besides, we owe it
+to the others, our friends.
+
+776
+00:40:05,785 --> 00:40:09,921
+There have been
+so many sacrifices
+
+777
+00:40:09,956 --> 00:40:12,890
+by so many good people.
+
+778
+00:40:12,926 --> 00:40:16,060
+We'll be going back.
+
+779
+00:40:16,096 --> 00:40:17,895
+Mm-hmm, yes, I can see that.
+
+780
+00:40:17,931 --> 00:40:21,032
+I'm sure the Federation
+will want to help
+
+781
+00:40:21,067 --> 00:40:22,834
+in any way that it can.
+
+782
+00:40:22,869 --> 00:40:25,336
+Thank you.
+
+783
+00:40:25,372 --> 00:40:30,274
+This time,
+it will be different.
+
+784
+00:40:30,310 --> 00:40:31,376
+I promise.
+
+785
+00:40:31,411 --> 00:40:32,877
+(laughing)
+
+786
+00:40:32,912 --> 00:40:36,114
+It always is,
+my love.
+
+787
+00:40:36,149 --> 00:40:39,584
+You said my life
+would never be dull
+
+788
+00:40:39,619 --> 00:40:41,786
+and it never has been.
+
+789
+00:40:41,821 --> 00:40:44,288
+Thank you.
+
+790
+00:40:55,135 --> 00:40:57,402
+Computer, this is
+Counselor Troi.
+
+791
+00:40:57,437 --> 00:40:58,536
+Request access.
+
+792
+00:40:58,571 --> 00:41:00,738
+Do you wish to terminate
+the current program?
+
+793
+00:41:00,774 --> 00:41:02,373
+No, continue the program.
+
+794
+00:41:02,409 --> 00:41:04,175
+Enter when ready.
+
+795
+00:41:04,210 --> 00:41:07,745
+The Captain is waiting
+for you inside.
+
+796
+00:41:12,919 --> 00:41:15,286
+How is this possible?
+
+797
+00:41:15,321 --> 00:41:18,689
+It's Paris.
+
+798
+00:41:18,725 --> 00:41:20,558
+Unbelievable.
+
+799
+00:41:22,495 --> 00:41:23,795
+Madame, this way.
+
+800
+00:41:23,830 --> 00:41:26,397
+The Captain is
+waiting for you.
+
+801
+00:41:30,236 --> 00:41:31,536
+This is so real.
+
+802
+00:41:31,571 --> 00:41:34,238
+Bien sur. Pourquoi pas?
+
+803
+00:41:36,342 --> 00:41:40,545
+Jean-Luc, don't tell me
+how you did it.
+
+804
+00:41:40,580 --> 00:41:41,979
+I don't care.
+
+805
+00:41:42,015 --> 00:41:43,381
+It's perfect.
+
+806
+00:41:43,416 --> 00:41:47,018
+It's as if we
+were really there.
+
+807
+00:41:51,257 --> 00:41:54,592
+I wanted to say good-bye
+properly this time.
+
+808
+00:41:54,627 --> 00:41:56,260
+(champagne fizzing)
+
+809
+00:42:00,433 --> 00:42:04,535
+I shall always
+picture you here.
+
+810
+00:42:04,571 --> 00:42:05,937
+(glasses clink)
+
+811
+00:42:10,376 --> 00:42:11,809
+I expect you
+
+812
+00:42:11,845 --> 00:42:14,812
+to always come
+charging to my rescue.
+
+813
+00:42:14,848 --> 00:42:17,315
+I'll do my best.
+
+814
+00:42:19,986 --> 00:42:21,786
+Good-bye, Jean-Luc.
+
+815
+00:42:21,821 --> 00:42:25,289
+Be well.
+
+816
+00:42:25,325 --> 00:42:27,158
+And you.
+
+817
+00:42:27,193 --> 00:42:29,560
+Thank you for Paris.
+
+818
+00:42:38,505 --> 00:42:42,940
+Well, so much for my
+dramatically romantic exit.
+
+819
+00:43:02,261 --> 00:43:03,927
+Is anything
+wrong?
+
+820
+00:43:03,963 --> 00:43:05,562
+No, sir.
+
+821
+00:43:05,598 --> 00:43:08,365
+Then set course
+for Sarona VIII.
+
+822
+00:43:08,400 --> 00:43:09,666
+As I remember
+
+823
+00:43:09,702 --> 00:43:13,737
+we were on our way for some
+much-needed shore leave.
+
+824
+00:43:13,772 --> 00:43:16,240
+Course plotted
+and laid in, sir.
+
+825
+00:43:16,275 --> 00:43:19,142
+Warp five.
+
+826
+00:43:19,178 --> 00:43:21,311
+Engage.
+
+827
+00:43:21,347 --> 00:43:23,747
+I've only been there once, but
+they've got this great club.
+
+828
+00:43:23,782 --> 00:43:25,148
+I don't remember
+the name of it--
+
+829
+00:43:25,184 --> 00:43:26,717
+they serve those
+blue concoctions.
+
+830
+00:43:26,752 --> 00:43:27,951
+It's across the square
+
+831
+00:43:27,987 --> 00:43:30,087
+from the Zanza Men's
+Dance Palace.
+
+832
+00:43:32,124 --> 00:43:35,192
+It's called
+the Blue Parrot Cafe.
+
+833
+00:43:35,227 --> 00:43:36,693
+And you're buying.
+

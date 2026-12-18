@@ -1,6 +1,9 @@
 import logging
 import re
 import unittest
+from pathlib import Path
+
+import pysrt
 
 import profanity_filter
 
@@ -655,3 +658,119 @@ class ProfanityFilterTest(unittest.TestCase):
 if __name__ == '__main__':
     logging.getLogger().setLevel(logging.DEBUG)
     unittest.main()
+
+
+class CensorWordTimelineTest(unittest.TestCase):
+    def mute(self, text, words, *, stop=(), allow=(), start=0, end=2000, padding=0):
+        censor = [re.compile(profanity_filter.phrase_to_pattern(phrase), re.IGNORECASE)
+                  for phrase in ('awful dreadful', 'awful', 'dreadful')]
+        _, _, ranges = profanity_filter._filter_text(censor, stop, allow, text)
+        timeline = profanity_filter.CensorWordTimeline(
+            [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], 'eng')
+        return timeline.mute_spans(text, ranges, start, end, matched_padding_ms=padding)
+
+    def test_annotation_mask_requires_complete_clean_dialogue(self):
+        stop = [re.compile(profanity_filter.phrase_to_pattern('awful'), re.IGNORECASE)]
+        text = 'Look here.\n(awful noise)'
+        cases = (
+            ([('Look', 0, 500), ('here', 500, 1000)], 'Look here.\n(***)'),
+            ([('here', 500, 1000)], None),
+            ([('Look', 0, 250), ('here', 250, 500), ('awful', 500, 1000)], None),
+            ([('Look', 0, 500), ('here', 500, 900)], None),
+        )
+        for words, expected in cases:
+            with self.subTest(words=words):
+                timeline = profanity_filter.CensorWordTimeline(
+                    [pysrt.SubRipItem(text=word, start=start, end=end) for word, start, end in words], 'eng')
+                self.assertEqual(expected, profanity_filter._mask_trailing_annotation(
+                    text, [], stop, [], timeline, 0, 1000))
+
+    def test_aligned_mute_preserves_adjacent_dialogue(self):
+        fixture_id = 'synthetic_delayed_dialogue'
+        fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'subtitle_alignment' / fixture_id
+        captions = pysrt.open(fixture / f'{fixture_id}-original.srt')
+        words = pysrt.open(fixture / f'{fixture_id}-words.srt')
+        profanity_filter.fix_subtitle_audio_alignment(captions, words)
+        cue = captions[0]
+        masked, stopped, ranges = profanity_filter._filter_text(
+            profanity_filter.load_censor_list(), profanity_filter.load_stop_list(),
+            profanity_filter.load_allow_list(), cue.text)
+        self.assertEqual('Well *** today.', masked)
+        self.assertFalse(stopped)
+        (start, end), = profanity_filter.CensorWordTimeline(words, 'eng').mute_spans(
+            cue.text, ranges, cue.start.ordinal, cue.end.ordinal)
+        # The synthetic source places the target at 1650 ms between two separate speech clips.
+        self.assertLessEqual(1350, start)
+        self.assertLessEqual(start, 1650)
+        self.assertGreaterEqual(end, 2050)
+        self.assertLessEqual(end, 2350)
+
+    def test_enterprise_mute_preserves_dialogue_around_contraction(self):
+        fixture = (Path(__file__).resolve().parents[1] / 'fixtures' / 'profanity_filter'
+                   / 'st_enterprise_s01e02_contraction')
+        captions = pysrt.open(fixture / 'original.srt')
+        words = pysrt.open(fixture / 'words.srt')
+        projection = {}
+        profanity_filter.fix_subtitle_audio_alignment(captions, words, projected_speech=projection)
+        cue = next(cue for cue in captions if cue.text == 'What the hell is that\nsupposed to mean?')
+        masked, stopped, ranges = profanity_filter._filter_text(
+            profanity_filter.load_censor_list(), profanity_filter.load_stop_list(),
+            profanity_filter.load_allow_list(), cue.text)
+        self.assertEqual('What *** is that\nsupposed to mean?', masked)
+        self.assertFalse(stopped)
+        spans = profanity_filter.CensorWordTimeline(words, 'eng').mute_spans(
+            cue.text, ranges, cue.start.ordinal, cue.end.ordinal, projection.get(id(cue)))
+        (start, end), = spans
+        # Original audio confirms the target between the preserved parts of "What" and "that".
+        self.assertLessEqual(start, 2_622_140)
+        self.assertGreaterEqual(end, 2_622_360)
+        self.assertGreaterEqual(start, 2_622_020)
+        self.assertLessEqual(end, 2_622_380)
+
+    def test_word_intervals(self):
+        words = [('well', 100, 180), ('awful', 200, 310), ('dreadful', 350, 400),
+                 ('and', 450, 500), ('awful', 550, 660)]
+        self.assertEqual([(200, 400), (550, 660)], self.mute(
+            r'{\an7}Well awful dreadful\Nand awful', words))
+        self.assertEqual([(200, 400)], self.mute(
+            'Dreadful awful', [('dreadful', 200, 310), ('awful', 350, 400)]))
+        self.assertEqual([(200, 310)], self.mute('Well awful', words, end=325))
+        self.assertEqual([(325, 400)], self.mute('Dreadful and', words, start=325, end=520))
+
+    def test_matched_padding_uses_gaps_and_preserves_fallback(self):
+        words = [('well', 100, 180), ('awful', 200, 350), ('day', 410, 510)]
+        self.assertEqual([(180, 410)], self.mute('Awful', words, start=200, end=350, padding=130))
+        self.assertEqual([(200, 350)], self.mute('Dreadful', words, start=200, end=350, padding=130))
+        words[2] = ('day', 340, 510)
+        self.assertEqual([(180, 350)], self.mute('Awful', words, start=200, end=340, padding=130))
+
+    def test_short_word_gets_bounded_lead_in(self):
+        words = [('a', 380, 500), ('awful', 500, 580), ('day', 580, 800)]
+        self.assertEqual([(420, 580)], self.mute('a awful day', words))
+        boundary_words = [('a', 700, 820), ('awful', 820, 920), ('day', 920, 1060)]
+        self.assertEqual([(760, 920)], self.mute('a awful day', boundary_words))
+        self.assertEqual([(470, 580)], self.mute('awful day', words, start=470))
+
+    def test_one_uncensored_substitution_preserves_word_timing(self):
+        words = [('people', 100, 180), ('that', 180, 200), ('say', 200, 250),
+                 ('awful', 250, 400)]
+        self.assertEqual([(250, 400)], self.mute('People who say awful', words))
+        self.assertEqual([(0, 2000)], self.mute('People who find awful', words))
+        self.assertEqual([(0, 2000)], self.mute('People that say dreadful', words))
+
+    def test_full_cue_fallback(self):
+        for text, words in [
+            ('Well awful', []),
+            ('Well awful dreadful', [('well', 100, 180), ('awful', 200, 300)]),
+            ('Awful', [('awful', 200, 300), ('awful', 350, 450)]),
+            ('Awful @#$', [('awful', 200, 300)]),
+        ]:
+            with self.subTest(text=text, words=words):
+                self.assertEqual([(0, 2000)], self.mute(text, words))
+        self.assertEqual([(0, 2000)], self.mute(
+            'Well awful', [('well', 100, 180), ('awful', 200, 300)], stop=[re.compile('Well')]))
+
+    def test_allowed_word_does_not_get_an_interval(self):
+        words = [('awful', 200, 300), ('weather', 350, 400), ('dreadful', 450, 500)]
+        self.assertEqual([(400, 500)], self.mute(
+            'Awful weather dreadful', words, allow=[re.compile('Awful weather')]))

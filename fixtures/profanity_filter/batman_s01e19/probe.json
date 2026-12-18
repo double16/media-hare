@@ -1,0 +1,65 @@
+{
+  "format": {
+    "format_name": "matroska,webm",
+    "duration": "1138.9",
+    "tags": {
+      "PFILTER_STOPPED": "00:18:50.630-00:18:53.064"
+    }
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "ac3",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      },
+      "tags": {
+        "language": "eng",
+        "title": "Original"
+      }
+    },
+    {
+      "index": 1,
+      "codec_type": "subtitle",
+      "codec_name": "subrip",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      },
+      "tags": {
+        "language": "eng",
+        "title": "Original"
+      }
+    },
+    {
+      "index": 2,
+      "codec_type": "subtitle",
+      "codec_name": "subrip",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      },
+      "tags": {
+        "language": "eng",
+        "title": "Words",
+        "AUDIO2TEXT_VERSION": "7"
+      }
+    },
+    {
+      "index": 3,
+      "codec_type": "video",
+      "codec_name": "mpeg2video",
+      "width": 704,
+      "height": 480,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      },
+      "tags": {}
+    }
+  ]
+}

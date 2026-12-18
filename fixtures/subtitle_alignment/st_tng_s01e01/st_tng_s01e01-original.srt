@@ -1,0 +1,3137 @@
+1
+00:00:06,316 --> 00:00:08,650
+My orders are
+to examine Farpoint
+
+2
+00:00:08,685 --> 00:00:13,154
+a starbase built there by
+the inhabitants of that world.
+
+3
+00:00:13,190 --> 00:00:15,657
+Meanwhile, I am becoming
+better acquainted
+
+4
+00:00:15,692 --> 00:00:17,292
+with my new command
+
+5
+00:00:17,327 --> 00:00:19,928
+this Galaxy-class
+USS Enterprise.
+
+6
+00:00:22,666 --> 00:00:27,035
+I am still somewhat in awe
+of its size and complexity.
+
+7
+00:00:27,070 --> 00:00:31,406
+As for my crew, we are short
+in several key positions
+
+8
+00:00:31,441 --> 00:00:35,110
+most notably, a first officer,
+but I am informed
+
+9
+00:00:35,145 --> 00:00:38,446
+that a highly experienced man--
+one Commander William Riker--
+
+10
+00:00:38,482 --> 00:00:40,482
+will be waiting
+to join the ship
+
+11
+00:00:40,517 --> 00:00:42,650
+at our Deneb IV destination.
+
+12
+00:00:42,686 --> 00:00:44,052
+You will agree, Data
+
+13
+00:00:44,087 --> 00:00:46,421
+that Starfleet's orders
+are difficult.
+
+14
+00:00:46,456 --> 00:00:47,655
+Difficult?
+
+15
+00:00:47,691 --> 00:00:50,825
+Simply solve the mystery
+of Farpoint Station.
+
+16
+00:00:50,861 --> 00:00:52,560
+As simple as that.
+
+17
+00:00:52,596 --> 00:00:54,896
+Farpoint Station--
+
+18
+00:00:54,931 --> 00:00:57,399
+even the name
+sounds mysterious.
+
+19
+00:00:57,434 --> 00:00:59,100
+It's hardly simple, Data,
+to negotiate
+
+20
+00:00:59,136 --> 00:01:01,469
+a friendly agreement
+for Starfleet to use the base
+
+21
+00:01:01,505 --> 00:01:03,104
+while at the same time
+snoop around
+
+22
+00:01:03,140 --> 00:01:06,341
+finding out how and
+why the life-form
+there built it.
+
+23
+00:01:06,376 --> 00:01:10,712
+Inquiry--
+the word... "snoop"?
+
+24
+00:01:10,747 --> 00:01:12,280
+Data, how can you
+be programmed
+
+25
+00:01:12,315 --> 00:01:15,250
+as a virtual encyclopedia
+of human information
+
+26
+00:01:15,285 --> 00:01:17,886
+without knowing a simple word
+like snoop?
+
+27
+00:01:19,322 --> 00:01:20,755
+A possibility--
+
+28
+00:01:20,791 --> 00:01:23,391
+a kind of human behavior
+I was not designed to emulate.
+
+29
+00:01:23,427 --> 00:01:30,698
+It means, uh... to, uh...
+spy, to sneak.
+
+30
+00:01:30,734 --> 00:01:34,202
+Ah! To seek covertly, to go
+stealthily, to slink, slither...
+
+31
+00:01:34,237 --> 00:01:35,737
+Exactly, yes.
+
+32
+00:01:35,772 --> 00:01:37,338
+Glide, creep, skulk,
+pussyfoot, gum...
+
+33
+00:01:37,374 --> 00:01:38,106
+Yes.
+
+34
+00:01:38,141 --> 00:01:39,507
+...shoe.
+
+35
+00:01:39,543 --> 00:01:41,075
+Captain...
+
+36
+00:01:41,111 --> 00:01:45,046
+I'm sensing a...
+
+37
+00:01:45,081 --> 00:01:48,082
+a powerful mind.
+
+38
+00:01:48,118 --> 00:01:51,319
+( alarm blaring )
+
+39
+00:01:51,354 --> 00:01:54,389
+Something strange on
+this detector circuit.
+
+40
+00:02:01,064 --> 00:02:04,199
+( electrical crackling )
+
+41
+00:02:05,502 --> 00:02:07,702
+DATA:
+It registers
+as solid, Captain.
+
+42
+00:02:07,737 --> 00:02:09,771
+Or an incredibly
+powerful force field
+
+43
+00:02:09,806 --> 00:02:12,707
+but if we collide
+with either, it
+could be very...
+
+44
+00:02:12,742 --> 00:02:14,108
+Shut off that damn noise!
+
+45
+00:02:14,144 --> 00:02:15,343
+Go to yellow alert!
+
+46
+00:02:16,112 --> 00:02:18,346
+( alarm stops )
+
+47
+00:02:24,287 --> 00:02:26,521
+Shields and deflectors up, sir.
+
+48
+00:02:35,365 --> 00:02:38,066
+( electrical crackling )
+
+49
+00:02:42,339 --> 00:02:43,404
+Reverse power-- full stop!
+
+50
+00:02:43,440 --> 00:02:45,740
+Controls at full stop, sir.
+
+51
+00:02:57,087 --> 00:02:59,187
+Now reading full stop, sir.
+
+52
+00:03:10,467 --> 00:03:13,134
+Thou art notified
+that thy kind
+
+53
+00:03:13,169 --> 00:03:15,670
+hath infiltrated the galaxy
+too far already.
+
+54
+00:03:15,705 --> 00:03:17,171
+Thou art directed
+
+55
+00:03:17,207 --> 00:03:19,607
+to return to thine own
+solar system immediately.
+
+56
+00:03:19,643 --> 00:03:25,079
+That's quite a directive.
+
+57
+00:03:25,115 --> 00:03:27,515
+Would you mind identifying
+what you are?
+
+58
+00:03:27,551 --> 00:03:29,817
+We call ourselves the "Q."
+
+59
+00:03:29,853 --> 00:03:31,853
+Or thou mayest call me that.
+
+60
+00:03:31,888 --> 00:03:34,556
+It's all much the same thing.
+
+61
+00:03:39,396 --> 00:03:42,564
+I present myself to thee
+as a fellow ship captain
+
+62
+00:03:42,599 --> 00:03:45,266
+that thou mayest
+better understand me.
+
+63
+00:03:45,302 --> 00:03:46,935
+Go back whence
+thou camest.
+
+64
+00:03:46,970 --> 00:03:48,136
+Stay where thou art.
+
+65
+00:03:57,414 --> 00:03:59,213
+Data, call the medics.
+
+66
+00:03:59,249 --> 00:04:01,249
+He's frozen!
+
+67
+00:04:01,284 --> 00:04:03,985
+He would not have injured you.
+
+68
+00:04:04,020 --> 00:04:06,821
+Do you recognize this--
+the stun setting?
+
+69
+00:04:06,856 --> 00:04:09,357
+Knowing humans
+as thou dost, Captain
+
+70
+00:04:09,392 --> 00:04:12,393
+wouldst thou be
+captured helpless by them?
+
+71
+00:04:12,429 --> 00:04:15,163
+Now, go back
+
+72
+00:04:15,198 --> 00:04:17,999
+or thou shalt
+most certainly die.
+
+73
+00:04:43,259 --> 00:04:47,662
+Space-- the final frontier.
+
+74
+00:04:47,697 --> 00:04:52,233
+These are the voyages
+of the Starship Enterprise.
+
+75
+00:04:52,268 --> 00:04:53,768
+Its continuing mission--
+
+76
+00:04:53,803 --> 00:04:57,839
+to explore
+strange new worlds
+
+77
+00:04:57,874 --> 00:05:02,710
+to seek out new life
+and new civilizations
+
+78
+00:05:02,746 --> 00:05:06,114
+to boldly go
+where no one has gone before.
+
+79
+00:06:09,745 --> 00:06:11,845
+The frozen form
+of Lieutenant Torres
+
+80
+00:06:11,881 --> 00:06:13,814
+has been rushed to Sick Bay.
+
+81
+00:06:13,849 --> 00:06:15,015
+The question now
+
+82
+00:06:15,050 --> 00:06:17,451
+is the incredible power
+of the Q being.
+
+83
+00:06:17,486 --> 00:06:19,953
+Do we dare oppose it?
+
+84
+00:06:19,989 --> 00:06:25,058
+Captain, thy little centuries
+go by so rapidly.
+
+85
+00:06:25,094 --> 00:06:28,862
+Perhaps thou will
+better understand this.
+
+86
+00:06:33,235 --> 00:06:35,402
+Actually, the issue
+at stake is patriotism.
+
+87
+00:06:35,438 --> 00:06:38,572
+You must return to your world
+and put an end to the Commies.
+
+88
+00:06:38,607 --> 00:06:40,541
+All it takes are
+a few good men.
+
+89
+00:06:40,576 --> 00:06:41,875
+What?
+
+90
+00:06:41,911 --> 00:06:44,611
+That nonsense
+is centuries behind us.
+
+91
+00:06:44,647 --> 00:06:45,846
+But you can't deny
+
+92
+00:06:45,881 --> 00:06:48,048
+that you're still
+a dangerous, savage child race.
+
+93
+00:06:48,083 --> 00:06:49,983
+Most certainly I deny it.
+
+94
+00:06:50,019 --> 00:06:51,952
+I agree we still were
+
+95
+00:06:51,987 --> 00:06:56,423
+when humans wore costumes
+like that 400 years ago.
+
+96
+00:06:56,459 --> 00:06:58,325
+At which time
+you slaughtered millions
+
+97
+00:06:58,360 --> 00:07:00,294
+in silly arguments
+about how to divide
+
+98
+00:07:00,329 --> 00:07:02,029
+the resources
+of your little world
+
+99
+00:07:02,064 --> 00:07:04,965
+and 400 years before that,
+you were murdering each other
+
+100
+00:07:05,000 --> 00:07:06,767
+in quarrels
+over tribal god images.
+
+101
+00:07:06,802 --> 00:07:08,669
+Since then,
+there are no indications
+
+102
+00:07:08,704 --> 00:07:10,337
+that humans will ever change.
+
+103
+00:07:10,372 --> 00:07:12,773
+But even when we wore costumes
+like that
+
+104
+00:07:12,808 --> 00:07:15,943
+we'd already started
+to make rapid progress.
+
+105
+00:07:15,978 --> 00:07:19,146
+Oh, yeah? Do you want
+to review your rapid progress?
+
+106
+00:07:24,286 --> 00:07:26,286
+Rapid progress--
+where humans learned
+
+107
+00:07:26,322 --> 00:07:31,024
+to control their military
+with drugs.
+
+108
+00:07:31,760 --> 00:07:33,193
+Sir, Sick Bay reports
+
+109
+00:07:33,229 --> 00:07:34,995
+Lieutenant Torres'
+condition is better.
+
+110
+00:07:35,030 --> 00:07:39,266
+Oh, concern
+for one's fellow comrade.
+
+111
+00:07:39,301 --> 00:07:40,567
+How touching.
+
+112
+00:07:40,603 --> 00:07:41,902
+And now,
+a personal request, sir.
+
+113
+00:07:41,937 --> 00:07:43,504
+Permission to clean up
+the Bridge.
+
+114
+00:07:43,539 --> 00:07:44,938
+Lieutenant Worf is right, sir.
+
+115
+00:07:44,974 --> 00:07:47,274
+As security chief, I can't
+just stand here and let...
+
+116
+00:07:47,309 --> 00:07:49,243
+Yes, you can,
+Lieutenant Yar.
+
+117
+00:07:52,081 --> 00:07:53,247
+Oh, better.
+
+118
+00:07:53,282 --> 00:07:55,749
+Then later, on finally
+reaching deep space
+
+119
+00:07:55,784 --> 00:08:00,053
+humans of course found enemies
+to fight out there, too.
+
+120
+00:08:00,089 --> 00:08:01,889
+And to broaden
+those struggles
+
+121
+00:08:01,924 --> 00:08:04,992
+you again found
+allies for still
+more murdering.
+
+122
+00:08:05,027 --> 00:08:08,896
+The same old story
+all over again.
+
+123
+00:08:08,931 --> 00:08:12,733
+No. The same old story
+is the one we're meeting now--
+
+124
+00:08:12,768 --> 00:08:14,735
+self-righteous life-forms
+
+125
+00:08:14,770 --> 00:08:17,838
+who are eager not to learn,
+but to prosecute
+
+126
+00:08:17,873 --> 00:08:20,307
+to judge anything
+they don't understand
+or can't tolerate.
+
+127
+00:08:20,342 --> 00:08:21,942
+What an interesting idea.
+
+128
+00:08:21,977 --> 00:08:23,443
+Prosecute and judge.
+
+129
+00:08:23,479 --> 00:08:24,912
+Suppose it turns out
+
+130
+00:08:24,947 --> 00:08:27,114
+we understand you humans
+only too well?
+
+131
+00:08:27,149 --> 00:08:30,984
+We've no fear of what the true
+facts about us will reveal.
+
+132
+00:08:31,020 --> 00:08:32,686
+Facts about you?
+
+133
+00:08:32,721 --> 00:08:34,121
+Splendid, splendid, Captain.
+
+134
+00:08:34,156 --> 00:08:37,624
+You're a veritable fountain
+of good ideas.
+
+135
+00:08:37,660 --> 00:08:41,995
+There are preparations to make,
+but when we next meet, Captain
+
+136
+00:08:42,031 --> 00:08:44,831
+we'll proceed
+exactly as you suggest.
+
+137
+00:08:49,438 --> 00:08:52,773
+Sir, respectfully submit
+our only choice is to fight.
+
+138
+00:08:52,808 --> 00:08:55,175
+Fight or try
+to escape.
+
+139
+00:08:55,911 --> 00:08:57,711
+Sense anything, Commander?
+
+140
+00:08:57,746 --> 00:08:59,846
+Its mind is
+much too powerful.
+
+141
+00:08:59,882 --> 00:09:02,049
+Recommend we
+avoid contact.
+
+142
+00:09:06,221 --> 00:09:07,888
+From this point,
+no station aboard--
+
+143
+00:09:07,923 --> 00:09:09,556
+repeat-- no station
+for any reason
+
+144
+00:09:09,592 --> 00:09:11,858
+will make use of transmitted
+signals or intercom.
+
+145
+00:09:13,228 --> 00:09:15,495
+We'll try
+and take them by surprise.
+
+146
+00:09:15,531 --> 00:09:18,265
+Let's see what this
+Galaxy-class starship can do.
+
+147
+00:09:18,300 --> 00:09:19,733
+Lieutenant, inform Engine Room
+
+148
+00:09:19,768 --> 00:09:22,069
+to prepare
+for maximum acceleration.
+
+149
+00:09:22,104 --> 00:09:23,136
+Aye, sir.
+
+150
+00:09:23,172 --> 00:09:24,471
+Records search, Data.
+
+151
+00:09:24,506 --> 00:09:25,872
+Results of detaching
+
+152
+00:09:25,908 --> 00:09:28,141
+saucer section
+at high warp velocity.
+
+153
+00:09:28,177 --> 00:09:31,178
+Inadvisable at any
+warp speed, sir.
+
+154
+00:09:31,213 --> 00:09:33,180
+Search theoretical.
+
+155
+00:09:33,215 --> 00:09:34,648
+It is possible
+
+156
+00:09:34,683 --> 00:09:37,951
+but absolutely no
+margin for error.
+
+157
+00:09:37,987 --> 00:09:41,088
+Using printout only,
+notify all decks
+
+158
+00:09:41,123 --> 00:09:43,190
+to prepare
+for maximum acceleration.
+
+159
+00:09:43,225 --> 00:09:45,158
+Now hear this. Maximum,
+you're entitled to know
+
+160
+00:09:45,194 --> 00:09:46,927
+means that we'll be
+pushing our engines
+
+161
+00:09:46,962 --> 00:09:48,161
+well beyond safety limits.
+
+162
+00:09:48,197 --> 00:09:51,431
+Our hope is to surprise
+whatever that is out there--
+
+163
+00:09:51,467 --> 00:09:53,100
+try and outrun it.
+
+164
+00:09:53,135 --> 00:09:56,470
+Our only other option
+
+165
+00:09:56,505 --> 00:09:59,206
+is to tuck tail between our legs
+
+166
+00:09:59,241 --> 00:10:02,209
+and return to Earth
+as they demand.
+
+167
+00:10:05,881 --> 00:10:08,582
+Engine Room ready, sir.
+
+168
+00:10:08,617 --> 00:10:11,184
+The board shows green,
+Captain-- all go.
+
+169
+00:10:11,220 --> 00:10:13,120
+Stand by.
+
+170
+00:10:13,155 --> 00:10:16,023
+Engage.
+
+171
+00:10:46,321 --> 00:10:48,989
+Velocity warp 9.2.
+
+172
+00:10:50,526 --> 00:10:53,026
+Heading 3-5-1,
+mark eleven, sir.
+
+173
+00:10:53,062 --> 00:10:55,529
+Steady on that.
+
+174
+00:10:55,564 --> 00:10:57,798
+The hostile is now giving chase,
+sir, accelerating fast.
+
+175
+00:11:02,171 --> 00:11:03,904
+We're now at warp 9.3, sir
+
+176
+00:11:03,939 --> 00:11:06,173
+which takes us
+past the red line.
+
+177
+00:11:06,208 --> 00:11:08,008
+PICARD:
+Continue accelerating.
+
+178
+00:11:08,043 --> 00:11:09,609
+Counselor, at this point
+
+179
+00:11:09,645 --> 00:11:12,713
+I'm open to guesses
+about what we've just met.
+
+180
+00:11:12,748 --> 00:11:14,915
+It felt like
+something beyond
+
+181
+00:11:14,950 --> 00:11:17,217
+what we'd consider
+a life-form.
+
+182
+00:11:17,252 --> 00:11:18,218
+Beyond?
+
+183
+00:11:18,253 --> 00:11:20,187
+Very, very
+advanced, sir
+
+184
+00:11:20,222 --> 00:11:23,957
+or certainly very,
+very... different.
+
+185
+00:11:23,992 --> 00:11:26,793
+WORF:
+We're at 9.4, sir.
+
+186
+00:11:26,829 --> 00:11:29,196
+Hostile is now beginning
+to overtake us, sir.
+
+187
+00:11:29,231 --> 00:11:31,231
+Are you sure?
+
+188
+00:11:31,266 --> 00:11:32,966
+Hostile's velocity
+is already warp 9.6, sir.
+
+189
+00:11:33,001 --> 00:11:34,634
+Shall I put them
+on the main viewer?
+
+190
+00:11:34,670 --> 00:11:37,070
+Reverse angle.
+
+191
+00:11:40,976 --> 00:11:43,210
+Magnifying
+viewer image.
+
+192
+00:11:47,282 --> 00:11:50,150
+Hostile's velocity
+is 9.7, sir.
+
+193
+00:11:50,185 --> 00:11:52,486
+PICARD:
+Worf, inform the Engine Room
+that we need more.
+
+194
+00:11:52,521 --> 00:11:54,054
+Engine Room
+attempting to
+comply, sir
+
+195
+00:11:54,089 --> 00:11:55,388
+but they caution us...
+
+196
+00:11:55,424 --> 00:11:56,523
+Go to yellow alert.
+
+197
+00:11:56,558 --> 00:11:57,758
+Arm aft photon torpedoes.
+
+198
+00:11:57,793 --> 00:11:59,159
+Place them on ready status.
+
+199
+00:11:59,194 --> 00:12:00,694
+Torpedoes to ready, sir.
+
+200
+00:12:03,098 --> 00:12:05,465
+Hostile now
+at warp 9.8, sir.
+
+201
+00:12:05,501 --> 00:12:08,068
+Our velocity is only 9.5, sir.
+
+202
+00:12:08,103 --> 00:12:09,536
+DATA:
+Projection, sir.
+
+203
+00:12:09,571 --> 00:12:12,806
+We may be able to
+match hostile's 9.8, sir...
+
+204
+00:12:13,909 --> 00:12:16,376
+...but at extreme risk.
+
+205
+00:12:20,516 --> 00:12:23,150
+Now reading the hostile
+at warp 9.9, sir.
+
+206
+00:12:23,185 --> 00:12:24,618
+Now hear this.
+
+207
+00:12:24,653 --> 00:12:29,089
+Printout message, urgent,
+all stations on all decks:
+
+208
+00:12:29,124 --> 00:12:31,992
+prepare for
+emergency saucer-sep.
+
+209
+00:12:36,131 --> 00:12:38,899
+You will command
+the saucer section, Lieutenant.
+
+210
+00:12:41,537 --> 00:12:43,069
+I am a Klingon, sir.
+
+211
+00:12:43,105 --> 00:12:46,306
+For me to seek escape when
+my Captain goes into battle...
+
+212
+00:12:46,341 --> 00:12:48,975
+You are
+a Starfleet officer, Lieutenant.
+
+213
+00:12:50,045 --> 00:12:52,012
+Aye, sir.
+
+214
+00:12:52,047 --> 00:12:53,880
+Make the mark, Data.
+
+215
+00:13:07,796 --> 00:13:10,764
+Note in ship's log
+that at this startime
+
+216
+00:13:10,799 --> 00:13:14,868
+I'm transferring command
+to the Battle Bridge.
+
+217
+00:13:18,507 --> 00:13:20,741
+Preparing to detach
+saucer section
+
+218
+00:13:20,776 --> 00:13:22,342
+so that families
+
+219
+00:13:22,378 --> 00:13:24,611
+and the majority
+of the ship's company
+
+220
+00:13:24,647 --> 00:13:26,146
+can seek relative safety
+
+221
+00:13:26,181 --> 00:13:27,748
+while the vessel's stardrive
+
+222
+00:13:27,783 --> 00:13:30,350
+containing the Battle Bridge
+and main armaments
+
+223
+00:13:30,386 --> 00:13:32,185
+will turn back
+
+224
+00:13:32,221 --> 00:13:36,590
+and confront the mystery
+that is threatening us.
+
+225
+00:13:45,300 --> 00:13:47,534
+Lieutenant,
+your torpedoes
+must detonate
+
+226
+00:13:47,569 --> 00:13:49,036
+close enough
+to the hostile
+
+227
+00:13:49,071 --> 00:13:51,104
+to blind it the
+moment we separate.
+
+228
+00:13:51,140 --> 00:13:52,472
+Understood, sir.
+
+229
+00:13:52,508 --> 00:13:54,975
+All decks
+acknowledging, sir.
+
+230
+00:13:55,010 --> 00:13:56,710
+Worf, this is the Captain.
+
+231
+00:13:56,745 --> 00:13:58,211
+At the moment of separation
+
+232
+00:13:58,247 --> 00:13:59,813
+we will reverse power
+just enough
+
+233
+00:13:59,848 --> 00:14:02,516
+to get your saucer section
+out ahead and clear of us.
+
+234
+00:14:02,551 --> 00:14:03,817
+Understood, Captain.
+
+235
+00:14:03,852 --> 00:14:06,253
+Torpedoes away, sir.
+
+236
+00:14:17,032 --> 00:14:18,699
+Begin countdown.
+
+237
+00:14:20,035 --> 00:14:21,068
+Mark.
+
+238
+00:14:21,103 --> 00:14:22,903
+Starship separation...
+
+239
+00:14:22,938 --> 00:14:30,343
+six, five, four, three,
+two, one.
+
+240
+00:15:13,822 --> 00:15:17,390
+Separation successful, sir.
+
+241
+00:15:54,663 --> 00:15:56,730
+Torpedoes have
+detonated, sir.
+
+242
+00:15:56,765 --> 00:15:58,198
+Let's come to a stop.
+
+243
+00:15:58,233 --> 00:15:59,966
+Reverse power.
+
+244
+00:16:00,002 --> 00:16:01,902
+Reverse power.
+
+245
+00:16:01,937 --> 00:16:04,404
+Decelerating.
+
+246
+00:16:08,243 --> 00:16:09,843
+Dead stop.
+
+247
+00:16:19,922 --> 00:16:22,189
+We'll hold this position
+
+248
+00:16:22,224 --> 00:16:24,157
+and wait for them.
+
+249
+00:16:24,193 --> 00:16:27,093
+That will bring them here
+in just minutes, sir.
+
+250
+00:16:27,129 --> 00:16:29,930
+O'BRIEN:
+All forward
+motion stopped, sir.
+
+251
+00:16:29,965 --> 00:16:31,965
+Thank you, conn.
+
+252
+00:16:37,906 --> 00:16:41,107
+Commander,
+signal the following
+
+253
+00:16:41,143 --> 00:16:44,277
+in all languages
+and on all frequencies:
+
+254
+00:16:44,313 --> 00:16:45,912
+We surrender.
+
+255
+00:16:45,948 --> 00:16:49,883
+State that we are not asking
+for any terms or conditions.
+
+256
+00:16:49,918 --> 00:16:51,585
+Aye, sir.
+
+257
+00:16:51,620 --> 00:16:56,423
+All language forms
+and frequencies.
+
+258
+00:17:15,444 --> 00:17:19,546
+( laughter and jeering )
+
+259
+00:17:35,030 --> 00:17:38,798
+( laughing and talking )
+
+260
+00:17:42,804 --> 00:17:45,538
+( machine gun fire )
+
+261
+00:17:49,044 --> 00:17:52,112
+The prisoners will
+all stand!
+
+262
+00:18:03,592 --> 00:18:06,259
+Historically intriguing,
+Captain.
+
+263
+00:18:06,295 --> 00:18:09,596
+Very, very accurate.
+
+264
+00:18:09,631 --> 00:18:11,631
+Mid-21st century.
+
+265
+00:18:11,667 --> 00:18:14,501
+The post-atomic horror.
+
+266
+00:18:17,372 --> 00:18:19,306
+BAILIFF:
+All present...
+
+267
+00:18:19,341 --> 00:18:20,874
+stand and make
+
+268
+00:18:20,909 --> 00:18:25,578
+respectful attention
+to honored judge!
+
+269
+00:18:30,953 --> 00:18:32,419
+Careful, sir.
+
+270
+00:18:32,487 --> 00:18:34,587
+This is not
+an illusion
+or a dream.
+
+271
+00:18:34,623 --> 00:18:37,791
+But these courts
+belong in the past.
+
+272
+00:18:37,826 --> 00:18:40,460
+TROI:
+I don't understand,
+either
+
+273
+00:18:40,495 --> 00:18:42,228
+but this is real.
+
+274
+00:18:42,264 --> 00:18:44,597
+Get to your
+feet, criminals!
+
+275
+00:19:12,928 --> 00:19:15,895
+At least we are acquainted
+with the judge, Captain.
+
+276
+00:19:43,492 --> 00:19:44,825
+Attention!
+
+277
+00:19:46,362 --> 00:19:48,128
+On your feet! Attention!
+
+278
+00:19:59,609 --> 00:20:01,041
+You are out of order!
+
+279
+00:20:19,028 --> 00:20:22,363
+The prisoners
+will not be harmed...
+
+280
+00:20:24,767 --> 00:20:28,035
+...until they're found guilty.
+
+281
+00:20:30,006 --> 00:20:31,505
+Dispose of that.
+
+282
+00:20:38,481 --> 00:20:43,183
+Can we assume you mean
+this will be a fair trial?
+
+283
+00:20:43,219 --> 00:20:46,186
+Yes, absolutely equitable.
+
+284
+00:20:51,827 --> 00:20:56,797
+BAILIFF:
+Before this gracious court
+now appear these prisoners
+
+285
+00:20:56,832 --> 00:21:01,735
+to answer for the multiple
+and grievous savageries
+
+286
+00:21:01,771 --> 00:21:04,405
+of the species.
+
+287
+00:21:04,440 --> 00:21:06,607
+How plead you, criminal?
+
+288
+00:21:06,642 --> 00:21:08,742
+If I may,
+Captain...
+
+289
+00:21:11,247 --> 00:21:13,213
+Objection, Your Honor.
+
+290
+00:21:13,249 --> 00:21:16,250
+In the year 2036,
+the new United Nations
+
+291
+00:21:16,285 --> 00:21:18,352
+declared that
+no Earth citizen
+could be made
+
+292
+00:21:18,387 --> 00:21:20,854
+to answer for the crimes
+of his race or forbears.
+
+293
+00:21:20,890 --> 00:21:22,790
+Objection denied.
+
+294
+00:21:22,825 --> 00:21:25,626
+This is a court
+of the year 2079
+
+295
+00:21:25,661 --> 00:21:28,462
+by which time more
+rapid progress had caused
+
+296
+00:21:28,497 --> 00:21:31,365
+all "United Earth" nonsense
+to be abolished.
+
+297
+00:21:31,400 --> 00:21:33,267
+Tasha, no!
+
+298
+00:21:33,335 --> 00:21:35,069
+I must, because I grew up
+in a world
+
+299
+00:21:35,104 --> 00:21:37,304
+that allowed things
+like this court
+
+300
+00:21:37,340 --> 00:21:40,274
+and it was people like these
+that saved me from it.
+
+301
+00:21:40,309 --> 00:21:42,943
+This so-called court
+
+302
+00:21:42,978 --> 00:21:47,181
+should get down on its knees
+to what Starfleet is
+
+303
+00:21:47,216 --> 00:21:49,483
+what it represents.
+
+304
+00:22:07,370 --> 00:22:09,436
+You barbarian!
+
+305
+00:22:09,472 --> 00:22:11,405
+This woman...
+
+306
+00:22:11,440 --> 00:22:13,307
+Criminals keep silence!
+
+307
+00:22:13,342 --> 00:22:15,309
+You've got a lot to
+learn about humans
+
+308
+00:22:15,344 --> 00:22:18,379
+if you think you can
+torture us or frighten
+us into silence.
+
+309
+00:22:18,414 --> 00:22:19,713
+Will she live?
+
+310
+00:22:19,749 --> 00:22:21,014
+Uncertain.
+
+311
+00:22:21,050 --> 00:22:23,484
+When he froze Lieutenant
+Torres on the Bridge
+
+312
+00:22:23,519 --> 00:22:25,786
+we had our Sick Bay
+to help thaw him out.
+
+313
+00:22:25,821 --> 00:22:28,389
+You will answer
+the charges, criminal.
+
+314
+00:22:28,424 --> 00:22:30,257
+Or what? Or this?
+
+315
+00:22:31,427 --> 00:22:34,061
+Or death? Or worse?
+
+316
+00:22:34,096 --> 00:22:36,563
+You promised the prisoners
+will not be harmed.
+
+317
+00:22:36,599 --> 00:22:37,698
+We plead nothing
+
+318
+00:22:37,733 --> 00:22:40,267
+so long as you
+break your own rules.
+
+319
+00:22:40,302 --> 00:22:42,870
+I suggest
+you center your attention
+
+320
+00:22:42,905 --> 00:22:44,538
+on this trial, Captain.
+
+321
+00:22:44,573 --> 00:22:46,373
+It may be your only hope.
+
+322
+00:22:46,409 --> 00:22:48,842
+And I suggest you are now
+having second thoughts about it.
+
+323
+00:22:48,878 --> 00:22:51,812
+You are considering
+that if you conduct a fair trial
+
+324
+00:22:51,847 --> 00:22:54,214
+which was your promise,
+you may lose.
+
+325
+00:22:54,250 --> 00:22:55,282
+Lose?
+
+326
+00:22:55,317 --> 00:22:58,018
+Yes, even though
+you're judge and prosecutor.
+
+327
+00:22:58,053 --> 00:22:59,353
+And jury.
+
+328
+00:22:59,388 --> 00:23:03,290
+Accepted, so long as you keep
+to your agreement
+
+329
+00:23:03,325 --> 00:23:07,428
+and assaulting a prisoner
+is hardly a fair trial!
+
+330
+00:23:07,463 --> 00:23:10,697
+This is a merciful court.
+
+331
+00:23:28,617 --> 00:23:32,052
+( bell tolling )
+
+332
+00:23:37,359 --> 00:23:38,892
+Silence!
+
+333
+00:23:41,797 --> 00:23:44,331
+Continuing
+these proceedings
+
+334
+00:23:44,366 --> 00:23:45,432
+I must caution you
+
+335
+00:23:45,468 --> 00:23:47,768
+that legal trickery
+is not permitted.
+
+336
+00:23:47,803 --> 00:23:51,038
+This is a
+court of fact.
+...court of fact!
+
+337
+00:23:51,073 --> 00:23:54,775
+We humans know our past
+even when we're ashamed of it.
+
+338
+00:23:54,810 --> 00:23:57,911
+I recognize this court system
+
+339
+00:23:57,947 --> 00:24:00,848
+as the one that agreed
+with that line from Shakespeare:
+
+340
+00:24:00,883 --> 00:24:02,349
+"Kill all the lawyers."
+
+341
+00:24:02,384 --> 00:24:03,684
+Which was done.
+
+342
+00:24:03,719 --> 00:24:06,153
+Leading to the rule
+guilty until proven innocent.
+
+343
+00:24:06,188 --> 00:24:07,321
+Of course.
+
+344
+00:24:07,356 --> 00:24:08,655
+Bringing the
+innocent to trial
+
+345
+00:24:08,691 --> 00:24:10,457
+would be unfair.
+
+346
+00:24:10,493 --> 00:24:12,259
+You will now answer
+to the charge
+
+347
+00:24:12,294 --> 00:24:14,962
+of being
+a grievously
+savage race.
+
+348
+00:24:14,997 --> 00:24:17,297
+Grievously savage
+could mean anything.
+
+349
+00:24:17,333 --> 00:24:19,633
+I will answer
+only specific charges.
+
+350
+00:24:19,668 --> 00:24:21,835
+Are you certain you want
+a full disclosure
+
+351
+00:24:21,871 --> 00:24:23,670
+of human ugliness?
+
+352
+00:24:23,706 --> 00:24:26,273
+So be it, fool.
+
+353
+00:24:26,308 --> 00:24:28,308
+Present the charges!
+
+354
+00:24:28,344 --> 00:24:32,813
+Criminal, you will read
+the charges to the court.
+
+355
+00:24:45,628 --> 00:24:49,897
+I see no charges
+against us, Your Honor.
+
+356
+00:24:54,937 --> 00:24:58,305
+You are out of order.
+
+357
+00:25:08,484 --> 00:25:12,019
+Soldiers, you will
+press those triggers
+
+358
+00:25:12,054 --> 00:25:16,056
+if this criminal answers
+with any word other than guilty.
+
+359
+00:25:23,199 --> 00:25:26,133
+Criminal, how plead you?
+
+360
+00:25:29,939 --> 00:25:32,773
+Guilty...
+
+361
+00:25:38,882 --> 00:25:41,182
+...provisionally.
+
+362
+00:25:42,218 --> 00:25:45,353
+The court will hear
+the provision.
+
+363
+00:25:45,388 --> 00:25:46,988
+We question
+whether this court
+
+364
+00:25:47,023 --> 00:25:49,457
+is abiding by its own
+trial instructions.
+
+365
+00:25:49,492 --> 00:25:50,858
+Have I your permission
+
+366
+00:25:50,894 --> 00:25:53,628
+to have Commander Data
+repeat the record?
+
+367
+00:25:53,663 --> 00:25:55,062
+There will be no
+legal trickery.
+
+368
+00:25:55,098 --> 00:25:56,898
+These will be
+your own words,
+Your Honor.
+
+369
+00:25:56,933 --> 00:25:59,300
+What exactly followed
+His Honor's statement
+
+370
+00:25:59,335 --> 00:26:01,569
+that the prisoners
+will not be harmed?
+
+371
+00:26:01,604 --> 00:26:03,604
+Yes, sir.
+
+372
+00:26:03,640 --> 00:26:05,640
+The Captain had asked
+the question
+
+373
+00:26:05,675 --> 00:26:09,977
+( in Picard's voice ):
+"Can we assume you mean
+this will be a fair trial?"
+
+374
+00:26:11,881 --> 00:26:14,248
+And in reply, the judge stated
+
+375
+00:26:14,284 --> 00:26:17,685
+( in Q's voice ):
+"Yes, absolutely equitable."
+
+376
+00:26:17,720 --> 00:26:19,320
+Irrelevant
+testimony
+
+377
+00:26:19,355 --> 00:26:21,489
+entirely irrelevant.
+
+378
+00:26:23,126 --> 00:26:24,592
+All right.
+
+379
+00:26:24,627 --> 00:26:26,494
+We agree there is evidence
+
+380
+00:26:26,529 --> 00:26:29,530
+to support
+the court's contention
+
+381
+00:26:29,565 --> 00:26:32,767
+that humans have been savage.
+
+382
+00:26:34,203 --> 00:26:36,938
+Therefore, I say test us.
+
+383
+00:26:37,941 --> 00:26:40,474
+Test whether this is
+presently true of humans.
+
+384
+00:26:40,510 --> 00:26:42,910
+I see, I see.
+
+385
+00:26:42,946 --> 00:26:46,914
+And so, you petition the court
+to accept you and your comrades
+
+386
+00:26:46,950 --> 00:26:49,183
+as proof of what
+humanity has become?
+
+387
+00:26:49,218 --> 00:26:52,286
+There must be many ways
+we can be tested.
+
+388
+00:26:52,322 --> 00:26:54,388
+We have a long mission
+ahead of us.
+
+389
+00:26:54,424 --> 00:26:56,924
+Another brilliant
+suggestion, Captain
+
+390
+00:26:56,960 --> 00:27:00,628
+but your test hardly
+requires a long mission.
+
+391
+00:27:00,663 --> 00:27:03,965
+Your immediate destination
+offers far more challenge
+
+392
+00:27:04,000 --> 00:27:06,267
+than you can
+possibly imagine.
+
+393
+00:27:06,302 --> 00:27:12,773
+Yes, this Farpoint Station
+will be an excellent test.
+
+394
+00:27:14,410 --> 00:27:18,412
+All present,
+respectfully stand.
+
+395
+00:27:35,832 --> 00:27:37,732
+Captain, you may find
+that you are not
+
+396
+00:27:37,767 --> 00:27:41,702
+nearly clever enough to deal
+with what lies ahead for you.
+
+397
+00:27:41,738 --> 00:27:46,574
+It may have been better
+to accept sentence here.
+
+398
+00:28:01,958 --> 00:28:04,592
+What is present course, conn?
+
+399
+00:28:04,627 --> 00:28:06,727
+It's what it's been
+all along, sir--
+
+400
+00:28:06,763 --> 00:28:10,898
+direct heading
+to Farpoint Station.
+
+401
+00:28:10,933 --> 00:28:12,767
+Confirmed. We are on
+that heading, sir.
+
+402
+00:28:12,802 --> 00:28:15,102
+Do you know anything
+about Farpoint Station, sir?
+
+403
+00:28:15,138 --> 00:28:17,138
+It sounds like
+a fairly dull place.
+
+404
+00:28:17,173 --> 00:28:21,976
+We've heard that we may find it
+rather interesting.
+
+405
+00:28:30,186 --> 00:28:33,187
+Personal Log,
+Commander William Riker
+
+406
+00:28:33,222 --> 00:28:36,424
+Stardate 41153.7:
+
+407
+00:28:36,459 --> 00:28:40,161
+The USS Hood has dropped me
+off at Farpoint Station
+
+408
+00:28:40,196 --> 00:28:43,731
+where I await the arrival
+of the new USS Enterprise
+
+409
+00:28:43,766 --> 00:28:46,200
+to which I have been assigned
+as first officer.
+
+410
+00:28:46,235 --> 00:28:48,169
+Meanwhile,
+I've been asked to visit
+
+411
+00:28:48,204 --> 00:28:51,172
+the Farpoint administrator's
+office in the old city.
+
+412
+00:28:51,207 --> 00:28:52,573
+Ah, Commander Riker.
+
+413
+00:28:52,608 --> 00:28:54,275
+I thought you'd want to know
+
+414
+00:28:54,310 --> 00:28:56,811
+we've still no word
+from your vessel.
+
+415
+00:28:56,846 --> 00:28:58,946
+I trust we've made your
+waiting comfortable?
+
+416
+00:28:58,981 --> 00:29:01,749
+Luxurious is more like it.
+
+417
+00:29:01,784 --> 00:29:03,050
+Good.
+
+418
+00:29:04,020 --> 00:29:05,519
+Good.
+
+419
+00:29:05,555 --> 00:29:08,422
+Would I seem ungrateful
+if I asked for some information?
+
+420
+00:29:08,458 --> 00:29:09,790
+Anything.
+
+421
+00:29:09,826 --> 00:29:12,026
+Fascinating
+the advanced materials used
+
+422
+00:29:12,061 --> 00:29:14,061
+in constructing
+this space station.
+
+423
+00:29:14,097 --> 00:29:17,031
+Your energy surplus must be
+as abundant as I've heard.
+
+424
+00:29:17,066 --> 00:29:18,332
+Geothermal energy
+
+425
+00:29:18,367 --> 00:29:20,301
+is one of the great blessings
+of this planet.
+
+426
+00:29:20,336 --> 00:29:22,570
+I'll have all the details
+of that sent to your quarters.
+
+427
+00:29:22,605 --> 00:29:25,840
+Thank you, but it still
+seems incredible to me
+
+428
+00:29:25,875 --> 00:29:29,510
+that you could've constructed
+this station so rapidly
+
+429
+00:29:29,545 --> 00:29:32,847
+and so... and so perfectly
+suited to our needs.
+
+430
+00:29:32,882 --> 00:29:35,449
+Would you care for
+an Earth delicacy, Commander?
+
+431
+00:29:36,986 --> 00:29:39,019
+Well, if there's
+an apple...
+
+432
+00:29:39,055 --> 00:29:41,622
+I'm sorry, Commander.
+
+433
+00:29:41,657 --> 00:29:42,857
+Oh, it doesn't matter.
+
+434
+00:29:42,892 --> 00:29:44,825
+What I was saying was...
+
+435
+00:29:44,861 --> 00:29:46,393
+I'll be damned.
+
+436
+00:29:46,429 --> 00:29:48,462
+Ah, yes.
+
+437
+00:29:48,498 --> 00:29:51,398
+There was another
+selection here.
+
+438
+00:29:51,434 --> 00:29:55,970
+Groppler, I could have sworn
+this wasn't here a minute ago.
+
+439
+00:29:56,005 --> 00:29:59,507
+And did your failure to notice
+it make it unwelcome?
+
+440
+00:29:59,542 --> 00:30:03,043
+Not at all, Groppler.
+
+441
+00:30:03,079 --> 00:30:05,045
+I trust it will be the same
+
+442
+00:30:05,081 --> 00:30:06,413
+with Farpoint Station,
+Commander.
+
+443
+00:30:06,449 --> 00:30:09,083
+A few easily answered questions
+about it
+
+444
+00:30:09,118 --> 00:30:12,853
+won't make Starfleet
+appreciate it less.
+
+445
+00:30:12,889 --> 00:30:14,822
+And it's delicious.
+Thank you.
+
+446
+00:30:14,857 --> 00:30:16,857
+Good morning,
+Groppler Zorn.
+
+447
+00:30:16,893 --> 00:30:18,325
+Good morning.
+
+448
+00:30:26,269 --> 00:30:29,670
+You have been told
+not to do that.
+
+449
+00:30:29,705 --> 00:30:32,039
+Why can't you understand?
+
+450
+00:30:32,074 --> 00:30:34,408
+It will arouse their suspicion
+
+451
+00:30:34,443 --> 00:30:38,913
+and if that happens,
+we will have to punish you.
+
+452
+00:30:38,948 --> 00:30:40,014
+We will.
+
+453
+00:30:40,049 --> 00:30:42,283
+I promise you.
+
+454
+00:30:50,193 --> 00:30:53,594
+RIKER:
+Dr. Crusher!
+
+455
+00:30:56,199 --> 00:30:58,098
+Mother.
+
+456
+00:30:58,134 --> 00:30:59,466
+It's Commander Riker.
+
+457
+00:30:59,502 --> 00:31:01,068
+Hello, Wes. Enjoying
+Farpoint Station?
+
+458
+00:31:01,103 --> 00:31:02,603
+Yes, sir.
+
+459
+00:31:02,638 --> 00:31:04,638
+I saw you. I thought
+I might join you
+for a stroll.
+
+460
+00:31:04,674 --> 00:31:07,007
+Actually, we were
+about to do some shopping.
+
+461
+00:31:07,043 --> 00:31:10,010
+I've been meaning to
+visit the mall myself.
+
+462
+00:31:10,046 --> 00:31:11,478
+Of course.
+
+463
+00:31:13,115 --> 00:31:15,049
+If you're wondering
+about mom
+
+464
+00:31:15,084 --> 00:31:17,685
+Commander Riker,
+she's not unfriendly.
+
+465
+00:31:17,720 --> 00:31:19,987
+She's just shy around
+men she doesn't know.
+
+466
+00:31:20,022 --> 00:31:21,188
+Wesley.
+
+467
+00:31:21,224 --> 00:31:23,657
+I believe that means
+he would like us to be friends.
+
+468
+00:31:23,693 --> 00:31:24,925
+Oh, I'm willing,
+Doctor.
+
+469
+00:31:24,961 --> 00:31:27,428
+Although we're
+not officially part
+of the Enterprise
+
+470
+00:31:27,463 --> 00:31:29,363
+I thought there
+might be something
+
+471
+00:31:29,398 --> 00:31:31,198
+useful we could do
+while we wait.
+
+472
+00:31:31,234 --> 00:31:32,633
+Useful? How, Commander?
+
+473
+00:31:32,668 --> 00:31:34,702
+Investigating some things
+that I've noticed
+
+474
+00:31:34,737 --> 00:31:36,503
+since I've been here.
+The last was...
+
+475
+00:31:36,539 --> 00:31:37,905
+Gold would be
+lovely with this.
+
+476
+00:31:37,940 --> 00:31:39,273
+I had asked for an apple...
+
+477
+00:31:39,308 --> 00:31:41,575
+I am sure, Commander,
+there are reasons
+for a first officer
+
+478
+00:31:41,611 --> 00:31:42,776
+to want to demonstrate
+
+479
+00:31:42,812 --> 00:31:44,478
+his energy and alertness
+to a new captain
+
+480
+00:31:44,513 --> 00:31:46,313
+but since my duty
+and interests
+
+481
+00:31:46,349 --> 00:31:49,049
+are outside the
+command structure...
+
+482
+00:31:50,920 --> 00:31:53,354
+Isn't it remarkable
+
+483
+00:31:53,389 --> 00:31:58,192
+he happened to have
+exactly what you asked for?
+
+484
+00:31:58,227 --> 00:31:59,526
+Thank you.
+
+485
+00:31:59,562 --> 00:32:02,096
+I'll take
+the entire bolt.
+
+486
+00:32:02,131 --> 00:32:05,566
+Send it to our starship
+when it arrives
+
+487
+00:32:05,601 --> 00:32:08,235
+charge to Dr. Crusher.
+
+488
+00:32:14,844 --> 00:32:16,777
+Let's see,
+where were we?
+
+489
+00:32:16,812 --> 00:32:18,779
+I was accusing you
+of inventing work
+
+490
+00:32:18,814 --> 00:32:20,814
+in order to curry favor
+with our new captain.
+
+491
+00:32:20,850 --> 00:32:21,882
+I apologize.
+
+492
+00:32:21,917 --> 00:32:24,184
+Mom, that gold pattern
+wasn't there.
+
+493
+00:32:24,220 --> 00:32:25,886
+Maybe this
+is something
+
+494
+00:32:25,921 --> 00:32:28,155
+Jean-Luc would
+like looked into.
+
+495
+00:32:28,190 --> 00:32:29,757
+Jean-Luc Picard?
+
+496
+00:32:29,792 --> 00:32:31,625
+You know the Captain.
+
+497
+00:32:31,661 --> 00:32:33,360
+When I was little
+
+498
+00:32:33,396 --> 00:32:36,563
+he brought my father's body
+home to us.
+
+499
+00:32:36,599 --> 00:32:39,767
+Yes, Wes--
+long, long ago.
+
+500
+00:32:39,802 --> 00:32:42,936
+A pleasure to meet you,
+Commander.
+
+501
+00:32:42,972 --> 00:32:44,071
+You will excuse us.
+
+502
+00:32:44,106 --> 00:32:45,439
+My pleasure, Doctor.
+
+503
+00:32:45,474 --> 00:32:46,040
+Wes.
+
+504
+00:32:46,075 --> 00:32:46,807
+Sir?
+
+505
+00:32:46,842 --> 00:32:48,575
+See you on board.
+
+506
+00:32:48,611 --> 00:32:50,811
+Yes, sir.
+
+507
+00:32:50,846 --> 00:32:52,813
+Sir, the Enterprise
+is arriving, but...
+
+508
+00:32:52,848 --> 00:32:54,782
+Is this an official report,
+Lieutenant?
+
+509
+00:32:54,817 --> 00:32:56,216
+Sorry, Commander.
+
+510
+00:32:56,252 --> 00:32:57,484
+Sir, Lieutenant La Forge
+
+511
+00:32:57,520 --> 00:32:59,186
+reporting
+the Enterprise arriving
+
+512
+00:32:59,221 --> 00:33:01,021
+but without
+the saucer section, sir.
+
+513
+00:33:01,057 --> 00:33:03,223
+Stardrive section only?
+What happened?
+
+514
+00:33:03,259 --> 00:33:05,259
+I don't know, sir.
+Captain Picard has
+signaled for you
+
+515
+00:33:05,294 --> 00:33:06,360
+to beam up immediately.
+
+516
+00:33:06,395 --> 00:33:08,762
+Our new Captain
+doesn't waste time.
+
+517
+00:33:08,798 --> 00:33:09,763
+It's a good idea.
+
+518
+00:33:09,799 --> 00:33:10,898
+Thank you, Lieutenant.
+
+519
+00:33:10,933 --> 00:33:12,099
+Aye, sir.
+
+520
+00:33:14,437 --> 00:33:15,703
+Enterprise
+
+521
+00:33:15,738 --> 00:33:18,906
+this is Commander Riker
+at Farpoint Station
+
+522
+00:33:18,941 --> 00:33:20,941
+standing by to beam up.
+
+523
+00:33:38,026 --> 00:33:40,159
+Lieutenant Yar
+of Security, sir.
+
+524
+00:33:40,195 --> 00:33:44,130
+Captain Picard will see
+you on the Battle Bridge.
+
+525
+00:33:46,034 --> 00:33:48,401
+With the saucer gone,
+can I assume that
+
+526
+00:33:48,436 --> 00:33:51,404
+something interesting
+happened on the way here?
+
+527
+00:33:51,439 --> 00:33:53,106
+Battle Bridge.
+
+528
+00:33:53,141 --> 00:33:56,276
+That's for the Captain
+to explain, sir.
+
+529
+00:33:56,311 --> 00:33:58,478
+Do we have clearance?
+
+530
+00:33:58,513 --> 00:34:00,914
+Aye, sir,
+into standard
+parking orbit.
+
+531
+00:34:00,949 --> 00:34:02,649
+Make it so.
+
+532
+00:34:02,684 --> 00:34:05,084
+Commander Riker, sir.
+
+533
+00:34:06,221 --> 00:34:09,589
+Riker, W.T.,
+reporting as ordered, sir.
+
+534
+00:34:09,624 --> 00:34:11,257
+Is the viewer ready?
+
+535
+00:34:11,293 --> 00:34:12,759
+All set up, sir.
+
+536
+00:34:12,794 --> 00:34:14,193
+We'll first bring you
+up to date
+
+537
+00:34:14,229 --> 00:34:16,930
+on a little adventure
+we had on our way
+here, Commander.
+
+538
+00:34:16,965 --> 00:34:19,198
+Then we'll talk.
+
+539
+00:34:24,039 --> 00:34:27,140
+Welcome aboard.
+
+540
+00:34:28,209 --> 00:34:29,709
+This way, sir.
+
+541
+00:34:42,390 --> 00:34:44,090
+Thou art directed to return
+
+542
+00:34:44,125 --> 00:34:46,793
+to thine own
+solar system immediately.
+
+543
+00:34:48,897 --> 00:34:53,766
+Go back, or thou shalt
+most certainly die.
+
+544
+00:34:53,802 --> 00:34:55,468
+But you can't deny
+that you're still
+
+545
+00:34:55,503 --> 00:34:57,070
+a dangerous,
+savage child race.
+
+546
+00:34:57,105 --> 00:34:59,339
+Message from the
+saucer module, sir.
+
+547
+00:34:59,374 --> 00:35:01,507
+It will arrive here
+in 51 minutes.
+
+548
+00:35:01,543 --> 00:35:04,644
+Inform them we'll connect
+as soon as they arrive
+
+549
+00:35:04,679 --> 00:35:07,280
+and send the Commander to me
+when he's finished.
+
+550
+00:35:07,315 --> 00:35:09,315
+YAR:
+Yes, sir.
+
+551
+00:35:11,987 --> 00:35:14,053
+( door chime )
+Come.
+
+552
+00:35:23,531 --> 00:35:26,399
+Not exactly a
+run-of-the-mill
+happening, Captain.
+
+553
+00:35:26,434 --> 00:35:28,067
+It seems we're alive
+
+554
+00:35:28,103 --> 00:35:32,238
+only because we have been
+placed on probation--
+
+555
+00:35:32,273 --> 00:35:34,641
+a very serious
+kind of probation.
+
+556
+00:35:34,676 --> 00:35:35,842
+( beeping )
+
+557
+00:35:35,877 --> 00:35:37,577
+Go.
+
+558
+00:35:37,612 --> 00:35:40,580
+DATA:
+The saucer module now
+entering orbit with us, sir.
+
+559
+00:35:40,615 --> 00:35:42,148
+Acknowledged.
+
+560
+00:35:42,183 --> 00:35:45,151
+Commander Riker will conduct
+a manual docking.
+
+561
+00:35:45,186 --> 00:35:47,320
+Picard out.
+
+562
+00:35:47,355 --> 00:35:48,521
+Sir?
+
+563
+00:35:48,556 --> 00:35:50,223
+You've reported in,
+haven't you?
+
+564
+00:35:50,258 --> 00:35:51,357
+You are qualified?
+
+565
+00:35:51,393 --> 00:35:52,492
+Yes, sir.
+
+566
+00:35:52,527 --> 00:35:54,494
+Then I mean now, Commander.
+
+567
+00:36:07,275 --> 00:36:11,344
+You say you will be doing
+this manually, sir?
+
+568
+00:36:11,379 --> 00:36:13,446
+No automation?
+
+569
+00:36:13,481 --> 00:36:15,548
+As ordered.
+
+570
+00:36:33,668 --> 00:36:36,135
+Velocity to one-half meter
+per second.
+
+571
+00:36:40,575 --> 00:36:44,977
+Adjust pitch angle
+negative three degrees.
+
+572
+00:36:52,454 --> 00:36:54,887
+Watch your roll angle, conn.
+
+573
+00:36:57,792 --> 00:37:01,627
+All stations
+prepare for reconnection.
+
+574
+00:37:09,838 --> 00:37:11,804
+Thrusters to station keeping.
+
+575
+00:37:11,840 --> 00:37:13,339
+All velocities zero.
+
+576
+00:37:13,374 --> 00:37:15,908
+Her inertia should
+do the job now.
+
+577
+00:37:19,314 --> 00:37:20,546
+Lock up...
+
+578
+00:37:20,582 --> 00:37:22,582
+now.
+
+579
+00:37:45,240 --> 00:37:46,640
+I see in your file
+
+580
+00:37:46,642 --> 00:37:48,708
+that Captain Desoto
+thinks very highly of you.
+
+581
+00:37:49,111 --> 00:37:50,977
+One curious thing, however.
+
+582
+00:37:51,013 --> 00:37:54,281
+You refused to let him
+beam down to Altair III.
+
+583
+00:37:54,316 --> 00:37:55,782
+In my opinion, sir
+
+584
+00:37:55,818 --> 00:37:59,286
+Altair III was too dangerous
+to risk exposing the Captain.
+
+585
+00:37:59,321 --> 00:38:00,454
+I see.
+
+586
+00:38:00,489 --> 00:38:03,590
+A Captain's rank
+means nothing to you.
+
+587
+00:38:03,625 --> 00:38:05,392
+Rather the reverse, sir
+
+588
+00:38:05,427 --> 00:38:08,795
+but a Captain's life means
+a great deal more to me.
+
+589
+00:38:08,831 --> 00:38:10,730
+Isn't it just possible
+
+590
+00:38:10,766 --> 00:38:14,000
+that you don't get to be
+a Starfleet Captain
+
+591
+00:38:14,036 --> 00:38:18,171
+without knowing whether
+it's safe to beam down or not?
+
+592
+00:38:18,207 --> 00:38:22,075
+Isn't it a little presumptuous
+of a first officer
+
+593
+00:38:22,110 --> 00:38:25,045
+to second-guess
+his Captain's judgment?
+
+594
+00:38:25,080 --> 00:38:28,582
+Permission to speak
+candidly, sir?
+
+595
+00:38:28,617 --> 00:38:30,350
+Always.
+
+596
+00:38:33,021 --> 00:38:35,222
+Having been
+a first officer yourself
+
+597
+00:38:35,257 --> 00:38:37,991
+you know that assuming
+that responsibility
+
+598
+00:38:38,026 --> 00:38:39,426
+must, by definition
+
+599
+00:38:39,461 --> 00:38:41,394
+include the safety
+of the Captain.
+
+600
+00:38:41,430 --> 00:38:44,564
+I have no problem with following
+any rules you lay down--
+
+601
+00:38:44,600 --> 00:38:46,633
+short of compromising
+your safety.
+
+602
+00:38:46,668 --> 00:38:49,369
+And you don't intend
+to back off from that position?
+
+603
+00:38:49,404 --> 00:38:51,538
+No, sir.
+
+604
+00:38:52,908 --> 00:38:55,442
+One further thing.
+
+605
+00:38:56,778 --> 00:38:58,078
+A special favor.
+
+606
+00:38:58,113 --> 00:38:59,479
+Anything, sir.
+
+607
+00:38:59,515 --> 00:39:02,315
+Using the same strength
+you showed with Captain Desoto
+
+608
+00:39:02,351 --> 00:39:04,718
+I would appreciate it
+if you could you keep me
+
+609
+00:39:04,753 --> 00:39:07,053
+from making
+an ass of myself with children.
+
+610
+00:39:07,089 --> 00:39:08,388
+Sir?
+
+611
+00:39:08,423 --> 00:39:09,956
+I'm not a family man, Riker
+
+612
+00:39:09,992 --> 00:39:13,393
+and yet Starfleet has given me
+a ship with children aboard.
+
+613
+00:39:13,428 --> 00:39:14,961
+Yes, sir.
+
+614
+00:39:14,997 --> 00:39:20,333
+And I... I don't feel
+comfortable with children
+
+615
+00:39:20,369 --> 00:39:23,904
+but since a Captain needs
+an image of geniality
+
+616
+00:39:23,939 --> 00:39:28,108
+you're to see
+that's what I project.
+
+617
+00:39:28,143 --> 00:39:29,943
+Aye, sir.
+
+618
+00:39:29,978 --> 00:39:35,248
+Welcome to the Enterprise,
+Commander Riker.
+
+619
+00:39:56,471 --> 00:39:58,505
+Yes, sir?
+
+620
+00:39:58,540 --> 00:40:00,173
+Where will I find
+Commander Data?
+
+621
+00:40:00,208 --> 00:40:02,542
+Commander Data is
+on special assignment, sir.
+
+622
+00:40:02,578 --> 00:40:04,044
+He's using our shuttlecraft
+
+623
+00:40:04,079 --> 00:40:06,179
+to transfer an admiral
+over to the Hood.
+
+624
+00:40:06,214 --> 00:40:07,347
+An admiral?
+
+625
+00:40:07,382 --> 00:40:08,481
+He's been aboard
+all day, sir
+
+626
+00:40:08,517 --> 00:40:10,116
+checking over medical layout.
+
+627
+00:40:10,152 --> 00:40:12,519
+Why a shuttlecraft?
+Why wouldn't he just beam over?
+
+628
+00:40:12,554 --> 00:40:14,287
+I suppose he could, sir
+
+629
+00:40:14,323 --> 00:40:17,157
+but the Admiral's
+a rather... remarkable man.
+
+630
+00:40:17,192 --> 00:40:18,625
+Have you got some reason
+
+631
+00:40:18,660 --> 00:40:21,361
+you want my atoms
+scattered all over space, boy?
+
+632
+00:40:21,396 --> 00:40:22,929
+No, sir, but
+at your age, sir
+
+633
+00:40:22,965 --> 00:40:24,564
+I thought you shouldn't
+have to put up
+
+634
+00:40:24,600 --> 00:40:26,766
+with the time and trouble
+of a shuttlecraft.
+
+635
+00:40:26,802 --> 00:40:28,602
+Hold it right there, boy.
+
+636
+00:40:28,637 --> 00:40:29,603
+Sir?
+
+637
+00:40:29,671 --> 00:40:30,971
+What about my age?
+
+638
+00:40:31,006 --> 00:40:34,307
+Sorry, sir,
+if that subject troubles you.
+
+639
+00:40:34,343 --> 00:40:35,709
+Troubles me?
+
+640
+00:40:35,744 --> 00:40:39,512
+What's so damned troublesome
+about not having died?
+
+641
+00:40:39,581 --> 00:40:42,115
+How old do you think
+I am, anyway?
+
+642
+00:40:42,150 --> 00:40:45,385
+137 years, Admiral,
+according to Starfleet records.
+
+643
+00:40:45,420 --> 00:40:51,191
+Explain how you remember that
+so exactly.
+
+644
+00:40:51,226 --> 00:40:53,793
+I remember every fact
+I'm exposed to, sir.
+
+645
+00:40:57,566 --> 00:41:00,200
+I don't see no points
+on your ears, boy
+
+646
+00:41:00,235 --> 00:41:02,869
+but you sound like a Vulcan.
+
+647
+00:41:02,904 --> 00:41:04,371
+No, sir.
+
+648
+00:41:04,406 --> 00:41:07,507
+I am an android.
+
+649
+00:41:07,542 --> 00:41:10,343
+Hmm...
+
+650
+00:41:10,379 --> 00:41:13,613
+...almost as bad.
+
+651
+00:41:13,649 --> 00:41:15,715
+I thought it was
+generally accepted, sir
+
+652
+00:41:15,751 --> 00:41:19,285
+that Vulcans are an advanced
+and most honorable race.
+
+653
+00:41:19,321 --> 00:41:21,021
+They are, they are.
+
+654
+00:41:21,056 --> 00:41:24,024
+And damn annoying at times.
+
+655
+00:41:24,059 --> 00:41:25,191
+Yes, sir.
+
+656
+00:41:25,227 --> 00:41:27,260
+Well, this is
+a new ship
+
+657
+00:41:27,295 --> 00:41:29,763
+but she's got
+the right name.
+
+658
+00:41:29,798 --> 00:41:32,632
+Now you remember
+that, you hear?
+
+659
+00:41:32,668 --> 00:41:34,067
+I will, sir.
+
+660
+00:41:34,102 --> 00:41:37,737
+You treat her like a lady
+
+661
+00:41:37,773 --> 00:41:41,107
+and she'll always
+bring you home.
+
+662
+00:42:00,328 --> 00:42:02,362
+Did you signal the Hood,
+Commander Riker?
+
+663
+00:42:02,397 --> 00:42:05,031
+Your exact message:
+Bon voyage, mon ami.
+
+664
+00:42:05,067 --> 00:42:06,866
+Ah, what was the reply,
+computer?
+
+665
+00:42:06,902 --> 00:42:10,070
+Q:
+You're wasting time, Captain.
+
+666
+00:42:10,105 --> 00:42:12,272
+Or did you think I was gone?
+
+667
+00:42:12,307 --> 00:42:14,140
+Lieutenant!
+
+668
+00:42:15,877 --> 00:42:18,878
+Do you intend to blast a hole
+in the viewer?
+
+669
+00:42:20,115 --> 00:42:21,948
+If the purpose of this
+
+670
+00:42:21,983 --> 00:42:24,117
+is to test humans,
+Your Honor
+
+671
+00:42:24,152 --> 00:42:27,153
+we must proceed
+in our own way.
+
+672
+00:42:27,189 --> 00:42:29,889
+You are dilatory.
+You have 24 hours.
+
+673
+00:42:29,925 --> 00:42:31,324
+Any further delay
+
+674
+00:42:31,359 --> 00:42:34,961
+and you risk summary judgment
+against you, Captain.
+
+675
+00:42:36,431 --> 00:42:39,165
+What do we do now, Captain,
+with them monitoring
+
+676
+00:42:39,201 --> 00:42:41,101
+our every move
+and every word?
+
+677
+00:42:41,136 --> 00:42:44,938
+We do exactly what we'd do
+if this Q never existed.
+
+678
+00:42:46,141 --> 00:42:48,108
+If we're going to be damned
+
+679
+00:42:48,143 --> 00:42:51,845
+let's be damned
+for what we really are.
+
