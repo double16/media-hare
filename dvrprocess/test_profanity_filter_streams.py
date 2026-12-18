@@ -141,6 +141,9 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
 
     def setUp(self) -> None:
         logging.getLogger().setLevel(logging.DEBUG)
+        self.enterContext(patch.object(profanity_filter.os, 'nice', return_value=0))
+        workdir = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch.object(config, 'get_work_dir', return_value=workdir))
         tools.mock_all()
         self.whisper = Mock()
         self.enterContext(patch.object(profanity_filter, 'lazy_get_whisper_models', return_value=[self.whisper]))

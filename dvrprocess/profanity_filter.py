@@ -1082,9 +1082,7 @@ def need_original_subtitle_ocr(subtitle_original: dict, media_duration: float, f
     :param has_image_subtitle: the file has an image-based (bluray/dvd_subtitle) subtitle stream
     :return: True to perform OCR
     """
-    if ocr_marker_stale and has_image_subtitle and (
-            not subtitle_original or subtitle_original.get(constants.K_TAGS, {}).get(
-                constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION)):
+    if ocr_marker_stale and has_image_subtitle:
         # Bumping OCR_SUBTITLE_VERSION re-OCRs every image-based subtitle
         return True
     if not subtitle_original:
@@ -1240,12 +1238,11 @@ def ocr_subtitle_bitmap_to_srt(input_info, temp_base, language=None, verbose=Fal
         if verbose:
             logger.info(tools.ffmpeg.array_as_command(extract_command))
         tools.ffmpeg.run(extract_command, check=True)
-        # Add an idx file to remove transparency. OCR doesn't like transparency.
+        # seconv generates the VobSub index and palette during demuxing.
         subtitle_idx_filename = f"{temp_base}.idx"
         if not debug:
             common.TEMPFILENAMES.append(subtitle_idx_filename)
-        width, height = common.get_video_width_height(input_info)
-        create_subtitle_idx_file(subtitle_idx_filename, width, height)
+            common.TEMPFILENAMES.append(f"{temp_base}.sub")
 
     if subtitle_filename is None:
         return None
@@ -4048,16 +4045,6 @@ def _fix_subtitle_audio_alignment_legacy(subtitle_inout: Union[AssFile, SubRipFi
     align_progress.stop()
 
     return changed, stats_str
-
-
-def create_subtitle_idx_file(subtitle_idx_filename: str, width: int, height: int):
-    with open(subtitle_idx_filename, 'wt') as idx_file:
-        # https://wiki.multimedia.cx/index.php?title=VOBsub
-        idx_file.write(f"""# VobSub index file, v7 (do not modify this line!)
-size: {width}x{height}
-palette: 000000, 828282, 828282, 828282, 828282, 828282, 828282, ffffff, 828282, bababa, 828282, 828282, 828282, 828282, 828282, 828282
-custom colors: ON, tridx: 1000, colors: 000000, ffffff, 000000, 000000
-""")
 
 
 def profanity_filter_cli(argv) -> int:

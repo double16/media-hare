@@ -2,9 +2,16 @@
 
 set -e
 
+SECONV=/usr/share/subtitle-edit/seconv
+SETTINGS=/usr/share/subtitle-edit/Settings.json
+if [[ ! -x "$SECONV" && -x /usr/local/bin/seconv ]]; then
+    SECONV=/usr/local/bin/seconv
+    SETTINGS=/usr/local/bin/Settings.json
+fi
+
 # Support version check
 if [[ "$1" == "--version" ]]; then
-    /usr/share/subtitle-edit/seconv --version
+    "$SECONV" --version
     exit 0
 fi
 
@@ -15,9 +22,16 @@ if ! [[ -e "${FILE}" ]]; then
     FILE="${PWD0}/${FILE}"
 fi
 
+# DVD program streams must first be demuxed to a VobSub pair. PGS .sup
+# files can be passed directly to the OCR converter.
+if [[ "${FILE##*.}" == "vob" ]]; then
+    "$SECONV" "${FILE}" VobSub --overwrite --no-language-suffix
+    FILE="${FILE%.*}.sub"
+fi
+
 # Use seconv v5 (native)
-/usr/share/subtitle-edit/seconv "${FILE}" subrip \
-    --settings:/usr/share/subtitle-edit/Settings.json \
+"$SECONV" "${FILE}" subrip \
+    --settings:"$SETTINGS" \
     --ocr-engine:tesseract \
     --fix-common-errors \
     --merge-same-time-codes \
