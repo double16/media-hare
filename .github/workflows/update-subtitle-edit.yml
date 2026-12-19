@@ -31,18 +31,60 @@ jobs:
           CURRENT_VERSION=$(grep 'ARG SUBTITLE_EDIT_VERSION=' Dockerfile | cut -d'=' -f2)
           echo "current_version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
 
+      - name: Check release assets
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
+        run: |
+          assets=$(gh release view "$RELEASE_TAG" --repo SubtitleEdit/subtitleedit --json assets --jq '.assets[].name')
+          for asset in SubtitleEdit-Linux-x64.tar.gz SeConv-Linux-x64.tar.gz SeConv-macOS-ARM64.zip SeConv-macOS-x64.zip; do
+            if ! grep -Fxq -- "$asset" <<< "$assets"; then
+              echo "::error::Subtitle Edit $RELEASE_TAG is missing $asset"
+              exit 1
+            fi
+          done
+
       - name: Smoke test new version
         if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        env:
+          RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
         run: |
           mkdir -p subtitle-edit-bin
-          curl -L "https://github.com/SubtitleEdit/subtitleedit/releases/download/${{ steps.get_version.outputs.latest_version }}/SeConv-Linux-x64.tar.gz" | tar -xz -C subtitle-edit-bin
-          # Run seconv --version as a basic smoke test
+          curl -fsSL "https://github.com/SubtitleEdit/subtitleedit/releases/download/$RELEASE_TAG/SeConv-Linux-x64.tar.gz" -o subtitle-edit-bin/seconv.tar.gz
+          tar -xzf subtitle-edit-bin/seconv.tar.gz -C subtitle-edit-bin
           ./subtitle-edit-bin/seconv --version
 
-      - name: Update Dockerfile
+      - name: Update Dockerfile and contributor guide
         if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        env:
+          CURRENT_TAG: ${{ steps.current_version.outputs.current_version }}
+          RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
         run: |
-          sed -i "s/ARG SUBTITLE_EDIT_VERSION=${{ steps.current_version.outputs.current_version }}/ARG SUBTITLE_EDIT_VERSION=${{ steps.get_version.outputs.latest_version }}/" Dockerfile
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          current = os.environ["CURRENT_TAG"]
+          release = os.environ["RELEASE_TAG"]
+          replacements = {
+              "Dockerfile": f"ARG SUBTITLE_EDIT_VERSION={current}",
+              "CONTRIBUTING.md": (
+                  f"[Subtitle Edit {current}]"
+                  f"(https://github.com/SubtitleEdit/subtitleedit/releases/tag/{current})"
+              ),
+          }
+          updated_files = {}
+          for filename, old in replacements.items():
+              path = Path(filename)
+              contents = path.read_text()
+              if contents.count(old) != 1:
+                  raise SystemExit(f"Expected one Subtitle Edit reference to {current} in {filename}")
+              updated_files[path] = contents.replace(old, old.replace(current, release), 1)
+
+          for path, contents in updated_files.items():
+              path.write_text(contents)
+          PY
 
       - name: Create Pull Request
         if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
@@ -50,15 +92,18 @@ jobs:
         with:
           commit-message: "chore: update Subtitle-Edit to ${{ steps.get_version.outputs.latest_version }}"
           title: "Update Subtitle-Edit to ${{ steps.get_version.outputs.latest_version }}"
+          add-paths: |
+            Dockerfile
+            CONTRIBUTING.md
           body: |
             A new version of Subtitle-Edit is available.
             Latest version: ${{ steps.get_version.outputs.latest_version }}
             Current version: ${{ steps.current_version.outputs.current_version }}
             
-            This PR updates the `SUBTITLE_EDIT_VERSION` in the `Dockerfile`.
+            This PR updates the Dockerfile pin and the matching SeConv download link in CONTRIBUTING.md.
             
             **Smoke Test Result:**
-            The `seconv --version` command was successfully executed for the new version during the update check.
+            The release includes both macOS SeConv ZIPs and the Linux x64 assets used by the container. The Linux SeConv binary passed `seconv --version`.
           branch: update-subtitle-edit
           base: main
           delete-branch: true

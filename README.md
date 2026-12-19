@@ -102,6 +102,9 @@ services:
 
 ## Development Recommendation
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for native macOS setup, the Subtitle
+Edit CLI installation, and test commands.
+
 You'll need to place `media-hare.ini` into your workspace directory.
 
 - Mount media folder to /path/to/media

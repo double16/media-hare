@@ -12,3 +12,9 @@ brew "buildkit"
 cask "losslesscut"
 cask "subtitle-edit"
 
+
+# Native media processing and subtitle OCR
+brew "ffmpeg"
+brew "ccextractor"
+brew "mkvtoolnix"
+brew "tesseract"
