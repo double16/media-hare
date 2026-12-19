@@ -153,8 +153,33 @@ ccextractor = CCExtractorProcInvoker()
 class SubtitleEditProcInvoker(SubprocessProcInvoker):
     pct_matcher = re.compile(r'([0-9]{1,3})\s*%')
 
+    def find_command(self):
+        installed = '/usr/local/bin/subtitle-edit'
+        if os.path.isfile(installed) and os.access(installed, os.X_OK):
+            return installed
+
+        directory = os.path.dirname(os.path.abspath(__file__))
+        while True:
+            candidate = os.path.join(directory, self.command_basename)
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                return candidate
+            parent = os.path.dirname(directory)
+            if parent == directory:
+                return super().find_command()
+            directory = parent
+
+    @classmethod
+    def version_parser(cls, path):
+        # seconv --version output is like "Subtitle Edit 5.3.0"
+        try:
+            output = subprocess.check_output([path, '--version'], text=True)
+            m = re.search(r"Subtitle Edit ([\d.]+)", output)
+            return m[1] if m else output.strip()
+        except Exception:
+            return "0.0.0"
+
     def __init__(self):
-        super().__init__('subtitle-edit', version_target=['4.0.10'])
+        super().__init__('subtitle-edit', version_parser=SubtitleEditProcInvoker.version_parser, version_target=['5.'])
 
     def _run(self, arguments: list[str], kwargs) -> int:
         if kwargs.get('capture_output', None) is True:

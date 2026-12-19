@@ -15,7 +15,16 @@ def _load_profanity_filter_apply():
     return module
 
 
+def _load_profanity_filter():
+    path = pathlib.Path(__file__).with_name('profanity_filter.py')
+    spec = importlib.util.spec_from_file_location('profanity_filter', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 profanity_filter_apply = _load_profanity_filter_apply()
+profanity_filter = _load_profanity_filter()
 
 
 class MediaItem:
@@ -47,7 +56,35 @@ class ProfanityFilterApplyTest(unittest.TestCase):
     def _config_change_item(self, name='config-change'):
         tags = dict(self.current_tags)
         tags[self.constants.K_FILTER_HASH] = 'old-hash'
+        tags[self.constants.K_OCR_SUBTITLE_VERSION] = str(profanity_filter.OCR_SUBTITLE_VERSION)
         return MediaItem(name, tags)
+
+    def test_is_filter_version_outdated_ocr_marker(self):
+        current_version = str(profanity_filter.OCR_SUBTITLE_VERSION)
+        base = {
+            self.constants.K_FILTER_HASH: 'current-hash',
+            self.constants.K_FILTER_VERSION: '999',
+        }
+
+        missing_tag_tags = dict(base)
+        self.assertTrue(profanity_filter.is_filter_version_outdated(missing_tag_tags))
+
+        stale_tag_tags = dict(base)
+        stale_tag_tags[self.constants.K_OCR_SUBTITLE_VERSION] = str(profanity_filter.OCR_SUBTITLE_VERSION - 1)
+        self.assertTrue(profanity_filter.is_filter_version_outdated(stale_tag_tags))
+
+        current_tag_tags = dict(base)
+        current_tag_tags[self.constants.K_OCR_SUBTITLE_VERSION] = current_version
+        self.assertFalse(profanity_filter.is_filter_version_outdated(current_tag_tags))
+
+        future_tag_tags = dict(base)
+        future_tag_tags[self.constants.K_OCR_SUBTITLE_VERSION] = str(profanity_filter.OCR_SUBTITLE_VERSION + 1)
+        self.assertFalse(profanity_filter.is_filter_version_outdated(future_tag_tags))
+
+        stale_via_audio2text_tags = dict(base)
+        stale_via_audio2text_tags[self.constants.K_OCR_SUBTITLE_VERSION] = current_version
+        stale_via_audio2text_tags[self.constants.K_AUDIO_TO_TEXT_VERSION] = '0'
+        self.assertTrue(profanity_filter.is_filter_version_outdated(stale_via_audio2text_tags))
 
     def test_selector_yields_lower_priority_item_before_scan_completes(self):
         release_scan = threading.Event()

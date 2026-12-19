@@ -1,0 +1,74 @@
+# Contributing to media-hare
+
+## Native development on macOS
+
+From the repository root, install the tools with [Homebrew](https://brew.sh/) and create a Python 3.12 environment. Reuse an existing Python 3.12 `.venv` if you have one.
+
+```sh
+brew bundle install --file=Brewfile
+uv venv --python "$(brew --prefix python@3.12)/bin/python3.12" .venv
+uv pip install --python .venv/bin/python -r requirements.txt -r dev_requirements.txt
+```
+
+### Install the Subtitle Edit CLI
+
+The `subtitle-edit` cask installs the desktop application. Install the separate
+`seconv` command-line converter for native subtitle conversion and OCR.
+Use the release matching `SUBTITLE_EDIT_VERSION` in [Dockerfile](Dockerfile)
+for parity with the container. Open the release's **Assets** and download
+`SeConv-macOS-ARM64.zip` for Apple Silicon or `SeConv-macOS-x64.zip` for
+Intel. The project currently uses [Subtitle Edit v5.3.0](https://github.com/SubtitleEdit/subtitleedit/releases/tag/v5.3.0).
+
+From the repository root, run the following with the downloaded ZIP path.
+Change the archive name for Intel. The repository wrapper looks for
+`/usr/local/bin/seconv` and reads `/usr/local/bin/Settings.json` on macOS.
+Keep a copy of any existing settings you want to retain before replacing them.
+
+```sh
+archive="$HOME/Downloads/SeConv-macOS-ARM64.zip"
+seconv_tmp="$(mktemp -d)"
+unzip "$archive" -d "$seconv_tmp" &&
+  test -f "$seconv_tmp/seconv" &&
+  sudo mkdir -p /usr/local/bin &&
+  sudo install -m 0755 "$seconv_tmp/seconv" /usr/local/bin/seconv &&
+  sudo install -m 0644 "$seconv_tmp/libHarfBuzzSharp.dylib" \
+    "$seconv_tmp/libSkiaSharp.dylib" "$seconv_tmp/libse.xml" /usr/local/bin/ &&
+  sudo install -m 0644 SubtitleEdit-Settings.json /usr/local/bin/Settings.json &&
+  ./subtitle-edit --version
+```
+
+The last command should print the installed version. If macOS blocks the
+downloaded executable, verify its source and use the per-app approval in
+**System Settings → Privacy & Security**.
+
+### LanguageTool and tests
+
+Grammar-aware subtitle processing can use the LanguageTool 6.6 container.
+Start a Docker engine before running Compose. The Brewfile provides the
+Docker client and Compose tooling.
+
+```sh
+docker compose -p mh -f dev-native/docker-compose-langtools.yml up -d
+export LANGUAGE_TOOL_HOST=localhost LANGUAGE_TOOL_PORT=8100
+```
+
+Run tests from `dvrprocess`, as CI does. Start with the relevant test module
+before running the suite.
+
+```sh
+cd dvrprocess
+../.venv/bin/python -m pytest test_subtitleedit.py
+../.venv/bin/python -m pytest .
+```
+
+Run `.venv/bin/ruff check .` from the repository root. For changes that need
+Comskip, use the project container, which builds Comskip from source. For
+container setup and local `media-hare.ini` configuration, see the
+[README](README.md#development-recommendation).
+
+## Media-processing changes
+
+Follow [AGENTS.md](AGENTS.md) for production defaults and subtitle recovery.
+Keep reusable benchmarks and reports in `docs/research` and compare changes
+against a reproducible baseline. For profanity muting, verify that the mute
+covers the target word and preserves adjacent dialogue.

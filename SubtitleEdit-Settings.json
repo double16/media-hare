@@ -1,0 +1,12 @@
+{
+  "General": {
+    "SubtitleLineMaximumLength": 42,
+    "SubtitleMaximumCharactersPerSeconds": 20.0,
+    "SubtitleOptimalCharactersPerSeconds": 15.0,
+    "DialogStyle": "DashBothLinesWithSpace"
+  },
+  "Ocr": {
+    "OcrEngine": "Tesseract",
+    "TesseractLanguage": "eng"
+  }
+}
