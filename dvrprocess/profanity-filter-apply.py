@@ -19,7 +19,9 @@ import requests
 import common
 from common import constants, config, progress
 from find_need_transcode import need_transcode_generator, TranscodeFileInfo
-from profanity_filter import profanity_filter, is_filter_version_outdated, compute_filter_hash
+from profanity_filter import (
+    profanity_filter, is_filter_version_outdated, compute_filter_hash, needs_ocr_with_filter_skipped,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -124,9 +126,15 @@ def __profanity_filter_selector(generator, selectors: Optional[set[ProfanityFilt
                 if stop_event.is_set():
                     break
                 if common.is_truthy(item.tags.get(constants.K_FILTER_SKIP, None)):
-                    continue
-
-                if constants.K_FILTER_HASH not in item.tags:
+                    priority = selector_priority.get(ProfanityFilterSelector.unfiltered)
+                    if priority is None:
+                        continue
+                    streams = item.streams
+                    if streams is None:
+                        streams = common.find_input_info(item.host_file_path, raise_errors=False).get('streams', [])
+                    if not needs_ocr_with_filter_skipped({'streams': streams}, constants.LANGUAGE_ENGLISH):
+                        continue
+                elif constants.K_FILTER_HASH not in item.tags:
                     priority = selector_priority.get(ProfanityFilterSelector.unfiltered)
                 elif is_filter_version_outdated(item.tags):
                     priority = selector_priority.get(ProfanityFilterSelector.new_version)

@@ -159,19 +159,18 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         f.close()
         return result
 
-    def _mock_ffprobe(self, input_info_basename: str, tags: dict[str, str] = None):
+    def _mock_ffprobe(self, input_info_basename: str, tags: dict[str, str] = None, update_streams=None):
         input_info_path = f'../fixtures/{input_info_basename}'
-        if tags:
-            with open(input_info_path, "rt") as f:
-                input_info_json = json.load(f)
-            input_info_json["format"]["tags"].update(tags)
-            fd, input_info_path = tempfile.mkstemp(suffix='.json')
-            os.close(fd)
-            with open(input_info_path, "wt") as f:
-                json.dump(input_info_json, f)
+        input_info = self._read_file(input_info_path)
+        if tags or update_streams:
+            input_info_json = json.loads(input_info)
+            input_info_json["format"]["tags"].update(tags or {})
+            if update_streams:
+                update_streams(input_info_json['streams'])
+            input_info = json.dumps(input_info_json)
 
         tools.ffprobe = proc_invoker.MockProcInvoker('ffprobe', mocks=[
-            {'method_name': 'check_output', 'result': self._read_file(input_info_path)},
+            {'method_name': 'check_output', 'result': input_info},
             {'method_name': 'check_output', 'result': ''}  # closed captions check
         ])
 
@@ -486,13 +485,10 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         os.close(fd)
         self._mock_ffprobe('media_state_unfiltered_sub_orig_image_text.json')
         tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
-            self._mock_ffmpeg_extract_dvdsub,
             self._mock_ffmpeg_extract_audio_for_transcribing("filtered.wav"),
+            self._mock_ffmpeg_extract_subtitle_original("needs_filtered.srt.txt"),
             self._mock_ffmpeg_create_with_filtered_streams(
-                5, mapped_stream_count=9, expected_args=["between(t,4.4,5.125)"]),
-        ])
-        tools.subtitle_edit = proc_invoker.MockProcInvoker('subtitle-edit', mocks=[
-            self._mock_subtitle_edit('needs_filtered.srt.txt')
+                4, mapped_stream_count=9, expected_args=["between(t,4.4,5.125)"]),
         ])
         profanity_filter.do_profanity_filter(mkv_path)
 
@@ -501,12 +497,9 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         os.close(fd)
         self._mock_ffprobe('media_state_unfiltered_sub_orig_image_text.json')
         tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
-            self._mock_ffmpeg_extract_dvdsub,
             self._mock_ffmpeg_extract_audio_for_transcribing("not_filtered.wav"),
-            self._mock_ffmpeg_create_without_masks(5, mapped_stream_count=7, aligned=True),
-        ])
-        tools.subtitle_edit = proc_invoker.MockProcInvoker('subtitle-edit', mocks=[
-            self._mock_subtitle_edit('not_filtered.srt.txt')
+            self._mock_ffmpeg_extract_subtitle_original("not_filtered.srt.txt"),
+            self._mock_ffmpeg_create_without_masks(4, mapped_stream_count=7, aligned=True),
         ])
         profanity_filter.do_profanity_filter(mkv_path)
 
@@ -526,11 +519,29 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         ])
         profanity_filter.do_profanity_filter(mkv_path)
 
+    def test_native_ass_with_bitmap_gets_only_the_file_marker(self):
+        fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
+        os.close(fd)
+        def use_ass(streams):
+            streams[1][constants.K_CODEC_NAME] = constants.CODEC_SUBTITLE_ASS
+
+        self._mock_ffprobe('media_state_unfiltered_sub_orig_image_text.json', {
+            constants.K_FILTER_VERSION: str(profanity_filter.FILTER_VERSION),
+            constants.K_FILTER_HASH: profanity_filter.compute_filter_hash(),
+            constants.K_OCR_SUBTITLE_VERSION: 'unknown',
+        }, update_streams=use_ass)
+        tools.mkvpropedit = proc_invoker.MockProcInvoker('mkvpropedit', mocks=[
+            self._mock_mkvpropedit_tags({
+                constants.K_OCR_SUBTITLE_VERSION: str(profanity_filter.OCR_SUBTITLE_VERSION),
+            }),
+        ])
+        self.assertEqual(profanity_filter.CMD_RESULT_UNCHANGED, profanity_filter.do_profanity_filter(mkv_path))
+
     def test_apply_stale_ocr_marker__ocr_runs_and_stamps_tag(self):
         # Stale OCR marker + image-based subtitle: OCR runs and the output stamps the tag.
         fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
         os.close(fd)
-        self._mock_ffprobe('media_state_unfiltered_sub_orig_image_text.json')
+        self._mock_ffprobe('media_state_unfiltered_sub_orig_image.json')
         tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
             self._mock_ffmpeg_extract_dvdsub,
             self._mock_ffmpeg_extract_audio_for_transcribing("not_filtered.wav"),
@@ -557,6 +568,9 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             constants.K_FILTER_VERSION: str(profanity_filter.FILTER_VERSION),
             constants.K_AUDIO_TO_TEXT_VERSION: str(profanity_filter.AUDIO_TO_TEXT_VERSION),
         })
+        input_info_json['streams'][1]['tags'][constants.K_OCR_SUBTITLE_VERSION] = '0'
+        input_info_json['streams'][1]['tags'][constants.K_AUDIO_TO_TEXT_NOTES] = 'old stream notes'
+        input_info_json['format']['tags'][constants.K_AUDIO_TO_TEXT_NOTES] = 'word timing notes'
         words_stream = dict(input_info_json['streams'][1])
         words_stream['index'] = 10
         words_stream['tags'] = {'language': 'eng', 'title': constants.TITLE_WORDS,
@@ -627,8 +641,60 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
     def test_apply_unfiltered_sub_orig_image_skipped__notfiltered(self):
         fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
         os.close(fd)
-        self._mock_ffprobe('media_state_unfiltered_sub_orig_image_skipped.json')
-        profanity_filter.do_profanity_filter(mkv_path)
+        self._mock_ffprobe('media_state_unfiltered_sub_orig_image_skipped.json',
+                           {constants.K_AUDIO_TO_TEXT_NOTES: 'word timing notes'})
+
+        def check_remux(method_name, arguments, **kwargs):
+            options = list(zip(arguments, arguments[1:]))
+            ocr_tag = f'{constants.K_OCR_SUBTITLE_VERSION}={profanity_filter.OCR_SUBTITLE_VERSION}'
+            self.assertIn(('-metadata:s:s:0', ocr_tag), options)
+            self.assertIn(('-metadata', ocr_tag), options)
+            self.assertIn(('-metadata', f'{constants.K_AUDIO_TO_TEXT_NOTES}=word timing notes'), options)
+            self.assertIn(('-metadata:s:s:0', 'language=eng'), options)
+            self.assertIn(('-map', '1:0'), options)
+            self.assertIn(('-map', '0:1'), options)
+            self.assertLess(arguments.index('-i', arguments.index('-i') + 1), arguments.index('-map'))
+            self.assertNotIn('title=Filtered', arguments)
+            self.assertFalse(any(value.startswith('AUDIO2TEXT_') for option, value in options
+                                 if option == '-metadata:s:s:0'))
+            Path(arguments[-1]).write_text('muxed')
+            return 0
+
+        tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
+            self._mock_ffmpeg_extract_dvdsub, check_remux,
+        ])
+        tools.subtitle_edit = proc_invoker.MockProcInvoker('subtitle-edit', mocks=[
+            self._mock_subtitle_edit('not_filtered.srt.txt'),
+        ])
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, profanity_filter.do_profanity_filter(mkv_path))
+
+    def test_mark_skip_after_failed_ocr_without_advancing_marker(self):
+        fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
+        os.close(fd)
+        self._mock_ffprobe('media_state_unfiltered_sub_orig_image.json')
+        def check_tags(method_name, arguments, **kwargs):
+            self._mock_mkvpropedit_tags({constants.K_FILTER_SKIP: 'true'})(method_name, arguments, **kwargs)
+            tree = ET.parse(arguments[-1].removeprefix('global:'))
+            self.assertNotIn(constants.K_OCR_SUBTITLE_VERSION, [el.text for el in tree.findall('.//Name')])
+            return 0
+
+        tools.mkvpropedit = proc_invoker.MockProcInvoker('mkvpropedit', mocks=[check_tags])
+        with patch.object(profanity_filter, 'ocr_subtitle_bitmap_to_srt',
+                          side_effect=subprocess.CalledProcessError(1, 'subtitle-edit')) as ocr:
+            self.assertEqual(profanity_filter.CMD_RESULT_MARKED,
+                             profanity_filter.do_profanity_filter(mkv_path, mark_skip=True))
+            ocr.assert_called_once()
+
+    def test_skip_ocr_dry_run_keeps_input_untouched(self):
+        with tempfile.NamedTemporaryFile(suffix='.mkv') as media:
+            self._mock_ffprobe('media_state_unfiltered_sub_orig_image.json')
+            tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[self._mock_ffmpeg_extract_dvdsub])
+            tools.subtitle_edit = proc_invoker.MockProcInvoker('subtitle-edit', mocks=[
+                self._mock_subtitle_edit('not_filtered.srt.txt'),
+            ])
+            self.assertEqual(profanity_filter.CMD_RESULT_FILTERED,
+                             profanity_filter.do_profanity_filter(media.name, mark_skip=True, dry_run=True))
+            self.assertEqual(b'', Path(media.name).read_bytes())
 
     def test_apply_unfiltered_sub_orig_image_text_skipped__notfiltered(self):
         fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
@@ -658,23 +724,37 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
         os.close(fd)
         self._mock_ffprobe('media_state_filtered_sub_orig_image_sub_filtered_sub_words_none.json')
-        def _mock_ffmpeg_extract_filtered_previous(method_name: str, arguments: list, **kwargs):
-            self.assertEqual(1, len(list(filter(lambda e: e == '-map', arguments))),
-                             '1 mapped stream expected: ' + str(arguments))
-            output = arguments[-1]
-            shutil.copy('../fixtures/needs_filtered.srt.txt', output)
-            return 0
-
         tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
-            self._mock_ffmpeg_extract_dvdsub,
             self._mock_ffmpeg_extract_audio_for_transcribing("filtered.wav"),
-            _mock_ffmpeg_extract_filtered_previous,
-            self._mock_ffmpeg_create_with_filtered_streams(5, mapped_stream_count=9),
-        ])
-        tools.subtitle_edit = proc_invoker.MockProcInvoker('subtitle-edit', mocks=[
-            self._mock_subtitle_edit('needs_filtered.srt.txt')
+            self._mock_ffmpeg_extract_subtitle_original_filtered('needs_filtered.srt.txt', 'needs_filtered.srt.txt'),
+            self._mock_ffmpeg_create_with_filtered_streams(4, mapped_stream_count=9),
         ])
         profanity_filter.do_profanity_filter(mkv_path)
+
+    def test_remove_filtered_tracks_leaves_pending_ocr_refresh(self):
+        def mark_stale_ocr(streams):
+            original = next(stream for stream in streams
+                            if stream.get('tags', {}).get('title') == constants.TITLE_ORIGINAL
+                            and stream['codec_type'] == 'subtitle')
+            original['tags'][constants.K_OCR_SUBTITLE_VERSION] = '0'
+            original['tags'][constants.K_AUDIO_TO_TEXT_NOTES] = 'old transcription notes'
+
+        def check_remux(method_name, arguments, **kwargs):
+            options = list(zip(arguments, arguments[1:]))
+            self.assertIn(('-map', '0:4'), options)
+            self.assertIn(('-metadata:s:s:0', f'{constants.K_AUDIO_TO_TEXT_NOTES}='), options)
+            self.assertFalse(any(value.startswith(f'{constants.K_OCR_SUBTITLE_VERSION}=') for value in arguments))
+            self.assertNotIn('title=Filtered', arguments)
+            Path(arguments[-1]).write_text('muxed')
+            return 0
+
+        fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
+        os.close(fd)
+        self._mock_ffprobe('media_state_filtered_sub_orig_image_sub_filtered_sub_words_none.json',
+                           update_streams=mark_stale_ocr)
+        tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[check_remux])
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED,
+                         profanity_filter.do_profanity_filter(mkv_path, mark_skip=True))
 
     def test_apply_filtered_sub_orig_transcribed_skipped__filtered(self):
         fd, mkv_path = tempfile.mkstemp(suffix='.mkv')

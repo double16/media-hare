@@ -397,7 +397,8 @@ def find_original_and_filtered_streams(input_info, codec_type, codec_names=None,
         original = original_streams[0]
     else:
         original_streams = list(
-            filter(lambda stream: stream['tags'].get(constants.K_STREAM_TITLE) != constants.TITLE_FILTERED, streams))
+            filter(lambda stream: stream['tags'].get(constants.K_STREAM_TITLE) not in (
+                constants.TITLE_FILTERED, constants.TITLE_FILTERED_FORCED, constants.TITLE_WORDS), streams))
         if (len(original_streams)) > 0:
             original = original_streams[0]
 
