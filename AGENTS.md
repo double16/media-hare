@@ -25,3 +25,8 @@ limitation and move on to a case with stronger evidence.
 Keep benchmark reports and reusable harnesses in `docs/research`. Compare
 changes against a reproducible baseline and inspect regressions before
 selecting a production default.
+
+Changes to the Subtitle Edit dependency pin do not advance the OCR version
+marker. Update `OCR_SUBTITLE_VERSION` manually when a reproducible comparison
+against the production baseline shows that refreshing existing OCR subtitles
+is warranted. Record that comparison in `docs/research`.

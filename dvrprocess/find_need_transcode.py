@@ -159,7 +159,7 @@ class TranscodeFileInfo(object):
     def __init__(self, file_name: str, host_file_path: str, item_key: Union[str, None], video_resolution: int,
                  runtime: int,
                  framerate: Union[None, float] = None, library: Union[None, str] = None,
-                 tags: Union[None, dict] = None):
+                 tags: Union[None, dict] = None, streams: Union[None, list] = None):
         self.file_name = file_name
         self.host_file_path = host_file_path
         self.item_key = item_key
@@ -168,6 +168,7 @@ class TranscodeFileInfo(object):
         self.framerate = framerate
         self.library = library
         self._tags = tags
+        self.streams = streams
 
     @property
     def tags(self):
@@ -252,7 +253,8 @@ def _os_walk_media_generator(media_paths, desired_audio_codecs: list[str], desir
                     yield TranscodeFileInfo(file_name=file, host_file_path=filepath, video_resolution=min_height,
                                             runtime=int(float(input_info[constants.K_FORMAT]['duration'])),
                                             framerate=min_framerate, item_key=None,
-                                            tags=input_info.get(constants.K_FORMAT, {}).get(constants.K_TAGS, {}))
+                                            tags=input_info.get(constants.K_FORMAT, {}).get(constants.K_TAGS, {}),
+                                            streams=input_info['streams'])
 
 
 def need_transcode_generator(

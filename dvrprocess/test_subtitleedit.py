@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from common import tools, constants
-from profanity_filter import create_subtitle_idx_file, words_in_dictionary_pct, WORD_FOUND_PCT_THRESHOLD
+from profanity_filter import words_in_dictionary_pct, WORD_FOUND_PCT_THRESHOLD
 
 
 class SubtitleEditTest(unittest.TestCase):
@@ -22,23 +22,15 @@ class SubtitleEditTest(unittest.TestCase):
         if not self.subtitle_edit_present:
             self.skipTest('subtitle-edit not available')
 
-    def _create_idx_file(self, vob_filename: str):
-        idx_filename = vob_filename.removesuffix('.vob') + '.idx'
-        create_subtitle_idx_file(idx_filename, 720, 480)
-
     def _assert_word_pct_threshold(self, fixture_filename: str):
         self._check_tools()
-        with tempfile.NamedTemporaryFile(mode='wb', suffix='.vob') as dest:
+        with tempfile.NamedTemporaryFile(mode='wb', suffix=os.path.splitext(fixture_filename)[1]) as dest:
             dest.file.close()
             source_subtitle_filename = os.path.abspath(os.path.join(os.path.dirname(__file__), f'../fixtures/{fixture_filename}'))
             subtitle_filename = dest.name
             shutil.copy(source_subtitle_filename, subtitle_filename)
             self.assertTrue(os.stat(subtitle_filename).st_size > 0, 'copy to temp file failed')
-            if subtitle_filename.endswith('.vob'):
-                srt_filename = subtitle_filename.removesuffix('.vob') + '.srt'
-                self._create_idx_file(subtitle_filename)
-            else:
-                srt_filename = subtitle_filename.removesuffix('.sub') + '.srt'
+            srt_filename = os.path.splitext(subtitle_filename)[0] + '.srt'
             tools.subtitle_edit.run([subtitle_filename], check=True)
 
             self.assertTrue(os.access(srt_filename, os.R_OK), "SRT not generated from OCR")

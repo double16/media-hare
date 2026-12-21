@@ -43,6 +43,8 @@ from common.proc_invoker import StreamCapturingProgress
 FILTER_VERSION = 33
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
+# Bump manually when a benchmark justifies refreshing existing OCR subtitles.
+OCR_SUBTITLE_VERSION = 1
 
 # exit code for content had filtering applied, file has been significantly changed
 CMD_RESULT_FILTERED = 0
@@ -274,10 +276,15 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         constants.K_AUDIO_TO_TEXT_VERSION)
     current_audio2text_subtitle_version = input_info.get(constants.K_FORMAT, {}).get(constants.K_TAGS, {}).get(
         constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION)
+    current_ocr_subtitle_version = input_info.get(constants.K_FORMAT, {}).get(constants.K_TAGS, {}).get(
+        constants.K_OCR_SUBTITLE_VERSION)
     transcribe_notes = input_info.get(constants.K_FORMAT, {}).get(constants.K_TAGS, {}).get(
         constants.K_AUDIO_TO_TEXT_NOTES)
-    logger.info("current filter hash = %s, current filter version = %s, current audio-to-text version = %s",
-                current_filter_hash, current_filter_version, current_audio2text_version)
+
+    ocr_version = _parse_ocr_version(current_ocr_subtitle_version)
+    ocr_marker_stale = ocr_version < OCR_SUBTITLE_VERSION
+    logger.info("current filter hash = %s, current filter version = %s, current audio-to-text version = %s, current OCR subtitle version = %s",
+                current_filter_hash, current_filter_version, current_audio2text_version, current_ocr_subtitle_version)
 
     if not force:
         if current_filter_version and int(current_filter_version) > FILTER_VERSION:
@@ -289,6 +296,9 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         if current_audio2text_subtitle_version and int(
                 current_audio2text_subtitle_version) > AUDIO_TO_TEXT_SUBTITLE_VERSION:
             logger.info("Future audio2text subtitle version found: %s", current_audio2text_subtitle_version)
+            return CMD_RESULT_UNCHANGED
+        if ocr_version > OCR_SUBTITLE_VERSION:
+            logger.info("Future OCR subtitle version found: %s", current_ocr_subtitle_version)
             return CMD_RESULT_UNCHANGED
 
     # Find original and filtered subtitle
@@ -306,49 +316,67 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
     if not debug:
         common.TEMPFILENAMES.append(tags_filename)
 
+    has_image_subtitle = has_bitmap_subtitle(input_info, language)
+    original_tags = (subtitle_original or {}).get(constants.K_TAGS, {})
+    audio_to_text_subtitle_version = (original_tags.get(constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION)
+                                     or original_tags.get(constants.K_AUDIO_TO_TEXT_VERSION, ''))
+    original_ocr_marker = original_tags.get(constants.K_OCR_SUBTITLE_VERSION)
+    missing_text_with_bitmap = has_image_subtitle and not subtitle_original
+    refresh_ocr = False
+    if has_image_subtitle and subtitle_original:
+        if audio_to_text_subtitle_version:
+            refresh_ocr = ocr_marker_stale
+        else:
+            refresh_ocr = (bool(original_ocr_marker)
+                           and _parse_ocr_version(original_ocr_marker) < OCR_SUBTITLE_VERSION)
+    needs_ocr = missing_text_with_bitmap or (not filter_skip and has_image_subtitle and (force or refresh_ocr))
+    remove_filtered = filter_skip and any((audio_filtered, subtitle_filtered, subtitle_filtered_forced))
+
     if filter_skip:
-        if audio_filtered is None and subtitle_filtered is None:
-            logger.info("%s: filter skipped due to %s property", filename, constants.K_FILTER_SKIP)
+        if not (needs_ocr or remove_filtered):
             if mark_skip:
                 return _tag_as_skipped(filename, tags_filename, input_info, dry_run=dry_run, debug=debug,
                                        verbose=verbose)
             return CMD_RESULT_UNCHANGED
-        else:
-            logger.info("%s: removing filter due to %s property", filename, constants.K_FILTER_SKIP)
     else:
         if not force and current_filter_hash == filter_hash and current_filter_version == str(
                 FILTER_VERSION) and current_audio2text_version in [None, '',
                                                                    str(AUDIO_TO_TEXT_VERSION)] and current_audio2text_subtitle_version in [
             None, '', str(AUDIO_TO_TEXT_SUBTITLE_VERSION)]:
-            logger.info("Stream is already filtered")
-            return CMD_RESULT_UNCHANGED
-
-    if not subtitle_original and filter_skip:
-        if mark_skip:
-            return _tag_as_skipped(filename, tags_filename, input_info, dry_run=dry_run, debug=debug, verbose=verbose)
-        return CMD_RESULT_UNCHANGED
+            if not needs_ocr and not ocr_marker_stale:
+                logger.info("Stream is already filtered")
+                return CMD_RESULT_UNCHANGED
+            if not needs_ocr:
+                logger.info("%s: no OCR refresh needed, updating the file marker", base_filename)
+                tags = input_info[constants.K_FORMAT].get(constants.K_TAGS, {}).copy()
+                tags[constants.K_OCR_SUBTITLE_VERSION] = str(OCR_SUBTITLE_VERSION)
+                if not dry_run and not debug:
+                    common.write_mkv_tags(tags, tags_filename)
+                    tools.mkvpropedit.run([filename, "--tags", f"global:{tags_filename}"])
+                return CMD_RESULT_UNCHANGED
 
     media_duration = float(input_info[constants.K_FORMAT][constants.K_DURATION])
     subtitle_srt_generated = None
     subtitle_srt_words = None
     audio_to_text_version = current_audio2text_version
-    if subtitle_original and constants.K_TAGS in subtitle_original:
-        audio_to_text_subtitle_version = subtitle_original[constants.K_TAGS].get(
-            constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION, '') or subtitle_original[constants.K_TAGS].get(
-            constants.K_AUDIO_TO_TEXT_VERSION, '')
-    else:
+    audio_to_text_filter = original_tags.get(constants.K_AUDIO_TO_TEXT_FILTER, '')
+    if needs_ocr:
+        try:
+            subtitle_srt_generated = ocr_subtitle_bitmap_to_srt(input_info, temp_base, language, verbose=verbose)
+        except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+            logger.warning("%s: OCR failed: %s", base_filename, exc)
+    ocr_succeeded = subtitle_srt_generated is not None
+    if ocr_succeeded:
         audio_to_text_subtitle_version = ''
-    logger.info("current audio-to-text version = %s", audio_to_text_subtitle_version)
-    audio_to_text_filter = (subtitle_original or {}).get(constants.K_TAGS, {}).get(constants.K_AUDIO_TO_TEXT_FILTER, '')
+    elif filter_skip and not remove_filtered:
+        if mark_skip:
+            return _tag_as_skipped(filename, tags_filename, input_info, dry_run=dry_run, debug=debug,
+                                   verbose=verbose)
+        return CMD_RESULT_UNCHANGED
 
-    if need_original_subtitle_ocr(subtitle_original=subtitle_original,
-                                  media_duration=media_duration,
-                                  force=force):
-        subtitle_srt_generated = ocr_subtitle_bitmap_to_srt(input_info, temp_base, language, verbose=verbose)
-        # TODO: if ocr is successful, clear audio_to_text_subtitle_version and related fields
-
-    if audio_original and (not filter_skip or current_audio2text_subtitle_version):
-        if detect_transcribed_by_version_3(current_audio2text_version, input_info, subtitle_original):
+    if audio_original and not filter_skip:
+        if not ocr_succeeded and detect_transcribed_by_version_3(current_audio2text_version, input_info,
+                                                                subtitle_original):
             subtitle_original[constants.K_TAGS][constants.K_AUDIO_TO_TEXT_VERSION] = "3"
             audio_to_text_subtitle_version = "3"
 
@@ -396,13 +424,21 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION] = audio_to_text_subtitle_version if audio_to_text_subtitle_version else ''
     tags[
         constants.K_AUDIO_TO_TEXT_NOTES] = transcribe_notes if transcribe_notes else ''
+    # Keep failed OCR eligible for a retry, even when a fallback subtitle is published.
+    ocr_tag_update = None
+    if ocr_succeeded or (ocr_marker_stale and not needs_ocr and not refresh_ocr):
+        ocr_tag_update = str(OCR_SUBTITLE_VERSION)
+        tags[constants.K_OCR_SUBTITLE_VERSION] = ocr_tag_update
+    elif needs_ocr and not ocr_marker_stale:
+        ocr_tag_update = ''
+        tags.pop(constants.K_OCR_SUBTITLE_VERSION, None)
     if mute_channels:
         tags[constants.K_MUTE_CHANNELS] = mute_channels.name
     if common.should_replace_media_title(input_info):
         tags[constants.K_MEDIA_TITLE] = common.get_media_title_from_filename(input_info)
     tags[constants.K_MEDIA_PROCESSOR] = constants.V_MEDIA_PROCESSOR
 
-    if not subtitle_original and subtitle_srt_generated is None:
+    if not filter_skip and not subtitle_original and subtitle_srt_generated is None:
         # mark as filtered so we don't repeat
         logger.fatal("Cannot find text based subtitle")
         common.write_mkv_tags(tags, tags_filename)
@@ -410,24 +446,20 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
             tools.mkvpropedit.run([filename, "--tags", f"global:{tags_filename}"])
         return CMD_RESULT_UNCHANGED
 
-    if not audio_original:
-        if filter_skip:
-            if mark_skip:
-                return _tag_as_skipped(filename, tags_filename, input_info, dry_run=dry_run, debug=debug,
-                                       verbose=verbose)
+    if not audio_original and not filter_skip:
+        logger.fatal("Cannot find audio stream for original")
+        # The generated subtitle cannot be published without original audio.
+        if ocr_succeeded:
             return CMD_RESULT_UNCHANGED
-        else:
-            # mark as filtered so we don't repeat
-            logger.fatal("Cannot find audio stream for original")
-            common.write_mkv_tags(tags, tags_filename)
-            if not dry_run and not debug:
-                tools.mkvpropedit.run([filename, "--tags", f"global:{tags_filename}"])
-            return CMD_RESULT_UNCHANGED
+        common.write_mkv_tags(tags, tags_filename)
+        if not dry_run and not debug:
+            tools.mkvpropedit.run([filename, "--tags", f"global:{tags_filename}"])
+        return CMD_RESULT_UNCHANGED
 
     if subtitle_srt_generated is not None:
         subtitle_codec = constants.CODEC_SUBTITLE_SRT
     else:
-        subtitle_codec = subtitle_original.get(constants.K_CODEC_NAME)
+        subtitle_codec = (subtitle_original or {}).get(constants.K_CODEC_NAME, constants.CODEC_SUBTITLE_SRT)
         if subtitle_codec == constants.CODEC_SUBTITLE_SUBRIP:
             subtitle_codec = constants.CODEC_SUBTITLE_SRT
     subtitle_original_filename = f"{temp_base}.original.{subtitle_codec}"
@@ -442,14 +474,11 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         common.TEMPFILENAMES.append(subtitle_filtered_previous_filename)
         common.TEMPFILENAMES.append(subtitle_words_filename)
 
-    if current_audio2text_subtitle_version is not None and subtitle_srt_generated is not None:
-        subtitle_original_idx = None
-    else:
-        subtitle_original_idx = (subtitle_original or {}).get(constants.K_STREAM_INDEX)
+    subtitle_original_idx = (subtitle_original or {}).get(constants.K_STREAM_INDEX)
     subtitle_filtered_idx = (subtitle_filtered or {}).get(constants.K_STREAM_INDEX)
     subtitle_filtered_forced_idx = (subtitle_filtered_forced or {}).get(constants.K_STREAM_INDEX)
     subtitle_words_idx = (subtitle_words or {}).get(constants.K_STREAM_INDEX)
-    audio_original_idx = audio_original.get(constants.K_STREAM_INDEX)
+    audio_original_idx = (audio_original or {}).get(constants.K_STREAM_INDEX)
     audio_filtered_idx = (audio_filtered or {}).get(constants.K_STREAM_INDEX)
 
     logger.info(f"subtitle original = {subtitle_original_idx}, audio original = {audio_original_idx}")
@@ -457,46 +486,29 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         f"subtitle filtered = {subtitle_filtered_idx}, subtitle filtered forced = {subtitle_filtered_forced_idx}, audio filtered = {audio_filtered_idx}, subtitle per words = {subtitle_words_idx}")
 
     if filter_skip:
-        logger.debug("Removing filtered streams")
+        if subtitle_srt_generated is not None:
+            arguments.extend(["-i", subtitle_srt_generated])
 
-        # Original audio stream
-        arguments.extend(["-map", f"{streams_file}:{audio_original_idx}",
-                          "-c:a:0", "copy",
-                          "-metadata:s:a:0", f'title={constants.TITLE_ORIGINAL}',
-                          "-disposition:a:0", "default"])
+        audio_output_idx = 0
+        if audio_original_idx is not None:
+            arguments.extend(["-map", f"{streams_file}:{audio_original_idx}",
+                              "-c:a:0", "copy",
+                              "-metadata:s:a:0", f'title={constants.TITLE_ORIGINAL}',
+                              "-disposition:a:0", "default"])
+            audio_output_idx = 1
 
-        audio_output_idx = 1
-
-        if subtitle_original_idx is not None:
-            # Original subtitle stream
-            arguments.extend(["-map", f"{streams_file}:{subtitle_original_idx}",
-                              "-metadata:s:s:0", f'title={constants.TITLE_ORIGINAL}',
+        subtitle_output_idx = 0
+        original_subtitle_output_idx = subtitle_output_idx
+        if subtitle_srt_generated is not None:
+            arguments.extend(["-map", f"{streams_file + 1}:0",
+                              "-metadata:s:s:0", f'language={language}'])
+        elif subtitle_original_idx is not None:
+            arguments.extend(["-map", f"{streams_file}:{subtitle_original_idx}"])
+        if subtitle_srt_generated is not None or subtitle_original_idx is not None:
+            arguments.extend(["-metadata:s:s:0", f'title={constants.TITLE_ORIGINAL}',
                               "-disposition:s:0", "default"])
             subtitle_output_idx = 1
-        elif subtitle_srt_generated is not None:
-            # Keep generated streams
-            arguments.extend(["-i", subtitle_srt_generated,
-                              "-map", f"{streams_file + 1}:0",
-                              "-metadata:s:s:0", f'title={constants.TITLE_ORIGINAL}',
-                              "-metadata:s:s:0",
-                              f'{constants.K_AUDIO_TO_TEXT_VERSION}={audio_to_text_version if audio_to_text_subtitle_version else ""}',
-                              "-metadata:s:s:0",
-                              f'{constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION}={audio_to_text_subtitle_version if audio_to_text_subtitle_version else ""}',
-                              "-metadata:s:s:0",
-                              f'{constants.K_AUDIO_TO_TEXT_NOTES}={transcribe_notes if transcribe_notes else ""}',
-                              "-disposition:s:0", "default"])
-            subtitle_output_idx = 1
-        else:
-            subtitle_output_idx = 0
-        if subtitle_srt_words is not None:
-            arguments.extend(["-i", subtitle_srt_words,
-                              "-map", f"{streams_file + 2}:0",
-                              "-metadata:s:s:1", f'title={constants.TITLE_WORDS}',
-                              "-metadata:s:s:1",
-                              f'{constants.K_AUDIO_TO_TEXT_VERSION}={audio_to_text_version if audio_to_text_version else ""}',
-                              "-disposition:s:1", "-default+metadata"])
-            subtitle_output_idx += 1
-        elif subtitle_words_idx is not None:
+        if subtitle_words_idx is not None:
             arguments.extend(["-map", f"{streams_file}:{subtitle_words_idx}",
                               f"-metadata:s:s:{subtitle_output_idx}", f'title={constants.TITLE_WORDS}',
                               f"-disposition:s:{subtitle_output_idx}", "-default+metadata"])
@@ -516,6 +528,8 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
         arguments.extend(
             ["-metadata",
              f"{constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION}={audio_to_text_subtitle_version if audio_to_text_subtitle_version else ''}"])
+        if ocr_tag_update is not None:
+            arguments.extend(["-metadata", f"{constants.K_OCR_SUBTITLE_VERSION}={ocr_tag_update}"])
         arguments.extend(
             ["-metadata",
              f"{constants.K_AUDIO_TO_TEXT_NOTES}={transcribe_notes if transcribe_notes else ''}"])
@@ -743,6 +757,8 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
              f"{constants.K_AUDIO_TO_TEXT_NOTES}={transcribe_notes if transcribe_notes else ''}"])
         arguments.extend(
             ["-metadata", f"{constants.K_AUDIO_TO_TEXT_FILTER}={audio_to_text_filter if audio_to_text_filter else ''}"])
+        if ocr_tag_update is not None:
+            arguments.extend(["-metadata", f"{constants.K_OCR_SUBTITLE_VERSION}={ocr_tag_update}"])
         if stopped_spans or constants.K_FILTER_STOPPED in input_info[constants.K_FORMAT].get(constants.K_TAGS, {}):
             arguments.extend(["-metadata", f"{constants.K_FILTER_STOPPED}={span_list_to_str(stopped_spans)}"])
         arguments.extend(["-metadata", f"{constants.K_FILTER_SKIP}="])
@@ -800,16 +816,9 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
             subtitle_output_idx += 1
 
         # Original subtitle stream
+        original_subtitle_output_idx = subtitle_output_idx
         if subtitle_srt_generated is not None:
-            arguments.extend([
-                "-map", f"{subtitle_srt_generated_file}:0",
-                f"-metadata:s:s:{subtitle_output_idx}",
-                f'{constants.K_AUDIO_TO_TEXT_VERSION}={audio_to_text_version if audio_to_text_subtitle_version else ""}',
-                f"-metadata:s:s:{subtitle_output_idx}",
-                f'{constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION}={audio_to_text_subtitle_version if audio_to_text_subtitle_version else ""}',
-                f"-metadata:s:s:{subtitle_output_idx}",
-                f'{constants.K_AUDIO_TO_TEXT_NOTES}={transcribe_notes if transcribe_notes else ""}',
-            ])
+            arguments.extend(["-map", f"{subtitle_srt_generated_file}:0"])
         elif subtitle_original_idx is not None:
             arguments.extend(["-map", f"{streams_file}:{subtitle_original_idx}"])
 
@@ -837,6 +846,22 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
                               f"-metadata:s:s:{subtitle_output_idx}", f'language={language}',
                               f"-disposition:s:{subtitle_output_idx}", "-default+metadata"])
             subtitle_output_idx += 1
+
+    if subtitle_srt_generated is not None or subtitle_original_idx is not None:
+        original_metadata = f"-metadata:s:s:{original_subtitle_output_idx}"
+        if ocr_succeeded:
+            arguments.extend([original_metadata, f"{constants.K_OCR_SUBTITLE_VERSION}={OCR_SUBTITLE_VERSION}"])
+        elif subtitle_srt_generated is not None:
+            arguments.extend([
+                original_metadata, f"{constants.K_AUDIO_TO_TEXT_VERSION}={audio_to_text_version or ''}",
+                original_metadata, f"{constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION}={audio_to_text_subtitle_version}",
+                original_metadata, f"{constants.K_AUDIO_TO_TEXT_NOTES}={transcribe_notes or ''}",
+            ])
+        elif original_ocr_marker:
+            if audio_to_text_subtitle_version:
+                arguments.extend([original_metadata, f"{constants.K_OCR_SUBTITLE_VERSION}="])
+            elif constants.K_AUDIO_TO_TEXT_NOTES in original_tags:
+                arguments.extend([original_metadata, f"{constants.K_AUDIO_TO_TEXT_NOTES}="])
 
     # Remaining audio streams
     for extra_audio in list(filter(lambda stream: stream[constants.K_CODEC_TYPE] == constants.CODEC_AUDIO and stream[
@@ -1001,28 +1026,24 @@ def is_filter_version_outdated(tags: dict[str, str]) -> bool:
         current_audio2text_subtitle_version = int(tags.get(constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION))
         if current_audio2text_subtitle_version < AUDIO_TO_TEXT_SUBTITLE_VERSION:
             return True
-    return False
+    return _parse_ocr_version(tags.get(constants.K_OCR_SUBTITLE_VERSION)) < OCR_SUBTITLE_VERSION
 
 
-def need_original_subtitle_ocr(subtitle_original: dict, media_duration: float, force: bool) -> bool:
-    """
-    Determine if the original subtitle needs ocr from image subtitles.
-    :param subtitle_original:
-    :return: True to perform OCR
-    """
-    if not subtitle_original:
-        return True
-
-    duration_s = subtitle_original.get('tags', {}).get('DURATION', '')
+def _parse_ocr_version(value) -> int:
     try:
-        if duration_s:
-            duration = edl_util.parse_edl_ts(duration_s)
-            if duration < (media_duration * 0.60):
-                return True
-    except Exception:
-        pass
+        return int(value)
+    except (TypeError, ValueError):
+        return -1
 
-    return force
+
+def has_bitmap_subtitle(input_info: dict, language: str) -> bool:
+    return bool(find_subtitle_bluray(input_info, language) or find_subtitle_dvdsub(input_info, language))
+
+
+def needs_ocr_with_filter_skipped(input_info: dict, language: str) -> bool:
+    original, _, _, _ = common.find_original_and_filtered_streams(
+        input_info, constants.CODEC_SUBTITLE, constants.CODEC_SUBTITLE_TEXT_BASED, language)
+    return not original and has_bitmap_subtitle(input_info, language)
 
 
 def need_words_transcribed(subtitle_words: dict, current_audio2text_version: str, force: bool) -> bool:
@@ -1050,6 +1071,9 @@ def need_original_subtitle_transcribed(subtitle_original: dict, current_audio2te
 
     if not subtitle_original:
         return True
+
+    if not current_audio2text_subtitle_version and not force:
+        return False
 
     try:
         duration_s = subtitle_original.get('tags', {}).get('DURATION', '')
@@ -1163,12 +1187,11 @@ def ocr_subtitle_bitmap_to_srt(input_info, temp_base, language=None, verbose=Fal
         if verbose:
             logger.info(tools.ffmpeg.array_as_command(extract_command))
         tools.ffmpeg.run(extract_command, check=True)
-        # Add an idx file to remove transparency. OCR doesn't like transparency.
+        # seconv generates the VobSub index and palette during demuxing.
         subtitle_idx_filename = f"{temp_base}.idx"
         if not debug:
             common.TEMPFILENAMES.append(subtitle_idx_filename)
-        width, height = common.get_video_width_height(input_info)
-        create_subtitle_idx_file(subtitle_idx_filename, width, height)
+            common.TEMPFILENAMES.append(f"{temp_base}.sub")
 
     if subtitle_filename is None:
         return None
@@ -3971,16 +3994,6 @@ def _fix_subtitle_audio_alignment_legacy(subtitle_inout: Union[AssFile, SubRipFi
     align_progress.stop()
 
     return changed, stats_str
-
-
-def create_subtitle_idx_file(subtitle_idx_filename: str, width: int, height: int):
-    with open(subtitle_idx_filename, 'wt') as idx_file:
-        # https://wiki.multimedia.cx/index.php?title=VOBsub
-        idx_file.write(f"""# VobSub index file, v7 (do not modify this line!)
-size: {width}x{height}
-palette: 000000, 828282, 828282, 828282, 828282, 828282, 828282, ffffff, 828282, bababa, 828282, 828282, 828282, 828282, 828282, 828282
-custom colors: ON, tridx: 1000, colors: 000000, ffffff, 000000, 000000
-""")
 
 
 def profanity_filter_cli(argv) -> int:
