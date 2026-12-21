@@ -17,7 +17,7 @@ The `subtitle-edit` cask installs the desktop application. Install the separate
 Use the release matching `SUBTITLE_EDIT_VERSION` in [Dockerfile](Dockerfile)
 for parity with the container. Open the release's **Assets** and download
 `SeConv-macOS-ARM64.zip` for Apple Silicon or `SeConv-macOS-x64.zip` for
-Intel. The project currently uses [Subtitle Edit v5.3.0](https://github.com/SubtitleEdit/subtitleedit/releases/tag/v5.3.0).
+Intel. The project currently uses [Subtitle Edit v5.5.0](https://github.com/SubtitleEdit/subtitleedit/releases/tag/v5.5.0).
 
 From the repository root, run the following with the downloaded ZIP path.
 Change the archive name for Intel. The repository wrapper looks for
