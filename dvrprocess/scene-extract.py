@@ -7,7 +7,7 @@ import re
 import sys
 
 import common
-from common import tools, edl_util
+from common import edl_util, tools
 
 #
 # Important info on seeking: https://trac.ffmpeg.org/wiki/Seeking
@@ -17,7 +17,8 @@ logger = logging.getLogger(__name__)
 
 
 def usage():
-    print(f"""
+    print(
+        f"""
 Extracts scenes from a video using an EDL file. Cuts specified using type "2" are scenes. Text after the "2" is
 considered a title and will be used to name the file. If S00E00 type information is found, the title string will
 be used for the entire file.
@@ -25,16 +26,18 @@ be used for the entire file.
 Usage: {sys.argv[0]} infile [outfile pattern]
 --dry-run
 --verbose
-""", file=sys.stderr)
+""",
+        file=sys.stderr,
+    )
 
 
 def scene_extract(infile, outfile_pattern, verbose=False, dry_run=False):
-    infile_base = '.'.join(os.path.basename(infile).split('.')[0:-1])
+    infile_base = ".".join(os.path.basename(infile).split(".")[0:-1])
     edlfile = f"{os.path.dirname(infile) or '.'}/{infile_base}.edl"
 
-    outextension = outfile_pattern.split('.')[-1]
+    outextension = outfile_pattern.split(".")[-1]
     outfile_dir = os.path.dirname(os.path.abspath(outfile_pattern)) or "."
-    outfile_base = '.'.join(os.path.basename(outfile_pattern).split('.')[0:-1])
+    outfile_base = ".".join(os.path.basename(outfile_pattern).split(".")[0:-1])
 
     if not os.access(edlfile, os.R_OK):
         logger.fatal(f"file not found {edlfile}")
@@ -62,28 +65,43 @@ def scene_extract(infile, outfile_pattern, verbose=False, dry_run=False):
             if re.search(r"S\d+E\d+", title):
                 scene_file = os.path.join(outfile_dir, f"{title_sanitized_for_filesystem}.{outextension}")
             else:
-                scene_file = os.path.join(outfile_dir,
-                                         f"{outfile_base} - {title_sanitized_for_filesystem}.{outextension}")
+                scene_file = os.path.join(
+                    outfile_dir, f"{outfile_base} - {title_sanitized_for_filesystem}.{outextension}"
+                )
 
         parts_file = os.path.join(outfile_dir, f"{scene_file}.parts.txt")
         with open(parts_file, "w") as partsfd:
             partsfd.write("ffconcat version 1.0\n")
-            partsfd.write("file %s\n" % re.sub('([^A-Za-z0-9/])', r'\\\1', infile))
+            partsfd.write("file %s\n" % re.sub("([^A-Za-z0-9/])", r"\\\1", infile))
             partsfd.write(f"inpoint {start}\n")
             partsfd.write(f"outpoint {end}\n")
 
-        ffmpeg_command = ["-hide_banner",
-                          "-nostdin",
-                          "-f", "concat", "-safe", "0", "-i", parts_file,
-                          "-codec", "copy", "-map", "0",
-                          '-max_muxing_queue_size', '1024',
-                          '-async', '1',
-                          '-max_interleave_delta', '0',
-                          "-avoid_negative_ts", "1",
-                          "-y"]
+        ffmpeg_command = [
+            "-hide_banner",
+            "-nostdin",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            parts_file,
+            "-codec",
+            "copy",
+            "-map",
+            "0",
+            "-max_muxing_queue_size",
+            "1024",
+            "-async",
+            "1",
+            "-max_interleave_delta",
+            "0",
+            "-avoid_negative_ts",
+            "1",
+            "-y",
+        ]
 
         if title:
-            ffmpeg_command.extend(["-metadata", f'title={title}'])
+            ffmpeg_command.extend(["-metadata", f"title={title}"])
 
         ffmpeg_command.append(scene_file)
 
@@ -104,13 +122,12 @@ def scene_extract_cli(argv):
     no_curses = False
 
     try:
-        opts, args = getopt.getopt(argv, "n",
-                                   ["dry-run", "verbose", "no-curses"])
+        opts, args = getopt.getopt(argv, "n", ["dry-run", "verbose", "no-curses"])
     except getopt.GetoptError:
         usage()
         return 255
     for opt, arg in opts:
-        if opt == '--help':
+        if opt == "--help":
             usage()
             return 255
         elif opt == "--verbose":
@@ -144,9 +161,9 @@ def scene_extract_cli(argv):
                 for file in files:
                     filepath = os.path.join(root, file)
                     filename = os.path.basename(filepath)
-                    if not filename.endswith(".mkv") or filename.startswith('.'):
+                    if not filename.endswith(".mkv") or filename.startswith("."):
                         continue
-                    if os.path.isfile(filepath.replace('.mkv', '.edl')):
+                    if os.path.isfile(filepath.replace(".mkv", ".edl")):
                         this_file_return_code = scene_extract(filepath, verbose=verbose, dry_run=dry_run)
                         if this_file_return_code != 0 and return_code == 0:
                             return_code = this_file_return_code
@@ -156,5 +173,5 @@ def scene_extract_cli(argv):
     common.cli_wrapper(scene_extract_cli_run, no_curses=no_curses)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(scene_extract_cli(sys.argv[1:]))

@@ -5,8 +5,9 @@ from pathlib import Path
 import profanity_filter
 
 
-@unittest.skipUnless(os.getenv("MEDIA_HARE_TEST_WHISPER") == "1",
-                     "Set MEDIA_HARE_TEST_WHISPER=1 to run real Whisper inference")
+@unittest.skipUnless(
+    os.getenv("MEDIA_HARE_TEST_WHISPER") == "1", "Set MEDIA_HARE_TEST_WHISPER=1 to run real Whisper inference"
+)
 class WhisperIntegrationTest(unittest.TestCase):
     def test_transcribes_fixture_with_word_timestamps(self):
         audio = Path(__file__).resolve().parents[1] / "fixtures" / "filtered.wav"

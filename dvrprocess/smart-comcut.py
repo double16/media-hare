@@ -5,13 +5,13 @@ import logging
 import math
 import os
 import sys
-from statistics import stdev, mean
+from statistics import mean, stdev
 from typing import Union
 
 import common
 from comchap import comchap, get_expected_adjusted_duration
 from comcut import comcut
-from common import crop_frame, config, edl_util, progress
+from common import config, crop_frame, edl_util, progress
 
 VIDEO_MIN_COUNT = 5
 
@@ -19,7 +19,8 @@ logger = logging.getLogger(__name__)
 
 
 def usage():
-    print(f"""{sys.argv[0]}
+    print(
+        f"""{sys.argv[0]}
 
 Cuts commercials only when a season fits closely within the average of length post-cut
 
@@ -51,7 +52,9 @@ Cuts commercials only when a season fits closely within the average of length po
     Crop frame to specified values. If x:y are omitted, the frame is centered.
 -v, --vcodec=h264[,hevc,...]
     The video codec: {config.get_global_config_option('video', 'codecs')} (default), h265, mpeg2.
-""", file=sys.stderr)
+""",
+        file=sys.stderr,
+    )
 
 
 class CommercialRange(object):
@@ -95,18 +98,38 @@ def smart_comcut_cli(argv):
     desired_video_codecs = None
 
     dvrconfig = list(
-        filter(lambda e: "crop-frame" in e or "preset" in e, common.get_arguments_from_config(argv, '.dvrconfig')))
+        filter(lambda e: "crop-frame" in e or "preset" in e, common.get_arguments_from_config(argv, ".dvrconfig"))
+    )
 
     try:
-        opts, args = getopt.getopt(dvrconfig + list(argv), "nkcav:",
-                                   ["help", "dry-run", "keep", "commercial-details", "strict", "all", "work-dir=",
-                                    "verbose", "sigma=", "preset=", "force-encode", "crop-frame", "crop-frame-ntsc",
-                                    "crop-frame-pal", "crop-frame-fixed=", "vcodec=", "no-curses"])
+        opts, args = getopt.getopt(
+            dvrconfig + list(argv),
+            "nkcav:",
+            [
+                "help",
+                "dry-run",
+                "keep",
+                "commercial-details",
+                "strict",
+                "all",
+                "work-dir=",
+                "verbose",
+                "sigma=",
+                "preset=",
+                "force-encode",
+                "crop-frame",
+                "crop-frame-ntsc",
+                "crop-frame-pal",
+                "crop-frame-fixed=",
+                "vcodec=",
+                "no-curses",
+            ],
+        )
     except getopt.GetoptError:
         usage()
         return 255
     for opt, arg in opts:
-        if opt == '--help':
+        if opt == "--help":
             usage()
             return 255
         elif opt in ("-n", "--dry-run"):
@@ -143,7 +166,7 @@ def smart_comcut_cli(argv):
             crop_frame_op = crop_frame.CropFrameOperation.FIXED
             crop_frame_fixed = arg
         elif opt in ("-v", "--vcodec"):
-            desired_video_codecs = arg.split(',')
+            desired_video_codecs = arg.split(",")
 
     if len(args) < 1:
         usage()
@@ -152,19 +175,44 @@ def smart_comcut_cli(argv):
     if not workdir:
         workdir = config.get_work_dir()
 
-    return common.cli_wrapper(smart_comcut_cli_run, args=args, dry_run=dry_run, keep=keep, workdir=workdir, preset=preset,
-                       force_encode=force_encode, crop_frame_op=crop_frame_op, crop_frame_fixed=crop_frame_fixed,
-                       desired_video_codecs=desired_video_codecs,
-                       commercial_details=commercial_details, strict=strict, all_videos=all_videos, sigma=sigma,
-                       no_curses=no_curses)
+    return common.cli_wrapper(
+        smart_comcut_cli_run,
+        args=args,
+        dry_run=dry_run,
+        keep=keep,
+        workdir=workdir,
+        preset=preset,
+        force_encode=force_encode,
+        crop_frame_op=crop_frame_op,
+        crop_frame_fixed=crop_frame_fixed,
+        desired_video_codecs=desired_video_codecs,
+        commercial_details=commercial_details,
+        strict=strict,
+        all_videos=all_videos,
+        sigma=sigma,
+        no_curses=no_curses,
+    )
 
 
 def _breaks_to_populated(breaks: list[edl_util.EdlEvent]) -> list[bool]:
     return list(map(lambda e: e is not None, breaks))
 
 
-def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encode,
-                         crop_frame_op, crop_frame_fixed, desired_video_codecs, commercial_details, strict, all_videos, sigma) -> int:
+def smart_comcut_cli_run(
+    args: list,
+    dry_run,
+    keep,
+    workdir,
+    preset,
+    force_encode,
+    crop_frame_op,
+    crop_frame_fixed,
+    desired_video_codecs,
+    commercial_details,
+    strict,
+    all_videos,
+    sigma,
+) -> int:
     return_code = 0
     for arg in args:
         for root, dirs, files in os.walk(arg, topdown=True):
@@ -174,7 +222,7 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
             for file in files:
                 filepath = os.path.abspath(os.path.join(root, file))
                 filename = os.path.basename(filepath)
-                if filename.startswith('.') or not filename.endswith(".mkv"):
+                if filename.startswith(".") or not filename.endswith(".mkv"):
                     continue
                 video_info = common.find_input_info(filepath, raise_errors=False)
                 if not video_info:
@@ -194,7 +242,9 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
                         if cc_return_code == 255:
                             return cc_return_code
                     if os.access(edl_path, os.R_OK):
-                        has_com, commercial_breaks, duration_adjustment = edl_util.parse_commercials(edl_path, total_duration, True)
+                        has_com, commercial_breaks, duration_adjustment = edl_util.parse_commercials(
+                            edl_path, total_duration, True
+                        )
                         commercial_break_count = len(commercial_breaks)
                         adjusted_duration -= duration_adjustment
                 # remove the following else to consider already cut durations
@@ -203,43 +253,50 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
 
                 adjusted_duration /= episode_count
 
-                videos.append({
-                    'filepath': filepath,
-                    'info': video_info,
-                    'duration': duration,
-                    'adjusted_duration': adjusted_duration,
-                    'has_com': has_com,
-                    'commercial_break_count': commercial_break_count,
-                    'commercial_breaks': commercial_breaks,
-                })
-                logger.debug(f"{filepath}: {common.seconds_to_timespec(duration)}"
-                             f", {common.seconds_to_timespec(adjusted_duration)}"
-                             f", {commercial_break_count} commercials")
+                videos.append(
+                    {
+                        "filepath": filepath,
+                        "info": video_info,
+                        "duration": duration,
+                        "adjusted_duration": adjusted_duration,
+                        "has_com": has_com,
+                        "commercial_break_count": commercial_break_count,
+                        "commercial_breaks": commercial_breaks,
+                    }
+                )
+                logger.debug(
+                    f"{filepath}: {common.seconds_to_timespec(duration)}"
+                    f", {common.seconds_to_timespec(adjusted_duration)}"
+                    f", {commercial_break_count} commercials"
+                )
 
             if len(videos) == 0:
                 continue
 
             # Ignore special longer episodes, such as the pilot
-            episode_common_duration = common.get_common_episode_duration(list(map(lambda e: e['info'], videos)))
-            videos = list(filter(lambda e: episode_common_duration == common.round_episode_duration(e['info']), videos))
+            episode_common_duration = common.get_common_episode_duration(list(map(lambda e: e["info"], videos)))
+            videos = list(filter(lambda e: episode_common_duration == common.round_episode_duration(e["info"]), videos))
             if len(videos) == 0:
                 continue
-            expected_adjusted_duration = get_expected_adjusted_duration(videos[0]['info'])
-            logger.info("%s: target episode duration %s, expected episode duration %s", show_label,
-                        common.seconds_to_timespec(episode_common_duration),
-                        common.seconds_to_timespec(expected_adjusted_duration))
+            expected_adjusted_duration = get_expected_adjusted_duration(videos[0]["info"])
+            logger.info(
+                "%s: target episode duration %s, expected episode duration %s",
+                show_label,
+                common.seconds_to_timespec(episode_common_duration),
+                common.seconds_to_timespec(expected_adjusted_duration),
+            )
             if len(videos) < VIDEO_MIN_COUNT:
                 logger.error(f"{show_label}: Need at least {VIDEO_MIN_COUNT} videos to compute average")
                 continue
 
             # Sort and ignore top and bottom durations numbers for average. Probably should use sigma instead.
-            videos.sort(key=lambda v: v['duration'])
+            videos.sort(key=lambda v: v["duration"])
             # video_count_to_trim = int(math.ceil(len(videos) / 10.0))
             # videos_for_stats = videos[video_count_to_trim:-video_count_to_trim]
             videos_for_stats = videos
 
-            durations = list(map(lambda v: v['duration'], videos_for_stats))
-            adjusted_durations = list(map(lambda v: v['adjusted_duration'], videos_for_stats))
+            durations = list(map(lambda v: v["duration"], videos_for_stats))
+            adjusted_durations = list(map(lambda v: v["adjusted_duration"], videos_for_stats))
             average_duration = mean(durations)
             stdev_duration = stdev(durations)
             average_adjusted_duration = mean(adjusted_durations)
@@ -248,22 +305,27 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
             error_range = duration_error_range_seconds(average_duration, strict, sigma)
             accepted_range = [average_adjusted_duration - error_range[0], average_adjusted_duration + error_range[1]]
 
-            logger.info(f"{show_label}: "
-                        f"count = {len(adjusted_durations)}, "
-                        f"average = {common.seconds_to_timespec(average_duration)} σ{stdev_duration}, "
-                        f"average adjusted = {common.seconds_to_timespec(average_adjusted_duration)} "
-                        f"σ{common.seconds_to_timespec(stdev_adjusted_duration)}")
+            logger.info(
+                f"{show_label}: "
+                f"count = {len(adjusted_durations)}, "
+                f"average = {common.seconds_to_timespec(average_duration)} σ{stdev_duration}, "
+                f"average adjusted = {common.seconds_to_timespec(average_adjusted_duration)} "
+                f"σ{common.seconds_to_timespec(stdev_adjusted_duration)}"
+            )
 
-            aligned_commercial_breaks, commercial_break_score, combined_commercial_breaks = edl_util.align_commercial_breaks(
-                list(map(lambda v: v['commercial_breaks'], filter(lambda v: v['has_com'], videos))))
+            aligned_commercial_breaks, commercial_break_score, combined_commercial_breaks = (
+                edl_util.align_commercial_breaks(
+                    list(map(lambda v: v["commercial_breaks"], filter(lambda v: v["has_com"], videos)))
+                )
+            )
 
             # Compute the expected number of commercial breaks
             commercial_break_histo = {}
             commercial_break_histo_data_count = 0
             # We only consider commercial counts for videos that need cut
-            for video in filter(lambda v: v['has_com'] and v['duration'] > accepted_range[1], videos_for_stats):
+            for video in filter(lambda v: v["has_com"] and v["duration"] > accepted_range[1], videos_for_stats):
                 commercial_break_histo_data_count += 1
-                key = video['commercial_break_count']
+                key = video["commercial_break_count"]
                 if key in commercial_break_histo:
                     commercial_break_histo[key] += 1
                 else:
@@ -278,10 +340,13 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
 
             commercial_break_count_min = max(2, math.floor((commercial_break_histo_data_count * 9) / 10))
             target_commercial_breaks = dict(
-                filter(lambda x: x[1] >= commercial_break_count_min, commercial_break_histo.items()))
+                filter(lambda x: x[1] >= commercial_break_count_min, commercial_break_histo.items())
+            )
             if len(target_commercial_breaks) != 1:
-                logger.log(logging.ERROR if commercial_details else logging.WARNING,
-                    f"{show_label}: Cannot find consistent commercial break counts, min histo count = {commercial_break_count_min}")
+                logger.log(
+                    logging.ERROR if commercial_details else logging.WARNING,
+                    f"{show_label}: Cannot find consistent commercial break counts, min histo count = {commercial_break_count_min}",
+                )
                 if commercial_details:
                     continue
             else:
@@ -291,13 +356,14 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
                 # build acceptable commercial break lengths
                 required_commercial_breaks = []
                 videos_for_commercials = list(
-                    filter(lambda v: v['commercial_break_count'] == required_commercial_break_count, videos_for_stats))
+                    filter(lambda v: v["commercial_break_count"] == required_commercial_break_count, videos_for_stats)
+                )
                 for i in range(required_commercial_break_count):
                     start_array = []
                     end_array = []
                     duration_array = []
                     for video in videos_for_commercials:
-                        break_i = video['commercial_breaks'][i]
+                        break_i = video["commercial_breaks"][i]
                         start_array.append(break_i.start)
                         end_array.append(break_i.end)
                         duration_array.append(break_i.end - break_i.start)
@@ -313,26 +379,34 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
 
             if not all_videos:
                 abort = False
-                if (average_adjusted_duration - stdev_adjusted_duration < accepted_range[
-                    0] or average_adjusted_duration + stdev_adjusted_duration > accepted_range[1]):
-                    logger.error("%s: σ%s outside of accepted range", show_label,
-                                   common.seconds_to_timespec(stdev_adjusted_duration))
+                if (
+                    average_adjusted_duration - stdev_adjusted_duration < accepted_range[0]
+                    or average_adjusted_duration + stdev_adjusted_duration > accepted_range[1]
+                ):
+                    logger.error(
+                        "%s: σ%s outside of accepted range",
+                        show_label,
+                        common.seconds_to_timespec(stdev_adjusted_duration),
+                    )
                     abort = True
                 expected_adjusted_duration_diff = abs(average_adjusted_duration - expected_adjusted_duration)
                 if expected_adjusted_duration_diff > (error_range[1] * 2):
-                    logger.error("%s: %s adjusted duration outside of accepted range", show_label,
-                                   common.seconds_to_timespec(expected_adjusted_duration_diff))
+                    logger.error(
+                        "%s: %s adjusted duration outside of accepted range",
+                        show_label,
+                        common.seconds_to_timespec(expected_adjusted_duration_diff),
+                    )
                     abort = True
                 if abort:
                     continue
 
-            videos.sort(key=lambda v: v['filepath'])
-            videos_with_com = list(filter(lambda v: v['has_com'], videos))
+            videos.sort(key=lambda v: v["filepath"])
+            videos_with_com = list(filter(lambda v: v["has_com"], videos))
             videos_progress = progress.progress("files", 0, len(videos_with_com))
             for video_idx, video in enumerate(videos_with_com):
-                adjusted_duration = video['adjusted_duration']
-                filepath = video['filepath']
-                this_commercial_break_count = video['commercial_break_count']
+                adjusted_duration = video["adjusted_duration"]
+                filepath = video["filepath"]
+                this_commercial_break_count = video["commercial_break_count"]
                 duration_ok = accepted_range[0] < adjusted_duration < accepted_range[1]
                 if commercial_details:
                     commercials_ok = commercial_break_score < 800
@@ -340,19 +414,31 @@ def smart_comcut_cli_run(args: list, dry_run, keep, workdir, preset, force_encod
                     commercials_ok = None
                 if all_videos or (duration_ok and commercials_ok in [None, True]):
                     logger.debug(
-                        f"{filepath} will be cut, {common.seconds_to_timespec(adjusted_duration - average_adjusted_duration)}")
+                        f"{filepath} will be cut, {common.seconds_to_timespec(adjusted_duration - average_adjusted_duration)}"
+                    )
                     if dry_run:
                         logger.info("cut %s", filepath)
                     else:
-                        if cut(filepath, keep=keep, workdir=workdir, preset=preset, force_encode=force_encode,
-                               crop_frame_op=crop_frame_op, crop_frame_fixed=crop_frame_fixed,
-                               desired_video_codecs=desired_video_codecs) != 0:
+                        if (
+                            cut(
+                                filepath,
+                                keep=keep,
+                                workdir=workdir,
+                                preset=preset,
+                                force_encode=force_encode,
+                                crop_frame_op=crop_frame_op,
+                                crop_frame_fixed=crop_frame_fixed,
+                                desired_video_codecs=desired_video_codecs,
+                            )
+                            != 0
+                        ):
                             return_code = 255
                 else:
                     logger.error(
                         f"{filepath} comskip FAILURE, {common.seconds_to_timespec(adjusted_duration)}"
                         f", {common.seconds_to_timespec(adjusted_duration - average_adjusted_duration)}"
-                        f", {this_commercial_break_count} commercials")
+                        f", {this_commercial_break_count} commercials"
+                    )
                 videos_progress.progress(video_idx)
             videos_progress.stop()
 
@@ -379,10 +465,16 @@ def duration_error_range_seconds(average_duration, strict=False, sigma=None):
         return [120, 120]
 
 
-def cut(filepath, keep=False, workdir=None, preset=None, force_encode=False,
-        crop_frame_op: crop_frame.CropFrameOperation = crop_frame.CropFrameOperation.NONE,
-        crop_frame_fixed: Union[str, None] = None,
-        desired_video_codecs=None):
+def cut(
+    filepath,
+    keep=False,
+    workdir=None,
+    preset=None,
+    force_encode=False,
+    crop_frame_op: crop_frame.CropFrameOperation = crop_frame.CropFrameOperation.NONE,
+    crop_frame_fixed: Union[str, None] = None,
+    desired_video_codecs=None,
+):
     dirname = os.path.dirname(filepath)
     basename = os.path.basename(filepath)
     tempfilename = f"{dirname}/.~{basename.replace('.mkv', '.transcoded.mkv')}"
@@ -392,10 +484,18 @@ def cut(filepath, keep=False, workdir=None, preset=None, force_encode=False,
     if keep and os.path.lexists(keeppath):
         logger.error(f"Backup already exists: {keeppath}")
         return 255
-    cut_return_code = comcut(filepath, tempfilename, delete_edl=False, force_clear_edl=True, workdir=workdir,
-                             preset=preset, force_encode=force_encode, crop_frame_op=crop_frame_op,
-                             crop_frame_fixed=crop_frame_fixed,
-                             desired_video_codecs=desired_video_codecs)
+    cut_return_code = comcut(
+        filepath,
+        tempfilename,
+        delete_edl=False,
+        force_clear_edl=True,
+        workdir=workdir,
+        preset=preset,
+        force_encode=force_encode,
+        crop_frame_op=crop_frame_op,
+        crop_frame_fixed=crop_frame_fixed,
+        desired_video_codecs=desired_video_codecs,
+    )
     if cut_return_code != 0:
         if os.path.exists(tempfilename):
             os.remove(tempfilename)
@@ -422,6 +522,6 @@ def cut(filepath, keep=False, workdir=None, preset=None, force_encode=False,
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     os.nice(12)
     sys.exit(smart_comcut_cli(sys.argv[1:]))

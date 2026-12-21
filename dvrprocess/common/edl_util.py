@@ -17,7 +17,6 @@ class EdlType(Enum):
 
 
 class EdlEvent(object):
-
     def __init__(self, start: float, end: float, event_type: EdlType, title: str = None):
         self.start = start
         self.end = end
@@ -81,24 +80,24 @@ class EdlEvent(object):
 
 def parse_edl(filename) -> list[EdlEvent]:
     events = []
-    with open(filename, 'r') as edl_fd:
+    with open(filename, "r") as edl_fd:
         for edl_line in edl_fd.readlines():
-            if edl_line.startswith('##'):
+            if edl_line.startswith("##"):
                 continue
-            parts = edl_line.replace('-->', ' ').split(maxsplit=3)
+            parts = edl_line.replace("-->", " ").split(maxsplit=3)
             if len(parts) < 3:
                 continue
             start = parse_edl_ts(parts[0])
             end = parse_edl_ts(parts[1])
-            if parts[2].lower() in ('0', 'cut'):
+            if parts[2].lower() in ("0", "cut"):
                 event_type = EdlType.CUT
-            elif parts[2].lower() in ('1', 'mute'):
+            elif parts[2].lower() in ("1", "mute"):
                 event_type = EdlType.MUTE
-            elif parts[2].lower() in ('2', 'scene'):
+            elif parts[2].lower() in ("2", "scene"):
                 event_type = EdlType.SCENE
-            elif parts[2].lower() in ('3', 'com', 'commercial'):
+            elif parts[2].lower() in ("3", "com", "commercial"):
                 event_type = EdlType.COMMERCIAL
-            elif parts[2].lower() in ('4', 'blur'):
+            elif parts[2].lower() in ("4", "blur"):
                 event_type = EdlType.BACKGROUND_BLUR
             else:
                 raise Exception(f"Unknown EDL type: {parts[2]}")
@@ -116,11 +115,13 @@ def parse_edl_ts(s: str) -> float:
         parts = list(s.split(":"))
         while len(parts) < 3:
             parts.insert(0, "0")
-        return round(float(parts[0]) * 3600 + float(parts[1]) * 60 + float(parts[2].replace(',', '.')), 3)
+        return round(float(parts[0]) * 3600 + float(parts[1]) * 60 + float(parts[2].replace(",", ".")), 3)
     return round(float(s), 3)
 
 
-def parse_commercials(filename: str, duration: int = 0, adjust_start_time: bool = False, min_commercial_length: int = 20) -> (bool, list[EdlEvent], int):
+def parse_commercials(
+    filename: str, duration: int = 0, adjust_start_time: bool = False, min_commercial_length: int = 20
+) -> (bool, list[EdlEvent], int):
     """
     Find "real" commercials. Removes things too short, or at the beginning or end.
     :param filename: path to EDL file
@@ -134,7 +135,7 @@ def parse_commercials(filename: str, duration: int = 0, adjust_start_time: bool 
     has_com = False
     for idx, event in enumerate(cuts):
         has_com = True
-        this_duration = (event.end - event.start)
+        this_duration = event.end - event.start
         duration_adjustment += this_duration
         if event.start == 0 and event.length() < 35:
             # skip portion of recording before show
@@ -180,12 +181,14 @@ class CombinedEdlEvents(object):
             self._reduced = EdlEvent(
                 self._average_without_extremes(list(map(lambda e: e.start, self._events))),
                 self._average_without_extremes(list(map(lambda e: e.end, self._events))),
-                self._events[0].event_type)
+                self._events[0].event_type,
+            )
         return self._reduced
 
 
-def align_commercial_breaks(breaks_in: list[list[EdlEvent]]) -> tuple[
-    list[list[EdlEvent]], Union[float, None], list[EdlEvent]]:
+def align_commercial_breaks(
+    breaks_in: list[list[EdlEvent]],
+) -> tuple[list[list[EdlEvent]], Union[float, None], list[EdlEvent]]:
     """
     Align commercial breaks such that each row in the result has the same number of columns. An event may be None.
     Return a score, closer to 0 is better. Maybe None.
@@ -243,8 +246,14 @@ def align_commercial_breaks(breaks_in: list[list[EdlEvent]]) -> tuple[
         empty_count = 0
         matrices = list()
         for result_el in result:
-            matrices.append(np.array(
-                [[missing_value if x is None else x.start, missing_value if x is None else x.end] for x in result_el]))
+            matrices.append(
+                np.array(
+                    [
+                        [missing_value if x is None else x.start, missing_value if x is None else x.end]
+                        for x in result_el
+                    ]
+                )
+            )
             empty_count += result_el.count(None)
         stacked_matrices = np.stack(matrices, axis=-1)
         score = 0.001 + np.mean(np.std(stacked_matrices, axis=-1, dtype=np.float64))

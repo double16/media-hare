@@ -8,12 +8,12 @@ from collections.abc import Iterable
 import common
 from common import constants, edl_util
 
-
 logger = logging.getLogger(__name__)
 
 
 def usage():
-    print(f"""{sys.argv[0]} [media_paths]
+    print(
+        f"""{sys.argv[0]} [media_paths]
 
 List files needing commercials cut.
 
@@ -28,33 +28,34 @@ Output options:
     Directory containing media. Defaults to {common.get_media_roots()}
 --nagios
     Output for Nagios monitoring. Also human readable with statistics and estimates of transcode time.
-""", file=sys.stderr)
+""",
+        file=sys.stderr,
+    )
 
 
 def find_need_comcut_cli(argv):
     roots = []
-    terminator = '\0'
+    terminator = "\0"
     nagios_output = False
 
     try:
-        opts, args = getopt.getopt(argv, "t:d:",
-                                   ["terminator=", "dir=", "nagios"])
+        opts, args = getopt.getopt(argv, "t:d:", ["terminator=", "dir=", "nagios"])
     except getopt.GetoptError:
         usage()
         return 2
     for opt, arg in opts:
-        if opt == '-h':
+        if opt == "-h":
             usage()
             return 2
         elif opt in ("-d", "--dir"):
             roots.append(arg)
-        elif opt == '--nagios':
+        elif opt == "--nagios":
             nagios_output = True
         elif opt in ("-t", "--terminator"):
-            if arg == '\\n':
-                terminator = '\n'
-            elif arg == '\\0':
-                terminator = '\0'
+            if arg == "\\n":
+                terminator = "\n"
+            elif arg == "\\0":
+                terminator = "\0"
             else:
                 terminator = arg
 
@@ -64,7 +65,7 @@ def find_need_comcut_cli(argv):
     if args:
         media_paths = common.get_media_paths(roots, args)
     else:
-        media_paths = list(filter(lambda path: 'Movies' in path, common.get_media_paths(roots)))
+        media_paths = list(filter(lambda path: "Movies" in path, common.get_media_paths(roots)))
     logger.debug("media_paths = %s", media_paths)
 
     if nagios_output:
@@ -77,10 +78,12 @@ def find_need_comcut_cli(argv):
         code = 0
 
         print(
-            f"COMCUT_PENDING {level}: files: {len(pending_files)}, uncut: {common.seconds_to_timespec(uncut_length)}, cut: {common.seconds_to_timespec(cut_length)} | COMCUT_PENDING;{len(pending_files)};{uncut_length};{cut_length}")
+            f"COMCUT_PENDING {level}: files: {len(pending_files)}, uncut: {common.seconds_to_timespec(uncut_length)}, cut: {common.seconds_to_timespec(cut_length)} | COMCUT_PENDING;{len(pending_files)};{uncut_length};{cut_length}"
+        )
         for e in pending_files:
             print(
-                f"{e.file_name};{e.size};{common.seconds_to_timespec(e.uncut_length)};{common.seconds_to_timespec(e.cut_length)};{e.cut_count}")
+                f"{e.file_name};{e.size};{common.seconds_to_timespec(e.uncut_length)};{common.seconds_to_timespec(e.cut_length)};{e.cut_count}"
+            )
         return code
     else:
         for e in need_comcut_generator(media_paths=media_paths, media_roots=roots):
@@ -90,9 +93,9 @@ def find_need_comcut_cli(argv):
 
 
 class ComcutPendingFileInfo(object):
-
-    def __init__(self, file_name: str, host_file_path: str, size: float, uncut_length: float, cut_length: float,
-                 cut_count: int):
+    def __init__(
+        self, file_name: str, host_file_path: str, size: float, uncut_length: float, cut_length: float, cut_count: int
+    ):
         self.file_name = file_name
         self.host_file_path = host_file_path
         self.size = size
@@ -107,9 +110,9 @@ def need_comcut_generator(media_paths: list[str], media_roots: list[str]) -> Ite
             files_set = set(files)
             for file in common.filter_for_mkv(files):
                 filepath = os.path.join(root, file)
-                edl_file = file.replace('.mkv', '.bak.edl')
+                edl_file = file.replace(".mkv", ".bak.edl")
                 if edl_file not in files_set:
-                    edl_file = file.replace('.mkv', '.edl')
+                    edl_file = file.replace(".mkv", ".edl")
                 if edl_file not in files_set:
                     continue
                 edl_filepath = os.path.join(root, edl_file)
@@ -129,10 +132,11 @@ def need_comcut_generator(media_paths: list[str], media_roots: list[str]) -> Ite
                     size=os.stat(filepath).st_size,
                     uncut_length=uncut_length,
                     cut_length=cut_length,
-                    cut_count=len(edl))
+                    cut_count=len(edl),
+                )
                 yield file_info
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     common.setup_cli(level=logging.ERROR, start_gauges=False)
     sys.exit(find_need_comcut_cli(sys.argv[1:]))

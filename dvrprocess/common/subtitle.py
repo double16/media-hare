@@ -1,14 +1,14 @@
 import logging
 import re
-from abc import abstractmethod, ABC
+from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Union
 
 import pysrt
-from ass_parser import read_ass, write_ass, AssFile, AssEvent
-from pysrt import SubRipItem, SubRipFile, SubRipTime
+from ass_parser import AssEvent, AssFile, read_ass, write_ass
+from pysrt import SubRipFile, SubRipItem, SubRipTime
 
-from . import fatal, constants
+from . import constants, fatal
 
 logger = logging.getLogger(__name__)
 
@@ -16,9 +16,9 @@ logger = logging.getLogger(__name__)
 def subtitle_codec_from_filename(f, subtitle_codec_hint: [None, str]):
     if subtitle_codec_hint is None:
         f_s = str(f).lower()
-        if '.ass' in f_s or '.ssa' in f_s:
+        if ".ass" in f_s or ".ssa" in f_s:
             subtitle_codec_hint = constants.CODEC_SUBTITLE_ASS
-        elif '.srt' in f_s or '.sub' in f_s:
+        elif ".srt" in f_s or ".sub" in f_s:
             subtitle_codec_hint = constants.CODEC_SUBTITLE_SRT
         else:
             fatal(f"INFO: Unknown subtitle {f}")
@@ -44,7 +44,7 @@ def write_subtitle_data(subtitle_codec, f, data) -> [None, str]:
     elif subtitle_codec in [constants.CODEC_SUBTITLE_SRT, constants.CODEC_SUBTITLE_SUBRIP]:
         if f is None:
             return "\n".join([str(x) for x in data])
-        data.save(Path(f), 'utf-8')
+        data.save(Path(f), "utf-8")
     else:
         raise f"INFO: Unknown subtitle codec {subtitle_codec}"
     return None
@@ -71,7 +71,7 @@ def cmp_subtitle_text(subtitle_codec: [None, str], f1, f2):
 
 
 def subtitle_cut(subtitle_data, start_seconds: float, end_seconds: [None, float] = None):
-    if hasattr(subtitle_data, 'events'):
+    if hasattr(subtitle_data, "events"):
         events = subtitle_data.events
     else:
         events = subtitle_data
@@ -85,7 +85,7 @@ def subtitle_cut(subtitle_data, start_seconds: float, end_seconds: [None, float]
     idx = len(events) - 1
     while idx >= 0:
         event = events[idx]
-        if hasattr(event.start, 'ordinal'):
+        if hasattr(event.start, "ordinal"):
             start = event.start.ordinal
             end = event.end.ordinal
         else:
@@ -119,7 +119,7 @@ class SubtitleElementFacade(ABC):
         self._normalized_start_words: Union[set[str], None] = None
 
     def __repr__(self):
-        return f"({self.start(), self.end()} \"{self.text()}\""
+        return f'({self.start(), self.end()} "{self.text()}"'
 
     @abstractmethod
     def text(self) -> Union[str, None]:
@@ -235,7 +235,7 @@ class AssElementFacade(SubtitleElementFacade):
         return self.event.get_text()
 
     def set_text(self, new_value: str):
-        self.event.set_text(new_value.replace('\n', '\\N'))
+        self.event.set_text(new_value.replace("\n", "\\N"))
 
     def start(self) -> Union[int, None]:
         return self.event.start
@@ -281,7 +281,6 @@ class SubripElementFacade(SubtitleElementFacade):
 
 
 class SubtitleFileFacade(ABC):
-
     def __init__(self):
         pass
 
@@ -306,7 +305,6 @@ class SubtitleFileFacade(ABC):
 
 
 class AssFileFacade(SubtitleFileFacade):
-
     def __init__(self, file: AssFile):
         super().__init__()
         self.file = file
@@ -317,7 +315,7 @@ class AssFileFacade(SubtitleFileFacade):
 
     def insert(self, index: int) -> SubtitleElementFacade:
         event = AssEvent()
-        event.style_name = 'Default'
+        event.style_name = "Default"
         self.file.events.insert(index, event)
         return AssElementFacade(event)
 
@@ -326,7 +324,6 @@ class AssFileFacade(SubtitleFileFacade):
 
 
 class SubripFileFacade(SubtitleFileFacade):
-
     def __init__(self, file: SubRipFile):
         super().__init__()
         self.file = file
@@ -361,7 +358,7 @@ def open_subtitle_file_facade(file: Path) -> SubtitleFileFacade:
         raise NotImplementedError("Unsupported subtitle %s" % file)
 
 
-PROPER_SSA_LINE = re.compile(r'^\[.+]|^[A-za-z0-9]+:|^$')
+PROPER_SSA_LINE = re.compile(r"^\[.+]|^[A-za-z0-9]+:|^$")
 
 
 def clean_ssa(filename) -> str:
@@ -375,4 +372,4 @@ def clean_ssa(filename) -> str:
         return bool(PROPER_SSA_LINE.match(line))
 
     with open(filename, "rt") as f:
-        return ''.join(filter(is_proper_ssa_line, f))
+        return "".join(filter(is_proper_ssa_line, f))

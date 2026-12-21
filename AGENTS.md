@@ -41,9 +41,14 @@ is warranted. Record that comparison in `docs/research`.
   Limit each line inside multiline strings to 100 characters.
 - Sort imports using Ruff's isort rules. Access attributes initialized in
   `__init__` directly.
-- Run Ruff on new or changed Python files and run unit tests for executable
-  changes. Add positive and negative tests for new or changed business logic
-  in the corresponding test module.
+- After making changes, run both Ruff checks exactly as CI does, from the
+  repository root with `UV_CACHE_DIR="$PWD/.uv-cache"`, and require both to
+  pass: `uv run --no-project ruff check .` and
+  `uv run --no-project ruff format --check .`. Do not specify rule selection
+  or formatting settings on the Ruff CLI; configure Ruff only in
+  `pyproject.toml` (import sorting is enforced by the `I` rule).
+- Run unit tests for executable changes. Add positive and negative tests for
+  new or changed business logic in the corresponding test module.
 - Require at least 80% line and 80% branch coverage per new or changed Python
   source file. Use the coverage runner and per-file checker in
   `.github/scripts`. Documentation-only changes are exempt.

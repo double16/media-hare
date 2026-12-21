@@ -1,21 +1,21 @@
+import logging
+import sys
 import traceback
 from math import ceil
+from time import sleep, time
+
+import common
 
 #
 # User interface for terminal (curses).
 #
-
-from common import terminalui, progress
-import logging
-import sys
-from time import sleep, time
-import common
+from common import progress, terminalui
 
 logger = logging.getLogger(__name__)
 
 
 def _example(argv: list[str]) -> int:
-    if '--help' in argv:
+    if "--help" in argv:
         print(f"Usage: {__file__} --help", file=sys.stderr)
         return 255
 
@@ -48,7 +48,7 @@ def _example(argv: list[str]) -> int:
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # this is example usage for development purposes
     try:
         sys.exit(terminalui.terminalui_wrapper(_example, sys.argv))

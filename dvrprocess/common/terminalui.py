@@ -8,7 +8,7 @@ import re
 import threading
 import time
 from math import ceil, floor
-from typing import Union, Dict
+from typing import Dict, Union
 
 from . import progress
 from .proc_invoker import StreamCapturingLogger, pre_flight_check
@@ -31,7 +31,7 @@ def _check_resize():
 
 
 class CursesLogHandler(logging.Handler):
-    log_msg_cleaner = re.compile(r'[\u0000-\u001F\u007F-\uFFFF]+')
+    log_msg_cleaner = re.compile(r"[\u0000-\u001F\u007F-\uFFFF]+")
 
     def __init__(self, pad, window, level=logging.INFO):
         super().__init__(level)
@@ -41,9 +41,10 @@ class CursesLogHandler(logging.Handler):
         self.log_records_on_close = []
 
         def flush_logs():
-            logging.basicConfig(format='%(asctime)s %(levelname)s %(name)s:%(lineno)d %(message)s', level=logging.INFO,
-                                force=True)
-            summary_logger = logging.getLogger('summary')
+            logging.basicConfig(
+                format="%(asctime)s %(levelname)s %(name)s:%(lineno)d %(message)s", level=logging.INFO, force=True
+            )
+            summary_logger = logging.getLogger("summary")
             for record in self.log_records_on_close:
                 summary_logger.handle(record)
 
@@ -59,7 +60,7 @@ class CursesLogHandler(logging.Handler):
                 self.pad.insdelln(-1)
                 self.y = max_y - 1
 
-            created_str = time.strftime('%H:%M:%S', time.localtime(record.created))
+            created_str = time.strftime("%H:%M:%S", time.localtime(record.created))
             log_msg = self.log_msg_cleaner.sub(" ", record.getMessage())
             msg = f"{created_str} {record.levelname:<7} {record.filename[:20]:<20}  {log_msg}"
 
@@ -118,7 +119,6 @@ class CursesProgressListener(object):
 
 
 class ProgressCurses(progress.Progress):
-
     def __init__(self, task: str, listener: CursesProgressListener):
         super().__init__(task)
         self.listener = listener
@@ -134,15 +134,15 @@ class ProgressCurses(progress.Progress):
         super().stop(msg)
         self.listener.stop(self)
 
-    def progress(self, position: int, msg: Union[str, None] = None, start: Union[int, None] = None,
-                 end: Union[int, None] = None) -> None:
+    def progress(
+        self, position: int, msg: Union[str, None] = None, start: Union[int, None] = None, end: Union[int, None] = None
+    ) -> None:
         super().progress(position, msg, start, end)
         if self.update_reporting():
             self.listener.progress(self, position, msg)
 
 
 class ProgressWindow(CursesProgressListener):
-
     def __init__(self, window):
         self._closed = False
         self.window = window
@@ -470,10 +470,11 @@ def terminalui_wrapper(func, *args, **kwargs) -> int:
             _CURSESUI.close()
             _CURSESUI = None
 
-    stderr_capture = StreamCapturingLogger('stderr')
-    stdout_capture = StreamCapturingLogger('stdout')
+    stderr_capture = StreamCapturingLogger("stderr")
+    stdout_capture = StreamCapturingLogger("stdout")
 
     from . import setup_debugging
+
     setup_debugging()
 
     try:

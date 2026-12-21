@@ -3,13 +3,11 @@ import re
 import unittest
 from pathlib import Path
 
-import pysrt
-
 import profanity_filter
+import pysrt
 
 
 class ProfanityFilterTest(unittest.TestCase):
-
     def __init__(self, methodName: str = ...):
         super().__init__(methodName)
         self.censor_list = profanity_filter.load_censor_list()
@@ -20,86 +18,86 @@ class ProfanityFilterTest(unittest.TestCase):
         """
         Tests for a phrase that also contains a single word
         """
-        text = 'he acts like a bad-ass most of the time'
+        text = "he acts like a bad-ass most of the time"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('he acts like a *** most of the time', filtered)
+        self.assertEqual("he acts like a *** most of the time", filtered)
 
     def test_filter_text_with_markup(self):
         """
         Tests for a phrase that also contains a single word in markup
         """
-        text = '{\\an7}{\\pos(76,228)}it is a damn\\N{\\an7}{\\pos(153,243)}shame'
+        text = "{\\an7}{\\pos(76,228)}it is a damn\\N{\\an7}{\\pos(153,243)}shame"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('{\\an7}{\\pos(76,228)}it is a ***\\N{\\an7}{\\pos(153,243)}shame', filtered)
+        self.assertEqual("{\\an7}{\\pos(76,228)}it is a ***\\N{\\an7}{\\pos(153,243)}shame", filtered)
 
     def test_filter_text2(self):
         """
         Tests for a single word censor
         """
-        text = 'it is a damn shame'
+        text = "it is a damn shame"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('it is a *** shame', filtered)
+        self.assertEqual("it is a *** shame", filtered)
 
     def test_filter_text3(self):
         """
         Tests for a hypenated word
         """
-        text = 'the shit-storm will be terrible'
+        text = "the shit-storm will be terrible"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('the *** will be terrible', filtered)
-        text = 'the shit storm will be terrible'
+        self.assertEqual("the *** will be terrible", filtered)
+        text = "the shit storm will be terrible"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('the *** will be terrible', filtered)
-        text = 'the shitstorm will be terrible'
+        self.assertEqual("the *** will be terrible", filtered)
+        text = "the shitstorm will be terrible"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('the *** will be terrible', filtered)
-        text = 'chickenshit coward'
+        self.assertEqual("the *** will be terrible", filtered)
+        text = "chickenshit coward"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('*** coward', filtered)
-        text = 'chicken-shit coward'
+        self.assertEqual("*** coward", filtered)
+        text = "chicken-shit coward"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('*** coward', filtered)
-        text = 'give a shit'
+        self.assertEqual("*** coward", filtered)
+        text = "give a shit"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('***', filtered)
-        text = 'give a chicken-shit'
+        self.assertEqual("***", filtered)
+        text = "give a chicken-shit"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('***', filtered)
-        text = 'give a chickenshit'
+        self.assertEqual("***", filtered)
+        text = "give a chickenshit"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('***', filtered)
+        self.assertEqual("***", filtered)
 
     def test_filter_text_with_markup2(self):
         """
         Tests for a single word censor in markup
         """
-        text = '{\\an7}{\\pos(76,228)}what the\\N{\\an7}{\\pos(153,243)}hell is going on?'
+        text = "{\\an7}{\\pos(76,228)}what the\\N{\\an7}{\\pos(153,243)}hell is going on?"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('{\\an7}{\\pos(76,228)}what ***\\N{\\an7}{\\pos(153,243)}*** is going on?', filtered)
+        self.assertEqual("{\\an7}{\\pos(76,228)}what ***\\N{\\an7}{\\pos(153,243)}*** is going on?", filtered)
 
     def test_stop(self):
-        text = 'talking about boobs is a stop phrase!'
+        text = "talking about boobs is a stop phrase!"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('***', filtered)
+        self.assertEqual("***", filtered)
 
     def test_stop_with_markup(self):
-        text = '{\\an7}{\\pos(76,228)}do not talk \\N{\\an7}{\\pos(153,243)}about boobs !'
+        text = "{\\an7}{\\pos(76,228)}do not talk \\N{\\an7}{\\pos(153,243)}about boobs !"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('{\\an7}{\\pos(76,228)}***', filtered)
+        self.assertEqual("{\\an7}{\\pos(76,228)}***", filtered)
 
     def test_stop_no_subpattern(self):
-        text = 'talking about cockatiels is ok !'
+        text = "talking about cockatiels is ok !"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('talking about cockatiels is ok !', filtered)
+        self.assertEqual("talking about cockatiels is ok !", filtered)
 
     def test_exclamation(self):
-        text = '{\\an7}{\\pos(76,228)} God, what is this?'
+        text = "{\\an7}{\\pos(76,228)} God, what is this?"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('{\\an7}{\\pos(76,228)} *** what is this?', filtered)
+        self.assertEqual("{\\an7}{\\pos(76,228)} *** what is this?", filtered)
 
     def test_exclamation2(self):
-        text = '{\\an7}{\\pos(115,228)}\\h\\h\\h\\h\\h\\h\\h\\h{\\i1}\\hGod! you were--\\N{\\an7}{\\pos(115,243)}{\\i0} {\\i1} We totally got you--'
-        expected = '{\\an7}{\\pos(115,228)}\\h\\h\\h\\h\\h\\h\\h\\h{\\i1}\\h*** you were--\\N{\\an7}{\\pos(115,243)}{\\i0} {\\i1} We totally got you--'
+        text = "{\\an7}{\\pos(115,228)}\\h\\h\\h\\h\\h\\h\\h\\h{\\i1}\\hGod! you were--\\N{\\an7}{\\pos(115,243)}{\\i0} {\\i1} We totally got you--"
+        expected = "{\\an7}{\\pos(115,228)}\\h\\h\\h\\h\\h\\h\\h\\h{\\i1}\\h*** you were--\\N{\\an7}{\\pos(115,243)}{\\i0} {\\i1} We totally got you--"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
@@ -111,12 +109,13 @@ class ProfanityFilterTest(unittest.TestCase):
     def test_exclamation_quoted2(self):
         text = r'{\an7}{\pos(38,28)} "God, we’ve never worked\N{\an7}{\pos(38,44)} in place like this before.'
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual(r'{\an7}{\pos(38,28)} "*** we’ve never worked\N{\an7}{\pos(38,44)} in place like this before.',
-                         filtered)
+        self.assertEqual(
+            r'{\an7}{\pos(38,28)} "*** we’ve never worked\N{\an7}{\pos(38,44)} in place like this before.', filtered
+        )
 
     def test_exclamation_phrase(self):
-        text = r'{\an7}{\pos(115,243)} Oh, my God.'
-        expected = r'{\an7}{\pos(115,243)} ***'
+        text = r"{\an7}{\pos(115,243)} Oh, my God."
+        expected = r"{\an7}{\pos(115,243)} ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
@@ -127,244 +126,243 @@ class ProfanityFilterTest(unittest.TestCase):
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase3(self):
-        text = r'{\an7}{\pos(115,243)}God'
-        expected = r'{\an7}{\pos(115,243)}***'
+        text = r"{\an7}{\pos(115,243)}God"
+        expected = r"{\an7}{\pos(115,243)}***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase4(self):
-        text = r'God'
-        expected = r'***'
+        text = r"God"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase5(self):
-        text = r'God!'
-        expected = r'***'
+        text = r"God!"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
-        text = r'God damn it.'
-        expected = r'***'
+        text = r"God damn it."
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
-        text = r'Please God!'
-        expected = r'Please God!'
-        filtered, stopped = profanity_filter.filter_text(
-            self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual(expected, filtered)
-
-        text = r'Please! God damn it.'
-        expected = r'Please! ***'
+        text = r"Please God!"
+        expected = r"Please God!"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
-        text = r'Please! God damn it. I hate this hacker crap.'
-        expected = r'Please! *** I hate this hacker ***'
+        text = r"Please! God damn it."
+        expected = r"Please! ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
-        text = r'Please! God damn it.\nI hate this hacker crap.'
-        expected = r'Please! ***\nI hate this hacker ***'
+        text = r"Please! God damn it. I hate this hacker crap."
+        expected = r"Please! *** I hate this hacker ***"
+        filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
+        self.assertEqual(expected, filtered)
+
+        text = r"Please! God damn it.\nI hate this hacker crap."
+        expected = r"Please! ***\nI hate this hacker ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase6(self):
-        text = r' God'
-        expected = r' ***'
+        text = r" God"
+        expected = r" ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'  God'
-        expected = r'  ***'
+        text = r"  God"
+        expected = r"  ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase7(self):
-        text = r'son of a ...'
-        expected = r'***'
+        text = r"son of a ..."
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'son of a bitch'
-        expected = r'***'
+        text = r"son of a bitch"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'son of a gun'
-        expected = r'***'
+        text = r"son of a gun"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'son-of-a-gun'
-        expected = r'***'
+        text = r"son-of-a-gun"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'son of...'
-        expected = r'***'
+        text = r"son of..."
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase8(self):
-        text = r'{\an7}{\pos(115,243)} My God, what happened?'
-        expected = r'{\an7}{\pos(115,243)} *** what happened?'
+        text = r"{\an7}{\pos(115,243)} My God, what happened?"
+        expected = r"{\an7}{\pos(115,243)} *** what happened?"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase9(self):
-        text = r'Yes! But, by God,'
-        expected = r'Yes! But, ***'
+        text = r"Yes! But, by God,"
+        expected = r"Yes! But, ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase10(self):
-        text = r'oh, god almighty, lady'
-        expected = r'*** lady'
+        text = r"oh, god almighty, lady"
+        expected = r"*** lady"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase11(self):
-        text = r'god almighty!'
-        expected = r'***'
+        text = r"god almighty!"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase12(self):
-        text = r'oh, crap!'
-        expected = r'***'
+        text = r"oh, crap!"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'oh, crap'
-        expected = r'***'
+        text = r"oh, crap"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'oh, darn'
-        expected = r'***'
+        text = r"oh, darn"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'crap-hole'
-        expected = r'***'
+        text = r"crap-hole"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'craphole'
-        expected = r'***'
+        text = r"craphole"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'crap face'
-        expected = r'***'
+        text = r"crap face"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase13(self):
-        text = r'he blows'
-        expected = r'***'
+        text = r"he blows"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'we blow'
-        expected = r'***'
+        text = r"we blow"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'we absolutely blow'
-        expected = r'***'
+        text = r"we absolutely blow"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'grow a pair'
-        expected = r'***'
+        text = r"grow a pair"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'grew a pair'
-        expected = r'***'
+        text = r"grew a pair"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase14(self):
-        text = r'mad as hell'
-        expected = r'mad as ***'
+        text = r"mad as hell"
+        expected = r"mad as ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'what the hell'
-        expected = r'what ***'
+        text = r"what the hell"
+        expected = r"what ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'ah hell'
-        expected = r'ah ***'
+        text = r"ah hell"
+        expected = r"ah ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase_wildcards1(self):
-        text = r'What the f'
-        expected = r'***'
+        text = r"What the f"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'What the f..'
-        expected = r'***'
+        text = r"What the f.."
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'What the fu..'
-        expected = r'***'
+        text = r"What the fu.."
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'What the fu..!'
-        expected = r'***'
+        text = r"What the fu..!"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase_wildcards2(self):
-        text = r'you screwed the pooch'
-        expected = r'you ***'
+        text = r"you screwed the pooch"
+        expected = r"you ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'screw the pooch'
-        expected = r'***'
+        text = r"screw the pooch"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase_wildcards3(self):
-        text = r'that kicks ass'
-        expected = r'that ***'
+        text = r"that kicks ass"
+        expected = r"that ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'that kicks freakin ass'
-        expected = r'that ***'
+        text = r"that kicks freakin ass"
+        expected = r"that ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'thumbs up their asses'
-        expected = r'thumbs ***'
+        text = r"thumbs up their asses"
+        expected = r"thumbs ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'mofos'
-        expected = r'***'
+        text = r"mofos"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'mofo'
-        expected = r'***'
+        text = r"mofo"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'mo-fos'
-        expected = r'***'
+        text = r"mo-fos"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_phrase_wildcards4(self):
-        text = r'metal-dick'
-        expected = r'***'
+        text = r"metal-dick"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'metal-dicks'
-        expected = r'***'
+        text = r"metal-dicks"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'metal dicks'
-        expected = r'***'
+        text = r"metal dicks"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_allowed_phrase1(self):
-        text = r'God bless you.'
-        expected = r'God bless you.'
+        text = r"God bless you."
+        expected = r"God bless you."
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_exclamation_allowed_phrase2(self):
-        text = r'God\'s plan?'
-        expected = r'God\'s plan?'
+        text = r"God\'s plan?"
+        expected = r"God\'s plan?"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
@@ -417,14 +415,14 @@ class ProfanityFilterTest(unittest.TestCase):
         self.assertEqual(expected, filtered)
 
     def test_substring(self):
-        text = r'In a nutshell, as you know,'
-        expected = r'In a nutshell, as you know,'
+        text = r"In a nutshell, as you know,"
+        expected = r"In a nutshell, as you know,"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_substring2(self):
-        text = r'Using a hellfire missile'
-        expected = r'Using a hellfire missile'
+        text = r"Using a hellfire missile"
+        expected = r"Using a hellfire missile"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
@@ -432,32 +430,32 @@ class ProfanityFilterTest(unittest.TestCase):
         """
         Some broadcasts have the subtitles filtered but not the audio
         """
-        text = r'Not pre-filtered - - - -'
-        expected = r'Not pre-filtered - - - -'
+        text = r"Not pre-filtered - - - -"
+        expected = r"Not pre-filtered - - - -"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'pre-filtered !@#$%'
-        expected = r'pre-filtered ***'
+        text = r"pre-filtered !@#$%"
+        expected = r"pre-filtered ***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'pre-filtered ***'
-        expected = r'pre-filtered *** _'
+        text = r"pre-filtered ***"
+        expected = r"pre-filtered *** _"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'What happened ?!?'
-        expected = r'What happened ?!?'
+        text = r"What happened ?!?"
+        expected = r"What happened ?!?"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'rr --- Ooomp!'
-        expected = r'rr --- Ooomp!'
+        text = r"rr --- Ooomp!"
+        expected = r"rr --- Ooomp!"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r' GO MY LIMIT -- $1,300.'
-        expected = r' GO MY LIMIT -- $1,300.'
+        text = r" GO MY LIMIT -- $1,300."
+        expected = r" GO MY LIMIT -- $1,300."
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'Yes!-- ipsum'
-        expected = r'Yes!-- ipsum'
+        text = r"Yes!-- ipsum"
+        expected = r"Yes!-- ipsum"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
@@ -513,13 +511,13 @@ class ProfanityFilterTest(unittest.TestCase):
         self.assertFalse(stopped)
 
     def test_hypen1(self):
-        text = r'piss-off'
-        expected = r'***'
+        text = r"piss-off"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
         self.assertFalse(stopped)
-        text = r'piss off'
-        expected = r'***'
+        text = r"piss off"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
         self.assertFalse(stopped)
@@ -528,7 +526,7 @@ class ProfanityFilterTest(unittest.TestCase):
         phrase = "^god$"
         pattern = profanity_filter.phrase_to_pattern(phrase)
         # print(pattern)
-        self.assertFalse(re.search(pattern, 'half god,', re.IGNORECASE))
+        self.assertFalse(re.search(pattern, "half god,", re.IGNORECASE))
 
     def test_dot_splat(self):
         text = r"take your clothes off"
@@ -576,9 +574,9 @@ class ProfanityFilterTest(unittest.TestCase):
         """
         Tests for multiple occurances of the same phrase
         """
-        text = 'it is a damn shame, a damn shame'
+        text = "it is a damn shame, a damn shame"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
-        self.assertEqual('it is a *** shame, a *** shame', filtered)
+        self.assertEqual("it is a *** shame, a *** shame", filtered)
 
     # TODO:
     # def test_mother1(self):
@@ -588,117 +586,126 @@ class ProfanityFilterTest(unittest.TestCase):
     #     self.assertEqual(expected, filtered)
 
     def test_extra_words(self):
-        text = r'up your butt'
-        expected = r'***'
+        text = r"up your butt"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'up your butt'
-        expected = r'***'
+        text = r"up your butt"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_sucks(self):
-        text = r'that sucks'
-        expected = r'***'
+        text = r"that sucks"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'that really sucks'
-        expected = r'***'
+        text = r"that really sucks"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
-        text = r'Don\'t suck your thumb'
-        expected = r'Don\'t suck your thumb'
+        text = r"Don\'t suck your thumb"
+        expected = r"Don\'t suck your thumb"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
 
     def test_space_or_hypen(self):
-        text = r'cock a doodle doo'
-        expected = r'cock a doodle doo'
+        text = r"cock a doodle doo"
+        expected = r"cock a doodle doo"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
         self.assertFalse(stopped)
-        text = r'cock-a-doodle-doo'
-        expected = r'cock-a-doodle-doo'
+        text = r"cock-a-doodle-doo"
+        expected = r"cock-a-doodle-doo"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
         self.assertFalse(stopped)
 
     def test_regex_pipe(self):
-        text = r'your dick'
-        expected = r'***'
+        text = r"your dick"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
         self.assertTrue(stopped)
-        text = r'your pecker'
-        expected = r'***'
+        text = r"your pecker"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
         self.assertTrue(stopped)
-        text = r'dickhead'
-        expected = r'***'
+        text = r"dickhead"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
         self.assertFalse(stopped)
-        text = r'pecker-head'
-        expected = r'***'
+        text = r"pecker-head"
+        expected = r"***"
         filtered, stopped = profanity_filter.filter_text(self.censor_list, self.stop_list, self.allow_list, text)
         self.assertEqual(expected, filtered)
         self.assertFalse(stopped)
 
     def test_spellchecker_en(self):
-        spell_checker = profanity_filter.get_spell_checker('en')
-        self.assertTrue(spell_checker.spell('dog'), 'dog')
-        self.assertTrue(spell_checker.spell('cat'), 'cat')
-        self.assertFalse(spell_checker.spell('dron'), 'dron')
-        self.assertTrue(spell_checker.spell('peloton'), 'peloton')
-        self.assertTrue(spell_checker.spell('activewear'), 'activewear')
-        self.assertTrue(spell_checker.spell('amongst'), 'amongst')
+        spell_checker = profanity_filter.get_spell_checker("en")
+        self.assertTrue(spell_checker.spell("dog"), "dog")
+        self.assertTrue(spell_checker.spell("cat"), "cat")
+        self.assertFalse(spell_checker.spell("dron"), "dron")
+        self.assertTrue(spell_checker.spell("peloton"), "peloton")
+        self.assertTrue(spell_checker.spell("activewear"), "activewear")
+        self.assertTrue(spell_checker.spell("amongst"), "amongst")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     logging.getLogger().setLevel(logging.DEBUG)
     unittest.main()
 
 
 class CensorWordTimelineTest(unittest.TestCase):
     def mute(self, text, words, *, stop=(), allow=(), start=0, end=2000, padding=0):
-        censor = [re.compile(profanity_filter.phrase_to_pattern(phrase), re.IGNORECASE)
-                  for phrase in ('awful dreadful', 'awful', 'dreadful')]
+        censor = [
+            re.compile(profanity_filter.phrase_to_pattern(phrase), re.IGNORECASE)
+            for phrase in ("awful dreadful", "awful", "dreadful")
+        ]
         _, _, ranges = profanity_filter._filter_text(censor, stop, allow, text)
         timeline = profanity_filter.CensorWordTimeline(
-            [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], 'eng')
+            [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], "eng"
+        )
         return timeline.mute_spans(text, ranges, start, end, matched_padding_ms=padding)
 
     def test_annotation_mask_requires_complete_clean_dialogue(self):
-        stop = [re.compile(profanity_filter.phrase_to_pattern('awful'), re.IGNORECASE)]
-        text = 'Look here.\n(awful noise)'
+        stop = [re.compile(profanity_filter.phrase_to_pattern("awful"), re.IGNORECASE)]
+        text = "Look here.\n(awful noise)"
         cases = (
-            ([('Look', 0, 500), ('here', 500, 1000)], 'Look here.\n(***)'),
-            ([('here', 500, 1000)], None),
-            ([('Look', 0, 250), ('here', 250, 500), ('awful', 500, 1000)], None),
-            ([('Look', 0, 500), ('here', 500, 900)], None),
+            ([("Look", 0, 500), ("here", 500, 1000)], "Look here.\n(***)"),
+            ([("here", 500, 1000)], None),
+            ([("Look", 0, 250), ("here", 250, 500), ("awful", 500, 1000)], None),
+            ([("Look", 0, 500), ("here", 500, 900)], None),
         )
         for words, expected in cases:
             with self.subTest(words=words):
                 timeline = profanity_filter.CensorWordTimeline(
-                    [pysrt.SubRipItem(text=word, start=start, end=end) for word, start, end in words], 'eng')
-                self.assertEqual(expected, profanity_filter._mask_trailing_annotation(
-                    text, [], stop, [], timeline, 0, 1000))
+                    [pysrt.SubRipItem(text=word, start=start, end=end) for word, start, end in words], "eng"
+                )
+                self.assertEqual(
+                    expected, profanity_filter._mask_trailing_annotation(text, [], stop, [], timeline, 0, 1000)
+                )
 
     def test_aligned_mute_preserves_adjacent_dialogue(self):
-        fixture_id = 'synthetic_delayed_dialogue'
-        fixture = Path(__file__).resolve().parents[1] / 'fixtures' / 'subtitle_alignment' / fixture_id
-        captions = pysrt.open(fixture / f'{fixture_id}-original.srt')
-        words = pysrt.open(fixture / f'{fixture_id}-words.srt')
+        fixture_id = "synthetic_delayed_dialogue"
+        fixture = Path(__file__).resolve().parents[1] / "fixtures" / "subtitle_alignment" / fixture_id
+        captions = pysrt.open(fixture / f"{fixture_id}-original.srt")
+        words = pysrt.open(fixture / f"{fixture_id}-words.srt")
         profanity_filter.fix_subtitle_audio_alignment(captions, words)
         cue = captions[0]
         masked, stopped, ranges = profanity_filter._filter_text(
-            profanity_filter.load_censor_list(), profanity_filter.load_stop_list(),
-            profanity_filter.load_allow_list(), cue.text)
-        self.assertEqual('Well *** today.', masked)
+            profanity_filter.load_censor_list(),
+            profanity_filter.load_stop_list(),
+            profanity_filter.load_allow_list(),
+            cue.text,
+        )
+        self.assertEqual("Well *** today.", masked)
         self.assertFalse(stopped)
-        (start, end), = profanity_filter.CensorWordTimeline(words, 'eng').mute_spans(
-            cue.text, ranges, cue.start.ordinal, cue.end.ordinal)
+        ((start, end),) = profanity_filter.CensorWordTimeline(words, "eng").mute_spans(
+            cue.text, ranges, cue.start.ordinal, cue.end.ordinal
+        )
         # The synthetic source places the target at 1650 ms between two separate speech clips.
         self.assertLessEqual(1350, start)
         self.assertLessEqual(start, 1650)
@@ -706,21 +713,26 @@ class CensorWordTimelineTest(unittest.TestCase):
         self.assertLessEqual(end, 2350)
 
     def test_enterprise_mute_preserves_dialogue_around_contraction(self):
-        fixture = (Path(__file__).resolve().parents[1] / 'fixtures' / 'profanity_filter'
-                   / 'st_enterprise_s01e02_contraction')
-        captions = pysrt.open(fixture / 'original.srt')
-        words = pysrt.open(fixture / 'words.srt')
+        fixture = (
+            Path(__file__).resolve().parents[1] / "fixtures" / "profanity_filter" / "st_enterprise_s01e02_contraction"
+        )
+        captions = pysrt.open(fixture / "original.srt")
+        words = pysrt.open(fixture / "words.srt")
         projection = {}
         profanity_filter.fix_subtitle_audio_alignment(captions, words, projected_speech=projection)
-        cue = next(cue for cue in captions if cue.text == 'What the hell is that\nsupposed to mean?')
+        cue = next(cue for cue in captions if cue.text == "What the hell is that\nsupposed to mean?")
         masked, stopped, ranges = profanity_filter._filter_text(
-            profanity_filter.load_censor_list(), profanity_filter.load_stop_list(),
-            profanity_filter.load_allow_list(), cue.text)
-        self.assertEqual('What *** is that\nsupposed to mean?', masked)
+            profanity_filter.load_censor_list(),
+            profanity_filter.load_stop_list(),
+            profanity_filter.load_allow_list(),
+            cue.text,
+        )
+        self.assertEqual("What *** is that\nsupposed to mean?", masked)
         self.assertFalse(stopped)
-        spans = profanity_filter.CensorWordTimeline(words, 'eng').mute_spans(
-            cue.text, ranges, cue.start.ordinal, cue.end.ordinal, projection.get(id(cue)))
-        (start, end), = spans
+        spans = profanity_filter.CensorWordTimeline(words, "eng").mute_spans(
+            cue.text, ranges, cue.start.ordinal, cue.end.ordinal, projection.get(id(cue))
+        )
+        ((start, end),) = spans
         # Original audio confirms the target between the preserved parts of "What" and "that".
         self.assertLessEqual(start, 2_622_140)
         self.assertGreaterEqual(end, 2_622_360)
@@ -728,56 +740,58 @@ class CensorWordTimelineTest(unittest.TestCase):
         self.assertLessEqual(end, 2_622_380)
 
     def test_word_intervals(self):
-        words = [('well', 100, 180), ('awful', 200, 310), ('dreadful', 350, 400),
-                 ('and', 450, 500), ('awful', 550, 660)]
-        self.assertEqual([(200, 400), (550, 660)], self.mute(
-            r'{\an7}Well awful dreadful\Nand awful', words))
-        self.assertEqual([(200, 400)], self.mute(
-            'Dreadful awful', [('dreadful', 200, 310), ('awful', 350, 400)]))
-        self.assertEqual([(200, 310)], self.mute('Well awful', words, end=325))
-        self.assertEqual([(325, 400)], self.mute('Dreadful and', words, start=325, end=520))
+        words = [
+            ("well", 100, 180),
+            ("awful", 200, 310),
+            ("dreadful", 350, 400),
+            ("and", 450, 500),
+            ("awful", 550, 660),
+        ]
+        self.assertEqual([(200, 400), (550, 660)], self.mute(r"{\an7}Well awful dreadful\Nand awful", words))
+        self.assertEqual([(200, 400)], self.mute("Dreadful awful", [("dreadful", 200, 310), ("awful", 350, 400)]))
+        self.assertEqual([(200, 310)], self.mute("Well awful", words, end=325))
+        self.assertEqual([(325, 400)], self.mute("Dreadful and", words, start=325, end=520))
 
     def test_matched_padding_uses_gaps_and_preserves_fallback(self):
-        words = [('well', 100, 180), ('awful', 200, 350), ('day', 410, 510)]
-        self.assertEqual([(180, 410)], self.mute('Awful', words, start=200, end=350, padding=130))
-        self.assertEqual([(200, 350)], self.mute('Dreadful', words, start=200, end=350, padding=130))
-        words[2] = ('day', 340, 510)
-        self.assertEqual([(180, 350)], self.mute('Awful', words, start=200, end=340, padding=130))
+        words = [("well", 100, 180), ("awful", 200, 350), ("day", 410, 510)]
+        self.assertEqual([(180, 410)], self.mute("Awful", words, start=200, end=350, padding=130))
+        self.assertEqual([(200, 350)], self.mute("Dreadful", words, start=200, end=350, padding=130))
+        words[2] = ("day", 340, 510)
+        self.assertEqual([(180, 350)], self.mute("Awful", words, start=200, end=340, padding=130))
 
     def test_short_word_gets_bounded_lead_in(self):
-        words = [('a', 380, 500), ('awful', 500, 580), ('day', 580, 800)]
-        self.assertEqual([(420, 580)], self.mute('a awful day', words))
-        boundary_words = [('a', 700, 820), ('awful', 820, 920), ('day', 920, 1060)]
-        self.assertEqual([(760, 920)], self.mute('a awful day', boundary_words))
-        self.assertEqual([(470, 580)], self.mute('awful day', words, start=470))
+        words = [("a", 380, 500), ("awful", 500, 580), ("day", 580, 800)]
+        self.assertEqual([(420, 580)], self.mute("a awful day", words))
+        boundary_words = [("a", 700, 820), ("awful", 820, 920), ("day", 920, 1060)]
+        self.assertEqual([(760, 920)], self.mute("a awful day", boundary_words))
+        self.assertEqual([(470, 580)], self.mute("awful day", words, start=470))
 
     def test_one_uncensored_substitution_preserves_word_timing(self):
-        words = [('people', 100, 180), ('that', 180, 200), ('say', 200, 250),
-                 ('awful', 250, 400)]
-        self.assertEqual([(250, 400)], self.mute('People who say awful', words))
-        self.assertEqual([(0, 2000)], self.mute('People who find awful', words))
-        self.assertEqual([(0, 2000)], self.mute('People that say dreadful', words))
+        words = [("people", 100, 180), ("that", 180, 200), ("say", 200, 250), ("awful", 250, 400)]
+        self.assertEqual([(250, 400)], self.mute("People who say awful", words))
+        self.assertEqual([(0, 2000)], self.mute("People who find awful", words))
+        self.assertEqual([(0, 2000)], self.mute("People that say dreadful", words))
 
     def test_full_cue_fallback(self):
         for text, words in [
-            ('Well awful', []),
-            ('Well awful dreadful', [('well', 100, 180), ('awful', 200, 300)]),
-            ('Awful', [('awful', 200, 300), ('awful', 350, 450)]),
-            ('Awful @#$', [('awful', 200, 300)]),
+            ("Well awful", []),
+            ("Well awful dreadful", [("well", 100, 180), ("awful", 200, 300)]),
+            ("Awful", [("awful", 200, 300), ("awful", 350, 450)]),
+            ("Awful @#$", [("awful", 200, 300)]),
         ]:
             with self.subTest(text=text, words=words):
                 self.assertEqual([(0, 2000)], self.mute(text, words))
-        self.assertEqual([(0, 2000)], self.mute(
-            'Well awful', [('well', 100, 180), ('awful', 200, 300)], stop=[re.compile('Well')]))
+        self.assertEqual(
+            [(0, 2000)], self.mute("Well awful", [("well", 100, 180), ("awful", 200, 300)], stop=[re.compile("Well")])
+        )
 
     def test_allowed_word_does_not_get_an_interval(self):
-        words = [('awful', 200, 300), ('weather', 350, 400), ('dreadful', 450, 500)]
-        self.assertEqual([(400, 500)], self.mute(
-            'Awful weather dreadful', words, allow=[re.compile('Awful weather')]))
+        words = [("awful", 200, 300), ("weather", 350, 400), ("dreadful", 450, 500)]
+        self.assertEqual([(400, 500)], self.mute("Awful weather dreadful", words, allow=[re.compile("Awful weather")]))
 
 
 def _subtitle_stream(tags):
-    return {'codec_type': 'subtitle', 'codec_name': 'subrip', 'tags': tags}
+    return {"codec_type": "subtitle", "codec_name": "subrip", "tags": tags}
 
 
 class OriginalProvenanceTest(unittest.TestCase):
@@ -788,28 +802,29 @@ class OriginalProvenanceTest(unittest.TestCase):
         self.assertIsNone(profanity_filter.original_subtitle_provenance(None))
 
     def test_ocr_marker_takes_precedence_over_audio_tags(self):
-        tags = {'OCR_SUBTITLE': '1', 'AUDIO2TEXT_SUBTITLE': '3'}
+        tags = {"OCR_SUBTITLE": "1", "AUDIO2TEXT_SUBTITLE": "3"}
         self.assertIs(profanity_filter.OriginalProvenance.OCR, self.provenance(tags))
 
     def test_version_tags_mean_transcribed(self):
-        self.assertIs(profanity_filter.OriginalProvenance.TRANSCRIBED,
-                      self.provenance({'AUDIO2TEXT_SUBTITLE': '6'}))
-        self.assertIs(profanity_filter.OriginalProvenance.TRANSCRIBED,
-                      self.provenance({'AUDIO2TEXT_VERSION': '3'}))
+        self.assertIs(profanity_filter.OriginalProvenance.TRANSCRIBED, self.provenance({"AUDIO2TEXT_SUBTITLE": "6"}))
+        self.assertIs(profanity_filter.OriginalProvenance.TRANSCRIBED, self.provenance({"AUDIO2TEXT_VERSION": "3"}))
 
     def test_legacy_notes_with_global_version_mean_transcribed(self):
         # Knowing (2009): stream carries AUDIO2TEXT_NOTES but no version tags,
         # while the global AUDIO2TEXT_VERSION is current.
-        tags = {'AUDIO2TEXT_NOTES': 'whisper(model=medium)'}
-        self.assertIs(profanity_filter.OriginalProvenance.TRANSCRIBED,
-                      self.provenance(tags, global_version=str(profanity_filter.AUDIO_TO_TEXT_VERSION)))
+        tags = {"AUDIO2TEXT_NOTES": "whisper(model=medium)"}
+        self.assertIs(
+            profanity_filter.OriginalProvenance.TRANSCRIBED,
+            self.provenance(tags, global_version=str(profanity_filter.AUDIO_TO_TEXT_VERSION)),
+        )
 
     def test_notes_without_global_version_is_human(self):
-        self.assertIs(profanity_filter.OriginalProvenance.HUMAN,
-                      self.provenance({'AUDIO2TEXT_NOTES': 'whisper(model=medium)'}))
+        self.assertIs(
+            profanity_filter.OriginalProvenance.HUMAN, self.provenance({"AUDIO2TEXT_NOTES": "whisper(model=medium)"})
+        )
 
     def test_untagged_stream_is_human(self):
-        self.assertIs(profanity_filter.OriginalProvenance.HUMAN, self.provenance({'language': 'eng'}))
+        self.assertIs(profanity_filter.OriginalProvenance.HUMAN, self.provenance({"language": "eng"}))
         self.assertIs(profanity_filter.OriginalProvenance.HUMAN, self.provenance({}))
 
 
@@ -820,24 +835,24 @@ class NeedWordsTranscribedTest(unittest.TestCase):
         self.assertTrue(profanity_filter.need_words_transcribed(None, self.current, False))
 
     def test_words_stream_current_tag_is_current(self):
-        words = _subtitle_stream({'title': 'Words', 'AUDIO2TEXT_VERSION': self.current})
+        words = _subtitle_stream({"title": "Words", "AUDIO2TEXT_VERSION": self.current})
         self.assertFalse(profanity_filter.need_words_transcribed(words, None, False))
 
     def test_words_stream_stale_tag_wins_over_current_global(self):
-        words = _subtitle_stream({'title': 'Words', 'AUDIO2TEXT_VERSION': '0'})
+        words = _subtitle_stream({"title": "Words", "AUDIO2TEXT_VERSION": "0"})
         self.assertTrue(profanity_filter.need_words_transcribed(words, self.current, False))
 
     def test_untagged_words_stream_falls_back_to_global(self):
-        words = _subtitle_stream({'title': 'Words'})
+        words = _subtitle_stream({"title": "Words"})
         self.assertFalse(profanity_filter.need_words_transcribed(words, self.current, False))
-        self.assertTrue(profanity_filter.need_words_transcribed(words, '0', False))
+        self.assertTrue(profanity_filter.need_words_transcribed(words, "0", False))
         self.assertTrue(profanity_filter.need_words_transcribed(words, None, False))
 
     def test_non_numeric_versions_are_stale_not_a_crash(self):
-        words = _subtitle_stream({'title': 'Words', 'AUDIO2TEXT_VERSION': 'unknown'})
+        words = _subtitle_stream({"title": "Words", "AUDIO2TEXT_VERSION": "unknown"})
         self.assertTrue(profanity_filter.need_words_transcribed(words, self.current, False))
-        self.assertTrue(profanity_filter.need_words_transcribed(_subtitle_stream({}), 'unknown', False))
+        self.assertTrue(profanity_filter.need_words_transcribed(_subtitle_stream({}), "unknown", False))
 
     def test_force_always_transcribes(self):
-        words = _subtitle_stream({'title': 'Words', 'AUDIO2TEXT_VERSION': self.current})
+        words = _subtitle_stream({"title": "Words", "AUDIO2TEXT_VERSION": self.current})
         self.assertTrue(profanity_filter.need_words_transcribed(words, self.current, True))

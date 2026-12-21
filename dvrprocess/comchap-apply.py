@@ -10,14 +10,15 @@ from multiprocessing import Pool
 from subprocess import CalledProcessError
 
 import common
-from comchap import comchap, find_comskip_ini, compute_comskip_ini_hash
+from comchap import comchap, compute_comskip_ini_hash, find_comskip_ini
 from common import config, constants, progress
 
 logger = logging.getLogger(__name__)
 
 
 def usage():
-    print(f"""
+    print(
+        f"""
 Searches for content on which to apply the commercial skip chapters. Never changes videos with chapters not put
 there by this program.
 
@@ -34,15 +35,23 @@ Usage: {sys.argv[0]} [options] media_paths ...
 --keep-log
 --force
     Force application of chapters regardless if the file already has chapters.
-""", file=sys.stderr)
+""",
+        file=sys.stderr,
+    )
 
 
-def comchap_apply(media_paths, dry_run=False, comskip_ini=None, workdir=None, force=False,
-                  size_limit=config.get_global_config_bytes('background_limits', 'size_limit'),
-                  time_limit=config.get_global_config_time_seconds('background_limits', 'time_limit'),
-                  processes=1,
-                  check_compute=True,
-                  delete_log=True):
+def comchap_apply(
+    media_paths,
+    dry_run=False,
+    comskip_ini=None,
+    workdir=None,
+    force=False,
+    size_limit=config.get_global_config_bytes("background_limits", "size_limit"),
+    time_limit=config.get_global_config_time_seconds("background_limits", "time_limit"),
+    processes=1,
+    check_compute=True,
+    delete_log=True,
+):
     logger.info(f"Applying comchap to media files in {','.join(media_paths)}")
 
     if workdir is None:
@@ -80,15 +89,19 @@ def comchap_apply(media_paths, dry_run=False, comskip_ini=None, workdir=None, fo
 
                     # check for existing chapters
                     remove_edl = force
-                    if not force and len(input_info.get('chapters', [])) > 0:
-                        current_comskip_hash = input_info.get(constants.K_FORMAT, {}).get(constants.K_TAGS, {}).get(
-                            constants.K_COMSKIP_HASH)
+                    if not force and len(input_info.get("chapters", [])) > 0:
+                        current_comskip_hash = (
+                            input_info.get(constants.K_FORMAT, {})
+                            .get(constants.K_TAGS, {})
+                            .get(constants.K_COMSKIP_HASH)
+                        )
                         if not current_comskip_hash:
                             # we did not add these chapters
                             logger.info(f"{filepath}: Chapters from another source present")
                             continue
-                        if current_comskip_hash == compute_comskip_ini_hash(comskip_ini, video_path=filepath,
-                                                                            workdir=workdir, log_file=not delete_log):
+                        if current_comskip_hash == compute_comskip_ini_hash(
+                            comskip_ini, video_path=filepath, workdir=workdir, log_file=not delete_log
+                        ):
                             # already done
                             logger.info(f"{filepath}: Already processed")
                             continue
@@ -97,7 +110,7 @@ def comchap_apply(media_paths, dry_run=False, comskip_ini=None, workdir=None, fo
 
                     if remove_edl:
                         try:
-                            os.remove(filepath.replace('.mkv', '.edl'))
+                            os.remove(filepath.replace(".mkv", ".edl"))
                         except FileNotFoundError:
                             pass
 
@@ -109,16 +122,24 @@ def comchap_apply(media_paths, dry_run=False, comskip_ini=None, workdir=None, fo
                     for filepath in filepath_group:
                         logger.info(f"{filepath}: Looking for commercials")
                         if not dry_run:
-                            results.append([filepath, pool.apply_async(
-                                common.pool_apply_wrapper(comchap),
-                                (filepath, filepath),
-                                {'verbose': dry_run, 'delete_edl': False,
-                                 'modify_video': not dry_run,
-                                 'delete_log': delete_log,
-                                 'delete_txt': delete_log,
-                                 'workdir': workdir,
-                                 'comskipini': comskip_ini})]
-                                           )
+                            results.append(
+                                [
+                                    filepath,
+                                    pool.apply_async(
+                                        common.pool_apply_wrapper(comchap),
+                                        (filepath, filepath),
+                                        {
+                                            "verbose": dry_run,
+                                            "delete_edl": False,
+                                            "modify_video": not dry_run,
+                                            "delete_log": delete_log,
+                                            "delete_txt": delete_log,
+                                            "workdir": workdir,
+                                            "comskipini": comskip_ini,
+                                        },
+                                    ),
+                                ]
+                            )
 
                     for result in results:
                         result[1].wait()
@@ -155,7 +176,8 @@ def comchap_apply(media_paths, dry_run=False, comskip_ini=None, workdir=None, fo
 
                 if 0 < size_limit < bytes_processed:
                     logger.info(
-                        f"Exiting normally after processing {config.bytes_to_human_str(bytes_processed)} bytes, size limit of {config.bytes_to_human_str(size_limit)} reached")
+                        f"Exiting normally after processing {config.bytes_to_human_str(bytes_processed)} bytes, size limit of {config.bytes_to_human_str(size_limit)} reached"
+                    )
                     return 0
 
                 if time_start is not None:
@@ -163,7 +185,8 @@ def comchap_apply(media_paths, dry_run=False, comskip_ini=None, workdir=None, fo
                     time_progress.progress(ceil(duration))
                     if 0 < time_limit < duration:
                         logger.info(
-                            f"Exiting normally after processing {common.s_to_ts(int(duration))}, limit of {common.s_to_ts(time_limit)} reached")
+                            f"Exiting normally after processing {common.s_to_ts(int(duration))}, limit of {common.s_to_ts(time_limit)} reached"
+                        )
                         return 0
 
                 if check_compute and common.should_stop_processing():
@@ -183,23 +206,36 @@ def comchap_apply_cli(argv):
     dry_run = False
     no_curses = False
     force = False
-    bytes_limit = config.get_global_config_bytes('background_limits', 'size_limit')
-    time_limit = config.get_global_config_time_seconds('background_limits', 'time_limit')
+    bytes_limit = config.get_global_config_bytes("background_limits", "size_limit")
+    time_limit = config.get_global_config_time_seconds("background_limits", "time_limit")
     check_compute = True
     delete_log = True
 
-    processes = config.get_global_config_int('background_limits', 'processes',
-                                             fallback=max(1, int(common.core_count() / 2) - 1))
+    processes = config.get_global_config_int(
+        "background_limits", "processes", fallback=max(1, int(common.core_count() / 2) - 1)
+    )
 
     try:
-        opts, args = getopt.getopt(list(argv), "nfb:t:p:",
-                                   ["dry-run", "force", "comskip-ini=", "work-dir=", "bytes-limit=", "time-limit=",
-                                    "processes=", "keep-log", "no-curses"])
+        opts, args = getopt.getopt(
+            list(argv),
+            "nfb:t:p:",
+            [
+                "dry-run",
+                "force",
+                "comskip-ini=",
+                "work-dir=",
+                "bytes-limit=",
+                "time-limit=",
+                "processes=",
+                "keep-log",
+                "no-curses",
+            ],
+        )
     except getopt.GetoptError:
         usage()
         return 255
     for opt, arg in opts:
-        if opt == '--help':
+        if opt == "--help":
             usage()
             return 255
         elif opt in ["-n", "--dry-run"]:
@@ -237,11 +273,21 @@ def comchap_apply_cli(argv):
         print("not enough compute available", file=sys.stderr)
         return 255
 
-    common.cli_wrapper(comchap_apply, media_paths, dry_run=dry_run, force=force, comskip_ini=comskipini,
-                       workdir=workdir,
-                       size_limit=bytes_limit, time_limit=time_limit, processes=processes,
-                       check_compute=check_compute, delete_log=delete_log, no_curses=no_curses)
+    common.cli_wrapper(
+        comchap_apply,
+        media_paths,
+        dry_run=dry_run,
+        force=force,
+        comskip_ini=comskipini,
+        workdir=workdir,
+        size_limit=bytes_limit,
+        time_limit=time_limit,
+        processes=processes,
+        check_compute=check_compute,
+        delete_log=delete_log,
+        no_curses=no_curses,
+    )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(comchap_apply_cli(sys.argv[1:]))

@@ -9,7 +9,7 @@ from math import ceil, floor
 from multiprocessing import Queue
 from multiprocessing.managers import RemoteError
 from queue import Empty
-from typing import Union, Dict
+from typing import Dict, Union
 
 import psutil
 
@@ -19,7 +19,6 @@ _logger = logging.getLogger(__name__)
 
 
 class Progress(object):
-
     def __init__(self, task: str):
         self.task: str = task
         self._start: int = 0
@@ -32,7 +31,7 @@ class Progress(object):
         """ Records when start(...) was called. """
         self._start_time: Union[None, float] = None
         """ Records when start(...) was called at each 10% boundary. """
-        self._pct_start_time: list[Union[None, float]] = [None]*10
+        self._pct_start_time: list[Union[None, float]] = [None] * 10
         """ The last time progress was reported. """
         self._last_progress_time: Union[None, float] = None
         """ The last percent we logged, used to keep the noise down. """
@@ -84,8 +83,9 @@ class Progress(object):
     def stop(self, msg: Union[None, str] = None) -> None:
         pass
 
-    def progress(self, position: int, msg: Union[None, str] = None, start: Union[None, int] = None,
-                 end: Union[None, int] = None) -> None:
+    def progress(
+        self, position: int, msg: Union[None, str] = None, start: Union[None, int] = None, end: Union[None, int] = None
+    ) -> None:
         if position is None:
             return
         self._last_progress_time = time.time()
@@ -99,7 +99,7 @@ class Progress(object):
             self.eta = None
         else:
             self.pct = ceil(100 * (position / (self._end - self._start)))
-            pct_index = min(len(self._pct_start_time)-1, max(0, floor(self.pct / 10)))
+            pct_index = min(len(self._pct_start_time) - 1, max(0, floor(self.pct / 10)))
             if not self._pct_start_time[pct_index]:
                 self._pct_start_time[pct_index] = self._last_progress_time
             if self.pct <= 100 and (self.pct >= 10 or (self.pct >= 2 and (time.time() - self._start_time) > 60)):
@@ -112,8 +112,13 @@ class Progress(object):
             else:
                 self.eta = None
 
-    def progress_inc(self, value: int = 1, msg: Union[None, str] = None, start_inc: Union[None, int] = None,
-                     end_inc: Union[None, int] = None) -> None:
+    def progress_inc(
+        self,
+        value: int = 1,
+        msg: Union[None, str] = None,
+        start_inc: Union[None, int] = None,
+        end_inc: Union[None, int] = None,
+    ) -> None:
         if value > 0:
             start = self._start
             if start_inc is not None:
@@ -138,7 +143,6 @@ class Progress(object):
 
 
 class ProgressLog(Progress):
-
     def __init__(self, task: str):
         super().__init__(task)
 
@@ -157,8 +161,9 @@ class ProgressLog(Progress):
             msg = "complete"
         _logger.info("%s: %s, elapsed %s", self.task, msg, self.elapsed_human_duration())
 
-    def progress(self, position: int, msg: Union[str, None] = None, start: Union[int, None] = None,
-                 end: Union[int, None] = None) -> None:
+    def progress(
+        self, position: int, msg: Union[str, None] = None, start: Union[int, None] = None, end: Union[int, None] = None
+    ) -> None:
         super().progress(position, msg, start, end)
         if self.update_reporting():
             if self.renderer is None:
@@ -352,8 +357,14 @@ class ProgressProgressMessage(object):
     Object intended to be placed on the queue.
     """
 
-    def __init__(self, task: str, position: int, msg: Union[None, str] = None, start: Union[None, int] = None,
-                 end: Union[None, int] = None):
+    def __init__(
+        self,
+        task: str,
+        position: int,
+        msg: Union[None, str] = None,
+        start: Union[None, int] = None,
+        end: Union[None, int] = None,
+    ):
         self.task = task
         self.position = position
         self.msg = msg
@@ -447,8 +458,9 @@ class SubprocessProgress(Progress):
     def start(self, start: int, end: int, msg: Union[None, str] = None) -> None:
         self.queue.put_nowait(ProgressStartMessage(self.task, start, end, msg))
 
-    def progress(self, position: int, msg: Union[None, str] = None, start: Union[None, int] = None,
-                 end: Union[None, int] = None) -> None:
+    def progress(
+        self, position: int, msg: Union[None, str] = None, start: Union[None, int] = None, end: Union[None, int] = None
+    ) -> None:
         self.queue.put_nowait(ProgressProgressMessage(self.task, position, msg, start, end))
 
     def stop(self, msg: Union[None, str] = None) -> None:
@@ -466,7 +478,6 @@ class SubprocessGauge(Gauge):
 
 
 class SubprocessProgressReporter(ProgressReporter):
-
     def __init__(self, progress_queue: Queue):
         super().__init__()
         self.queue = progress_queue
@@ -511,8 +522,9 @@ def setup_parent_progress() -> Queue:
     if _PROGRESS_QUEUE is not None:
         return _PROGRESS_QUEUE
     _PROGRESS_QUEUE = multiprocessing.Manager().Queue()
-    thread = threading.Thread(target=_progress_queue_feed, args=(_PROGRESS_QUEUE,), name="Progress Processor",
-                              daemon=True)
+    thread = threading.Thread(
+        target=_progress_queue_feed, args=(_PROGRESS_QUEUE,), name="Progress Processor", daemon=True
+    )
     thread.start()
     return _PROGRESS_QUEUE
 
@@ -543,20 +555,21 @@ def _percent_renderer(value: float) -> str:
 
 class ComputeGauges(object):
     def __init__(self):
-        self.cpu_percent = gauge('CPU', 0, 100)
+        self.cpu_percent = gauge("CPU", 0, 100)
         self.cpu_percent.renderer = _percent_renderer
         self.cpu_percent.critical_range = (90, 101)
 
         def loadavg_renderer(value):
             return f"{value: 2.2f}"
-        self.loadavg1 = gauge('load1')
+
+        self.loadavg1 = gauge("load1")
         self.loadavg1.renderer = loadavg_renderer
         # self.loadavg5 = gauge('load5')
         # self.loadavg5.renderer = loadavg_renderer
         # self.loadavg15 = gauge('load15')
         # self.loadavg15.renderer = loadavg_renderer
 
-        self.mem = gauge('MEM', 0, 100)
+        self.mem = gauge("MEM", 0, 100)
         self.mem.renderer = _percent_renderer
         self.mem.critical_range = (90, 101)
 
@@ -567,7 +580,7 @@ class ComputeGauges(object):
         if gpu_pct is None:
             self.gpu_percent = None
         else:
-            self.gpu_percent = gauge('GPU', 0, 100)
+            self.gpu_percent = gauge("GPU", 0, 100)
             self.gpu_percent.renderer = _percent_renderer
             self.gpu_percent.critical_range = (90, 101)
             self.gpu_percent.value(gpu_pct)
@@ -575,7 +588,7 @@ class ComputeGauges(object):
         if gmem_pct is None:
             self.gmem_percent = None
         else:
-            self.gmem_percent = gauge('GPU MEM', 0, 100)
+            self.gmem_percent = gauge("GPU MEM", 0, 100)
             self.gmem_percent.renderer = _percent_renderer
             self.gmem_percent.critical_range = (90, 101)
             self.gmem_percent.value(gmem_pct)
@@ -598,7 +611,7 @@ class ComputeGauges(object):
 
 class LinuxIOWaitGauge(object):
     def __init__(self):
-        self.gauge = gauge('IO', 0, 100)
+        self.gauge = gauge("IO", 0, 100)
         self.gauge.renderer = _percent_renderer
         self.gauge.warning_range = (20, 50)
         self.gauge.critical_range = (50, 101)
@@ -612,15 +625,15 @@ class LinuxIOWaitGauge(object):
                     if line.startswith("cpu "):
                         parts = line.split()
                         return {
-                            'usr': int(parts[1]),
-                            'nice': int(parts[2]),
-                            'sys': int(parts[3]),
-                            'idle': int(parts[4]),
-                            'iowait': int(parts[5]),
-                            'irq': int(parts[6]),
-                            'softirq': int(parts[7]),
-                            'steal': int(parts[8]),
-                            'guest': int(parts[9]),
+                            "usr": int(parts[1]),
+                            "nice": int(parts[2]),
+                            "sys": int(parts[3]),
+                            "idle": int(parts[4]),
+                            "iowait": int(parts[5]),
+                            "irq": int(parts[6]),
+                            "softirq": int(parts[7]),
+                            "steal": int(parts[8]),
+                            "guest": int(parts[9]),
                         }
         except Exception as e:
             logging.root.warning("reading /proc/stat", e)
@@ -639,8 +652,7 @@ class LinuxIOWaitGauge(object):
             last_total = self._total(self._last_stats)
             if current_total == last_total:
                 return
-            iowait_pct = ((current_stats['iowait'] - self._last_stats['iowait']) * 100) / (
-                    current_total - last_total)
+            iowait_pct = ((current_stats["iowait"] - self._last_stats["iowait"]) * 100) / (current_total - last_total)
             self.gauge.value(iowait_pct)
 
         self._last_stats = current_stats
@@ -653,7 +665,7 @@ def start_compute_gauges(interval=30):
     else:
         io_gauge = None
 
-    def update(first = False):
+    def update(first=False):
         if not first:
             gauges.update()
             if io_gauge:

@@ -15,8 +15,8 @@ Usage: {sys.argv[0]} file1 [file2 file3 ...]
 """)
 
 
-_EDL_NORMALIZE_RE = re.compile(r'(^|\s)(\d+\.\d+)')
-_EDL_SIMPLIFY_RE = re.compile(r'(^|\s)(\d\d:\d\d:\d\d(?:\.\d+)?)')
+_EDL_NORMALIZE_RE = re.compile(r"(^|\s)(\d+\.\d+)")
+_EDL_SIMPLIFY_RE = re.compile(r"(^|\s)(\d\d:\d\d:\d\d(?:\.\d+)?)")
 
 
 def edl_normalize(filename, new_filename=None):
@@ -30,7 +30,7 @@ def edl_simplify(filename, new_filename=None):
 def _edl_transform(filename, new_filename, regex, transform_func):
     changed = False
     new_content = ""
-    with open(filename, 'rt') as edl_fd:
+    with open(filename, "rt") as edl_fd:
         for edl_line in edl_fd.readlines():
             if not edl_line.startswith("##"):
                 changed_line = regex.sub(lambda m: m[1] + transform_func(m[2]), edl_line)
@@ -41,7 +41,7 @@ def _edl_transform(filename, new_filename, regex, transform_func):
                 new_content = new_content + edl_line
 
     if changed or new_filename:
-        with open(new_filename or filename, 'wt') as edl_fd:
+        with open(new_filename or filename, "wt") as edl_fd:
             edl_fd.write(new_content)
 
     return 0
@@ -56,6 +56,6 @@ def edl_normalize_cli(args):
     return return_code
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     common.setup_cli(level=logging.ERROR, start_gauges=False)
     sys.exit(edl_normalize_cli(sys.argv[1:]))

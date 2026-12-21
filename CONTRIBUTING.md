@@ -61,8 +61,7 @@ Run these commands from the repository root. On macOS, set
 ```sh
 export UV_CACHE_DIR="$PWD/.uv-cache"
 uv run --no-project ruff check .
-uv run --no-project ruff check --select I path/to/changed_file.py
-uv run --no-project ruff format --check path/to/changed_file.py
+uv run --no-project ruff format --check .
 (cd dvrprocess && uv run --no-project python -m pytest test_subtitleedit.py)
 (cd dvrprocess && uv run --no-project python -m pytest .)
 .github/scripts/run-python-coverage.sh
