@@ -136,7 +136,7 @@ def __profanity_filter_selector(generator, selectors: Optional[set[ProfanityFilt
                         continue
                 elif constants.K_FILTER_HASH not in item.tags:
                     priority = selector_priority.get(ProfanityFilterSelector.unfiltered)
-                elif is_filter_version_outdated(item.tags):
+                elif is_filter_version_outdated(item.tags, item.streams):
                     priority = selector_priority.get(ProfanityFilterSelector.new_version)
                 elif filter_hash != item.tags.get(constants.K_FILTER_HASH, ""):
                     priority = selector_priority.get(ProfanityFilterSelector.config_change)

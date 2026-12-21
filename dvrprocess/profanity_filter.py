@@ -15,6 +15,7 @@ import tempfile
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from difflib import SequenceMatcher
+from enum import Enum
 from itertools import accumulate, groupby
 
 import torch
@@ -321,15 +322,20 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
     audio_to_text_subtitle_version = (original_tags.get(constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION)
                                      or original_tags.get(constants.K_AUDIO_TO_TEXT_VERSION, ''))
     original_ocr_marker = original_tags.get(constants.K_OCR_SUBTITLE_VERSION)
+    provenance = original_subtitle_provenance(subtitle_original, current_audio2text_version)
     missing_text_with_bitmap = has_image_subtitle and not subtitle_original
+    # Human-authored subtitles outrank OCR; bitmap subtitles outrank
+    # transcription. --force overrides provenance and redoes both.
     refresh_ocr = False
-    if has_image_subtitle and subtitle_original:
-        if audio_to_text_subtitle_version:
+    if has_image_subtitle and subtitle_original and not force:
+        if provenance is OriginalProvenance.OCR:
+            refresh_ocr = _parse_ocr_version(original_ocr_marker) < OCR_SUBTITLE_VERSION
+        elif provenance is OriginalProvenance.TRANSCRIBED:
             refresh_ocr = ocr_marker_stale
-        else:
-            refresh_ocr = (bool(original_ocr_marker)
-                           and _parse_ocr_version(original_ocr_marker) < OCR_SUBTITLE_VERSION)
     needs_ocr = missing_text_with_bitmap or (not filter_skip and has_image_subtitle and (force or refresh_ocr))
+    # A current Words transcription is required for alignment and filtering
+    # regardless of Original provenance.
+    needs_words = need_words_transcribed(subtitle_words, current_audio2text_version, force)
     remove_filtered = filter_skip and any((audio_filtered, subtitle_filtered, subtitle_filtered_forced))
 
     if filter_skip:
@@ -343,10 +349,10 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
                 FILTER_VERSION) and current_audio2text_version in [None, '',
                                                                    str(AUDIO_TO_TEXT_VERSION)] and current_audio2text_subtitle_version in [
             None, '', str(AUDIO_TO_TEXT_SUBTITLE_VERSION)]:
-            if not needs_ocr and not ocr_marker_stale:
+            if not needs_ocr and not ocr_marker_stale and not needs_words:
                 logger.info("Stream is already filtered")
                 return CMD_RESULT_UNCHANGED
-            if not needs_ocr:
+            if not needs_ocr and not needs_words:
                 logger.info("%s: no OCR refresh needed, updating the file marker", base_filename)
                 tags = input_info[constants.K_FORMAT].get(constants.K_TAGS, {}).copy()
                 tags[constants.K_OCR_SUBTITLE_VERSION] = str(OCR_SUBTITLE_VERSION)
@@ -380,7 +386,7 @@ def do_profanity_filter(input_file, dry_run=False, keep=False, force=False, filt
             subtitle_original[constants.K_TAGS][constants.K_AUDIO_TO_TEXT_VERSION] = "3"
             audio_to_text_subtitle_version = "3"
 
-        if need_words_transcribed(subtitle_words, audio_to_text_version, force):
+        if needs_words:
             logger.info("%s Transcribing for words", base_filename)
             audio_channels = int(audio_original.get(constants.K_CHANNELS, 0))
             # audio_to_text_filter = "acompressor=threshold=-30dB:ratio=3:attack=10:release=200:knee=6:makeup=6,loudnorm=I=-16:TP=-1.5"
@@ -1007,10 +1013,12 @@ def compute_filter_hash(censor_list=None, stop_list=None, allow_list=None):
     return filter_hash
 
 
-def is_filter_version_outdated(tags: dict[str, str]) -> bool:
+def is_filter_version_outdated(tags: dict[str, str], streams: list = None) -> bool:
     """
     Determines if the filter version is out of date, indicating more work than usual to update the filter.
-    :param tags:
+    :param tags: global format tags
+    :param streams: when supplied, a missing or stale Words stream also
+        counts as outdated; when absent, only global tags are consulted.
     :return: True if the version is out of date or missing.
     """
     if tags is None:
@@ -1026,14 +1034,53 @@ def is_filter_version_outdated(tags: dict[str, str]) -> bool:
         current_audio2text_subtitle_version = int(tags.get(constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION))
         if current_audio2text_subtitle_version < AUDIO_TO_TEXT_SUBTITLE_VERSION:
             return True
+    if streams is not None:
+        _, _, _, words = common.find_original_and_filtered_streams(
+            {'streams': streams}, constants.CODEC_SUBTITLE, constants.CODEC_SUBTITLE_TEXT_BASED,
+            constants.LANGUAGE_ENGLISH)
+        if need_words_transcribed(words, tags.get(constants.K_AUDIO_TO_TEXT_VERSION), False):
+            return True
     return _parse_ocr_version(tags.get(constants.K_OCR_SUBTITLE_VERSION)) < OCR_SUBTITLE_VERSION
 
 
-def _parse_ocr_version(value) -> int:
+def _parse_int_version(value) -> int:
     try:
         return int(value)
     except (TypeError, ValueError):
         return -1
+
+
+def _parse_ocr_version(value) -> int:
+    return _parse_int_version(value)
+
+
+class OriginalProvenance(Enum):
+    """Where a text 'Original' subtitle came from, by precedence."""
+
+    HUMAN = "human"
+    OCR = "ocr"
+    TRANSCRIBED = "transcribed"
+
+
+def original_subtitle_provenance(subtitle_original: dict, current_audio2text_version: str = None):
+    """
+    Classify a text 'Original' stream from its tags. OCR outranks
+    transcription; an OCR marker wins even if audio-to-text tags remain.
+    A stream carrying AUDIO2TEXT_NOTES but no version tags is treated as
+    transcribed when the global AUDIO2TEXT_VERSION shows word transcription
+    was performed (legacy files that lost the per-stream version tags).
+    Returns None when there is no text Original stream.
+    """
+    if not subtitle_original:
+        return None
+    tags = subtitle_original.get(constants.K_TAGS, {}) or {}
+    if tags.get(constants.K_OCR_SUBTITLE_VERSION):
+        return OriginalProvenance.OCR
+    if tags.get(constants.K_AUDIO_TO_TEXT_SUBTITLE_VERSION) or tags.get(constants.K_AUDIO_TO_TEXT_VERSION):
+        return OriginalProvenance.TRANSCRIBED
+    if tags.get(constants.K_AUDIO_TO_TEXT_NOTES) and current_audio2text_version:
+        return OriginalProvenance.TRANSCRIBED
+    return OriginalProvenance.HUMAN
 
 
 def has_bitmap_subtitle(input_info: dict, language: str) -> bool:
@@ -1046,19 +1093,21 @@ def needs_ocr_with_filter_skipped(input_info: dict, language: str) -> bool:
     return not original and has_bitmap_subtitle(input_info, language)
 
 
-def need_words_transcribed(subtitle_words: dict, current_audio2text_version: str, force: bool) -> bool:
+def need_words_transcribed(subtitle_words: dict, current_audio2text_version: str = None, force: bool = False) -> bool:
     """
-    Determine if the original subtitle needs transcribed from audio.
-    :param current_audio2text_version:
+    Determine if a current Words transcription is needed. The Words
+    stream's own AUDIO2TEXT_VERSION tag is authoritative; the global
+    version is only a fallback for untagged streams.
+    :param current_audio2text_version: global format tag fallback
     :return: True for words needed
     """
     if force:
         return True
     if not subtitle_words:
         return True
-    if not current_audio2text_version:
-        return True
-    return int(current_audio2text_version) < AUDIO_TO_TEXT_VERSION
+    words_tags = subtitle_words.get(constants.K_TAGS, {}) or {}
+    version = words_tags.get(constants.K_AUDIO_TO_TEXT_VERSION) or current_audio2text_version
+    return _parse_int_version(version) < AUDIO_TO_TEXT_VERSION
 
 
 def need_original_subtitle_transcribed(subtitle_original: dict, current_audio2text_subtitle_version: str,

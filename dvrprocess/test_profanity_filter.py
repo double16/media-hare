@@ -774,3 +774,70 @@ class CensorWordTimelineTest(unittest.TestCase):
         words = [('awful', 200, 300), ('weather', 350, 400), ('dreadful', 450, 500)]
         self.assertEqual([(400, 500)], self.mute(
             'Awful weather dreadful', words, allow=[re.compile('Awful weather')]))
+
+
+def _subtitle_stream(tags):
+    return {'codec_type': 'subtitle', 'codec_name': 'subrip', 'tags': tags}
+
+
+class OriginalProvenanceTest(unittest.TestCase):
+    def provenance(self, tags, global_version=None):
+        return profanity_filter.original_subtitle_provenance(_subtitle_stream(tags), global_version)
+
+    def test_missing_stream_has_no_provenance(self):
+        self.assertIsNone(profanity_filter.original_subtitle_provenance(None))
+
+    def test_ocr_marker_takes_precedence_over_audio_tags(self):
+        tags = {'OCR_SUBTITLE': '1', 'AUDIO2TEXT_SUBTITLE': '3'}
+        self.assertIs(profanity_filter.OriginalProvenance.OCR, self.provenance(tags))
+
+    def test_version_tags_mean_transcribed(self):
+        self.assertIs(profanity_filter.OriginalProvenance.TRANSCRIBED,
+                      self.provenance({'AUDIO2TEXT_SUBTITLE': '6'}))
+        self.assertIs(profanity_filter.OriginalProvenance.TRANSCRIBED,
+                      self.provenance({'AUDIO2TEXT_VERSION': '3'}))
+
+    def test_legacy_notes_with_global_version_mean_transcribed(self):
+        # Knowing (2009): stream carries AUDIO2TEXT_NOTES but no version tags,
+        # while the global AUDIO2TEXT_VERSION is current.
+        tags = {'AUDIO2TEXT_NOTES': 'whisper(model=medium)'}
+        self.assertIs(profanity_filter.OriginalProvenance.TRANSCRIBED,
+                      self.provenance(tags, global_version=str(profanity_filter.AUDIO_TO_TEXT_VERSION)))
+
+    def test_notes_without_global_version_is_human(self):
+        self.assertIs(profanity_filter.OriginalProvenance.HUMAN,
+                      self.provenance({'AUDIO2TEXT_NOTES': 'whisper(model=medium)'}))
+
+    def test_untagged_stream_is_human(self):
+        self.assertIs(profanity_filter.OriginalProvenance.HUMAN, self.provenance({'language': 'eng'}))
+        self.assertIs(profanity_filter.OriginalProvenance.HUMAN, self.provenance({}))
+
+
+class NeedWordsTranscribedTest(unittest.TestCase):
+    current = str(profanity_filter.AUDIO_TO_TEXT_VERSION)
+
+    def test_missing_words_stream(self):
+        self.assertTrue(profanity_filter.need_words_transcribed(None, self.current, False))
+
+    def test_words_stream_current_tag_is_current(self):
+        words = _subtitle_stream({'title': 'Words', 'AUDIO2TEXT_VERSION': self.current})
+        self.assertFalse(profanity_filter.need_words_transcribed(words, None, False))
+
+    def test_words_stream_stale_tag_wins_over_current_global(self):
+        words = _subtitle_stream({'title': 'Words', 'AUDIO2TEXT_VERSION': '0'})
+        self.assertTrue(profanity_filter.need_words_transcribed(words, self.current, False))
+
+    def test_untagged_words_stream_falls_back_to_global(self):
+        words = _subtitle_stream({'title': 'Words'})
+        self.assertFalse(profanity_filter.need_words_transcribed(words, self.current, False))
+        self.assertTrue(profanity_filter.need_words_transcribed(words, '0', False))
+        self.assertTrue(profanity_filter.need_words_transcribed(words, None, False))
+
+    def test_non_numeric_versions_are_stale_not_a_crash(self):
+        words = _subtitle_stream({'title': 'Words', 'AUDIO2TEXT_VERSION': 'unknown'})
+        self.assertTrue(profanity_filter.need_words_transcribed(words, self.current, False))
+        self.assertTrue(profanity_filter.need_words_transcribed(_subtitle_stream({}), 'unknown', False))
+
+    def test_force_always_transcribes(self):
+        words = _subtitle_stream({'title': 'Words', 'AUDIO2TEXT_VERSION': self.current})
+        self.assertTrue(profanity_filter.need_words_transcribed(words, self.current, True))

@@ -520,10 +520,17 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
         profanity_filter.do_profanity_filter(mkv_path)
 
     def test_native_ass_with_bitmap_gets_only_the_file_marker(self):
+        # Human-authored ASS + bitmap + current Words: no OCR and no
+        # transcription, only the global OCR marker stamp.
         fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
         os.close(fd)
         def use_ass(streams):
             streams[1][constants.K_CODEC_NAME] = constants.CODEC_SUBTITLE_ASS
+            streams.append({'index': 3, 'codec_type': 'subtitle', 'codec_name': 'subrip',
+                            'tags': {'language': 'eng', 'title': constants.TITLE_WORDS,
+                                     constants.K_AUDIO_TO_TEXT_VERSION: str(
+                                         profanity_filter.AUDIO_TO_TEXT_VERSION),
+                                     'DURATION': '02:18:17.393000000'}})
 
         self._mock_ffprobe('media_state_unfiltered_sub_orig_image_text.json', {
             constants.K_FILTER_VERSION: str(profanity_filter.FILTER_VERSION),
@@ -536,6 +543,80 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
             }),
         ])
         self.assertEqual(profanity_filter.CMD_RESULT_UNCHANGED, profanity_filter.do_profanity_filter(mkv_path))
+
+    def test_apply_legacy_transcribed_original_with_bitmap__ocr_replaces_original(self):
+        # Knowing (2009): text Original carries AUDIO2TEXT_NOTES but no
+        # AUDIO2TEXT_SUBTITLE/AUDIO2TEXT_VERSION and no OCR_SUBTITLE tag,
+        # while a dvd_subtitle bitmap stream exists. OCR must run without
+        # --force and replace the transcribed Original.
+        fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
+        os.close(fd)
+
+        def legacy_transcribed(streams):
+            streams[1]['tags'][constants.K_AUDIO_TO_TEXT_NOTES] = 'whisper(model=medium)'
+            streams.append({'index': 3, 'codec_type': 'subtitle', 'codec_name': 'subrip',
+                            'tags': {'language': 'eng', 'title': constants.TITLE_WORDS,
+                                     constants.K_AUDIO_TO_TEXT_VERSION: '0',
+                                     'DURATION': '02:18:17.393000000'}})
+
+        self._mock_ffprobe('media_state_unfiltered_sub_orig_image_text.json', {
+            constants.K_FILTER_VERSION: '12',
+            constants.K_AUDIO_TO_TEXT_VERSION: str(profanity_filter.AUDIO_TO_TEXT_VERSION),
+        }, update_streams=legacy_transcribed)
+        tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
+            self._mock_ffmpeg_extract_dvdsub,
+            self._mock_ffmpeg_extract_audio_for_transcribing("not_filtered.wav"),
+            self._mock_ffmpeg_create_without_masks(
+                5, mapped_stream_count=7, aligned=True,
+                expected_args=[
+                    f"'-metadata', '{constants.K_OCR_SUBTITLE_VERSION}={profanity_filter.OCR_SUBTITLE_VERSION}'",
+                ]),
+        ])
+        tools.subtitle_edit = proc_invoker.MockProcInvoker('subtitle-edit', mocks=[
+            self._mock_subtitle_edit('not_filtered.srt.txt')
+        ])
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, profanity_filter.do_profanity_filter(mkv_path))
+
+    def test_apply_force_on_human_original_with_bitmap__ocr_runs(self):
+        # --force overrides human provenance: OCR is attempted even though
+        # the text Original is untagged.
+        fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
+        os.close(fd)
+        self._mock_ffprobe('media_state_unfiltered_sub_orig_image_text.json')
+        tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
+            self._mock_ffmpeg_extract_dvdsub,
+            self._mock_ffmpeg_extract_audio_for_transcribing("not_filtered.wav"),
+            self._mock_ffmpeg_create_without_masks(5, mapped_stream_count=7, aligned=True),
+        ])
+        tools.subtitle_edit = proc_invoker.MockProcInvoker('subtitle-edit', mocks=[
+            self._mock_subtitle_edit('not_filtered.srt.txt')
+        ])
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED,
+                         profanity_filter.do_profanity_filter(mkv_path, force=True))
+
+    def test_apply_filtered_stale_words_stream__transcription_runs_despite_current_global_version(self):
+        # Global AUDIO2TEXT_VERSION is current but the Words stream's own
+        # tag is stale: the already-filtered early return must not skip
+        # regenerating Words.
+        fd, mkv_path = tempfile.mkstemp(suffix='.mkv')
+        os.close(fd)
+
+        def stale_words_stream(streams):
+            words = next(s for s in streams if s['tags'].get('title') == constants.TITLE_WORDS)
+            words['tags'][constants.K_AUDIO_TO_TEXT_VERSION] = '0'
+
+        self._mock_ffprobe('media_state_filtered_sub_orig_text_sub_filtered_sub_words_text.json',
+                           {constants.K_AUDIO_TO_TEXT_VERSION: str(profanity_filter.AUDIO_TO_TEXT_VERSION),
+                            constants.K_FILTER_VERSION: str(profanity_filter.FILTER_VERSION),
+                            constants.K_FILTER_HASH: profanity_filter.compute_filter_hash()},
+                           update_streams=stale_words_stream)
+        tools.ffmpeg = proc_invoker.MockProcInvoker('ffmpeg', mocks=[
+            self._mock_ffmpeg_extract_audio_for_transcribing("filtered.wav"),
+            self._mock_ffmpeg_extract_subtitle_original_filtered('needs_filtered.ssa.txt',
+                                                                 'needs_filtered.ssa.txt'),
+            self._mock_ffmpeg_create_with_filtered_streams(4, mapped_stream_count=8),
+        ])
+        self.assertEqual(profanity_filter.CMD_RESULT_FILTERED, profanity_filter.do_profanity_filter(mkv_path))
 
     def test_apply_stale_ocr_marker__ocr_runs_and_stamps_tag(self):
         # Stale OCR marker + image-based subtitle: OCR runs and the output stamps the tag.

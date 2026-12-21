@@ -89,6 +89,27 @@ class ProfanityFilterApplyTest(unittest.TestCase):
         stale_via_audio2text_tags[self.constants.K_AUDIO_TO_TEXT_VERSION] = '0'
         self.assertTrue(profanity_filter.is_filter_version_outdated(stale_via_audio2text_tags))
 
+    def test_is_filter_version_outdated_words_stream(self):
+        current_version = str(profanity_filter.OCR_SUBTITLE_VERSION)
+        current_tags = {
+            self.constants.K_FILTER_HASH: 'current-hash',
+            self.constants.K_FILTER_VERSION: '999',
+            self.constants.K_OCR_SUBTITLE_VERSION: current_version,
+            self.constants.K_AUDIO_TO_TEXT_VERSION: str(profanity_filter.AUDIO_TO_TEXT_VERSION),
+        }
+
+        def words_stream(version):
+            return {'codec_type': 'subtitle', 'codec_name': 'subrip',
+                    'tags': {'language': 'eng', 'title': self.constants.TITLE_WORDS,
+                             self.constants.K_AUDIO_TO_TEXT_VERSION: version}}
+
+        self.assertFalse(profanity_filter.is_filter_version_outdated(
+            current_tags, [words_stream(str(profanity_filter.AUDIO_TO_TEXT_VERSION))]))
+        self.assertTrue(profanity_filter.is_filter_version_outdated(current_tags, [words_stream('0')]))
+        self.assertTrue(profanity_filter.is_filter_version_outdated(current_tags, []))
+        # Without streams, global tags alone decide (preserved behavior).
+        self.assertFalse(profanity_filter.is_filter_version_outdated(current_tags))
+
     def test_selector_admits_skipped_bitmap_only_media_as_unfiltered(self):
         bitmap = {'codec_type': 'subtitle', 'codec_name': 'dvd_subtitle', 'tags': {'language': 'eng'}}
         text = {'codec_type': 'subtitle', 'codec_name': 'subrip', 'tags': {'language': 'eng'}}
