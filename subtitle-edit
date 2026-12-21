@@ -9,6 +9,17 @@ if [[ ! -x "$SECONV" && -x /usr/local/bin/seconv ]]; then
     SETTINGS=/usr/local/bin/Settings.json
 fi
 
+if [[ ! -x "$SECONV" ]]; then
+    cat >&2 <<'EOF'
+subtitle-edit: seconv not found. Download the SeConv archive for your OS and CPU from
+https://github.com/SubtitleEdit/subtitleedit/releases (use SUBTITLE_EDIT_VERSION from Dockerfile).
+Extract the archive into /usr/share/subtitle-edit on Linux or /usr/local/bin on macOS.
+Copy SubtitleEdit-Settings.json from this repository to Settings.json in the same directory.
+See "Install the Subtitle Edit CLI" in CONTRIBUTING.md for the macOS commands.
+EOF
+    exit 127
+fi
+
 # Support version check
 if [[ "$1" == "--version" ]]; then
     "$SECONV" --version
