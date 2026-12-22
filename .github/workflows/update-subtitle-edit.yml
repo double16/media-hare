@@ -141,7 +141,7 @@ jobs:
 
       - name: Create Pull Request
         if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           commit-message: "chore: update Subtitle-Edit to ${{ steps.get_version.outputs.latest_version }}"
           title: "Update Subtitle-Edit to ${{ steps.get_version.outputs.latest_version }}"
