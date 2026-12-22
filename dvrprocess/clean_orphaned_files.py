@@ -51,14 +51,18 @@ def find_orphaned_files(root_dir, dry_run=False):
                     print(f"Removed empty directory: {dirpath}")
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Remove orphaned metadata files.")
     parser.add_argument("--root_dir", help="The root directory of your media files.")
     parser.add_argument("--dry-run", action="store_true", help="Print actions without removing files.")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.root_dir:
         find_orphaned_files(args.root_dir, dry_run=args.dry_run)
     else:
         for root_dir in common.get_media_paths():
             find_orphaned_files(root_dir, dry_run=args.dry_run)
+
+
+if __name__ == "__main__":
+    main()

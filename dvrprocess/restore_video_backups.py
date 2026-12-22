@@ -25,6 +25,10 @@ def restore_video_backups_cli(argv):
                     shutil.move(filepath, restored_filepath)
 
 
-if __name__ == "__main__":
+def main():
     common.setup_cli()
-    sys.exit(restore_video_backups_cli(sys.argv[1:]))
+    return restore_video_backups_cli(sys.argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
