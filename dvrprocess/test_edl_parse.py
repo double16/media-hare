@@ -7,7 +7,6 @@ from common import edl_util
 
 
 class EdlParseTest(unittest.TestCase):
-
     def __init__(self, methodName: str = ...):
         super().__init__(methodName)
 
@@ -15,8 +14,10 @@ class EdlParseTest(unittest.TestCase):
         """
         Test that parsing an EDL with cuts using seconds works
         """
-        fd, path = tempfile.mkstemp(suffix='.edl')
-        os.write(fd, b"""## cuts using seconds
+        fd, path = tempfile.mkstemp(suffix=".edl")
+        os.write(
+            fd,
+            b"""## cuts using seconds
 0.00	13.15	0
 307.17	353.12	0
 772.57	917.95	0
@@ -25,7 +26,8 @@ class EdlParseTest(unittest.TestCase):
 2473.24	2654.05	0
 2965.80	3086.55	0
 3592.42	3596.89	0
-""")
+""",
+        )
         os.close(fd)
         events = edl_util.parse_edl_cuts(path)
         os.remove(path)
@@ -41,10 +43,13 @@ class EdlParseTest(unittest.TestCase):
         """
         Test that parsing an EDL with time spec MM:SS.SSS
         """
-        fd, path = tempfile.mkstemp(suffix='.edl')
-        os.write(fd, b"""
+        fd, path = tempfile.mkstemp(suffix=".edl")
+        os.write(
+            fd,
+            b"""
 3:45.678	 4:15	0
-""")
+""",
+        )
         os.close(fd)
         events = edl_util.parse_edl_cuts(path)
         os.remove(path)
@@ -57,10 +62,13 @@ class EdlParseTest(unittest.TestCase):
         """
         Test that parsing an EDL with time spec HH:MM:SS.SSS
         """
-        fd, path = tempfile.mkstemp(suffix='.edl')
-        os.write(fd, b"""
+        fd, path = tempfile.mkstemp(suffix=".edl")
+        os.write(
+            fd,
+            b"""
 0:03:45.678	 1:04:15	0
-""")
+""",
+        )
         os.close(fd)
         events = edl_util.parse_edl_cuts(path)
         os.remove(path)
@@ -72,11 +80,14 @@ class EdlParseTest(unittest.TestCase):
         """
         Test parsing titles
         """
-        fd, path = tempfile.mkstemp(suffix='.edl')
-        os.write(fd, b"""## parse title test
+        fd, path = tempfile.mkstemp(suffix=".edl")
+        os.write(
+            fd,
+            b"""## parse title test
 0:03:45.67	 1:04:15	2    Chapter 1
 1:13:45.67	 1:35:15	2    Chapter   2
-""")
+""",
+        )
         os.close(fd)
         events = edl_util.parse_edl(path)
         os.remove(path)
@@ -94,15 +105,18 @@ class EdlParseTest(unittest.TestCase):
         """
         Test that parsing an EDL with symbolic operations works
         """
-        fd, path = tempfile.mkstemp(suffix='.edl')
-        os.write(fd, b"""## cuts using seconds
+        fd, path = tempfile.mkstemp(suffix=".edl")
+        os.write(
+            fd,
+            b"""## cuts using seconds
 0.00	13.15	cut
 307.17	353.12	mute
 772.57	917.95	scene
 1284.78	1524.89	com
 1689.12	1824.86	commercial
 2473.24	2654.05	blur
-""")
+""",
+        )
         os.close(fd)
         events = edl_util.parse_edl(path)
         os.remove(path)
@@ -145,7 +159,12 @@ class EdlParseTest(unittest.TestCase):
         self.assertEqual([], edl_util.align_commercial_breaks([])[0])
         self.assertEqual([[]], edl_util.align_commercial_breaks([[]])[0])
 
-    def validated_align_commercial_breaks(self, input: list[list[edl_util.EdlEvent]], output:list[list[edl_util.EdlEvent]] , combined: list[edl_util.EdlEvent]):
+    def validated_align_commercial_breaks(
+        self,
+        input: list[list[edl_util.EdlEvent]],
+        output: list[list[edl_util.EdlEvent]],
+        combined: list[edl_util.EdlEvent],
+    ):
         self.assertEqual(len(input), len(output))
         for output_el in output:
             self.assertEqual(len(combined), len(output_el))
@@ -153,10 +172,12 @@ class EdlParseTest(unittest.TestCase):
             self.assertFalse(combined[idx].get_overlap(combined[idx + 1]) > 0, f"combined {idx} overlaps {idx + 1}")
 
     def test_align_commercial_breaks_single(self):
-        input = [[
-            edl_util.EdlEvent(0, 300, edl_util.EdlType.COMMERCIAL),
-            edl_util.EdlEvent(600, 900, edl_util.EdlType.COMMERCIAL),
-        ]]
+        input = [
+            [
+                edl_util.EdlEvent(0, 300, edl_util.EdlType.COMMERCIAL),
+                edl_util.EdlEvent(600, 900, edl_util.EdlType.COMMERCIAL),
+            ]
+        ]
         output, score, combined = edl_util.align_commercial_breaks(input)
         self.validated_align_commercial_breaks(input, output, combined)
         self.assertEqual(input, output)
@@ -271,7 +292,7 @@ class EdlParseTest(unittest.TestCase):
 
     def test_align_commercial_breaks_s02_1(self):
         input = []
-        for root, dirs, files in os.walk('../fixtures/combreaks/one'):
+        for root, dirs, files in os.walk("../fixtures/combreaks/one"):
             for file in files:
                 if file.endswith(".edl"):
                     _, commercial_breaks, _ = edl_util.parse_commercials(os.path.join(root, file), 3597, False)
@@ -289,7 +310,7 @@ class EdlParseTest(unittest.TestCase):
 
     def test_align_commercial_breaks_s02_2(self):
         input = []
-        for root, dirs, files in os.walk('../fixtures/combreaks/two'):
+        for root, dirs, files in os.walk("../fixtures/combreaks/two"):
             for file in files:
                 if file.endswith(".edl"):
                     _, commercial_breaks, _ = edl_util.parse_commercials(os.path.join(root, file), 3597, False)

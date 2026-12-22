@@ -137,3 +137,7 @@ fixtures/*.srt
 .vscode/
 .DS_Store
 docker-compose.local.yml
+
+# Python quality tooling
+.uv-cache/
+/coverage.json

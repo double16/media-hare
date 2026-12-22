@@ -16,13 +16,13 @@ from configparser import NoOptionError
 from enum import Enum
 from multiprocessing import Pool
 from types import FrameType
-from typing import Union, Optional
+from typing import Optional, Union
 from xml.etree import ElementTree as ET
 
 import psutil
 from psutil import AccessDenied, NoSuchProcess
 
-from . import hwaccel, tools, config, constants, progress, procprofile
+from . import config, constants, hwaccel, procprofile, progress, tools
 from .proc_invoker import StreamCapturingLogger, pre_flight_check
 from .terminalui import terminalui_wrapper
 
@@ -33,8 +33,8 @@ logger = logging.getLogger(__name__)
 
 TEMPFILENAMES = []
 
-ANALYZE_DURATION = '20000000'
-PROBE_SIZE = '20000000'
+ANALYZE_DURATION = "20000000"
+PROBE_SIZE = "20000000"
 
 MEDIA_ROOTS: Union[list[str], None] = None
 
@@ -53,7 +53,7 @@ def get_media_roots() -> list[str]:
 
 def _find_media_roots() -> list[str]:
     try:
-        paths = config.get_global_config_option('media', 'paths').split(',')
+        paths = config.get_global_config_option("media", "paths").split(",")
         if len(paths) > 0:
             mount_points = []
             for part in psutil.disk_partitions(all=True):
@@ -62,19 +62,19 @@ def _find_media_roots() -> list[str]:
             if mount_points:
                 return mount_points
     except (KeyError, NoOptionError):
-        logger.debug('No media.paths in config')
+        logger.debug("No media.paths in config")
     try:
         roots = []
-        for root in config.get_global_config_option('media', 'root').split(','):
-            root = root.replace('$HOME', os.environ['HOME'])
+        for root in config.get_global_config_option("media", "root").split(","):
+            root = root.replace("$HOME", os.environ["HOME"])
             if os.path.isdir(root):
                 roots.append(root)
         if roots:
             return roots
     except (KeyError, NoOptionError):
-        logger.debug('No media.root in config')
-    logger.info('No valid media.root found, returning user home')
-    return [os.environ['HOME']]
+        logger.debug("No media.root in config")
+    logger.info("No valid media.root found, returning user home")
+    return [os.environ["HOME"]]
 
 
 def get_media_paths(roots=None, paths=None):
@@ -86,7 +86,7 @@ def get_media_paths(roots=None, paths=None):
         roots = [roots]
 
     if paths is None:
-        paths = config.get_global_config_option('media', 'paths').split(',')
+        paths = config.get_global_config_option("media", "paths").split(",")
     elif isinstance(paths, (list, set)):
         paths = list(paths)
     else:
@@ -106,15 +106,15 @@ def get_media_paths(roots=None, paths=None):
 
 def get_media_file_relative_to_root(file_name: str, roots: list[str]) -> tuple[str, str]:
     if not roots:
-        return file_name, '/'
+        return file_name, "/"
     for root in roots:
-        if root.endswith('/'):
+        if root.endswith("/"):
             prefix = root
         else:
-            prefix = root + '/'
+            prefix = root + "/"
         if file_name.startswith(prefix):
-            return file_name[len(prefix):], prefix
-    return file_name, '/'
+            return file_name[len(prefix) :], prefix
+    return file_name, "/"
 
 
 def fatal(message):
@@ -152,22 +152,38 @@ def finish():
 
 
 def get_plex_url():
-    return config.get_global_config_option('plex', 'url', fallback=None)
+    return config.get_global_config_option("plex", "url", fallback=None)
 
 
-_KEYFRAMES_PATTERN = re.compile(r'[\d.]+')
+_KEYFRAMES_PATTERN = re.compile(r"[\d.]+")
 
 
 def load_keyframes_by_seconds(filepath) -> list[float]:
     # "-skip_frame nointra" brings in too many frames in mpeg2video
-    ffprobe_keyframes = ["-loglevel", "error", "-skip_frame", "nokey", "-select_streams", "v:0",
-                         "-show_entries",
-                         "frame=pkt_pts_time" if int(tools.ffprobe.version) == 4 else "frame=pts_time",
-                         "-of", "csv=print_section=0", filepath]
-    keyframes = list(map(lambda s: float(_KEYFRAMES_PATTERN.search(s)[0]),
-                         filter(lambda s: len(s) > 0,
-                                tools.ffprobe.check_output(ffprobe_keyframes, universal_newlines=True,
-                                                           text=True, stderr=subprocess.DEVNULL).splitlines())))
+    ffprobe_keyframes = [
+        "-loglevel",
+        "error",
+        "-skip_frame",
+        "nokey",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "frame=pkt_pts_time" if int(tools.ffprobe.version) == 4 else "frame=pts_time",
+        "-of",
+        "csv=print_section=0",
+        filepath,
+    ]
+    keyframes = list(
+        map(
+            lambda s: float(_KEYFRAMES_PATTERN.search(s)[0]),
+            filter(
+                lambda s: len(s) > 0,
+                tools.ffprobe.check_output(
+                    ffprobe_keyframes, universal_newlines=True, text=True, stderr=subprocess.DEVNULL
+                ).splitlines(),
+            ),
+        )
+    )
     if len(keyframes) == 0:
         raise ChildProcessError("No key frames returned, suspect ffprobe command line is broken")
 
@@ -180,9 +196,12 @@ class KeyframeSearchPreference(Enum):
     BEFORE = 2
 
 
-def find_desired_keyframe(keyframes: list[float], target_time: float,
-                          search_preference: KeyframeSearchPreference = KeyframeSearchPreference.CLOSEST,
-                          start_time: [None, float] = None) -> float:
+def find_desired_keyframe(
+    keyframes: list[float],
+    target_time: float,
+    search_preference: KeyframeSearchPreference = KeyframeSearchPreference.CLOSEST,
+    start_time: [None, float] = None,
+) -> float:
     """
     Find the desired keyframe for the target_time.
     :param keyframes: list of keyframes in the video with times directly from the video
@@ -203,9 +222,12 @@ def find_desired_keyframe(keyframes: list[float], target_time: float,
     return _find_desired_keyframe(keyframes, target_time, start_time, search_preference)
 
 
-def _find_desired_keyframe(keyframes: list[float], target_time: float, start_time: float,
-                           search_preference: KeyframeSearchPreference = KeyframeSearchPreference.CLOSEST,
-                           ) -> float:
+def _find_desired_keyframe(
+    keyframes: list[float],
+    target_time: float,
+    start_time: float,
+    search_preference: KeyframeSearchPreference = KeyframeSearchPreference.CLOSEST,
+) -> float:
     if len(keyframes) == 0:
         return target_time + start_time
     elif len(keyframes) == 1:
@@ -232,7 +254,7 @@ def _find_desired_keyframe(keyframes: list[float], target_time: float, start_tim
     if c == 0:
         return keyframes[mid]
     if c > 0:
-        return _find_desired_keyframe(keyframes[:mid + 1], target_time, start_time, search_preference)
+        return _find_desired_keyframe(keyframes[: mid + 1], target_time, start_time, search_preference)
     else:
         return _find_desired_keyframe(keyframes[mid:], target_time, start_time, search_preference)
 
@@ -258,18 +280,32 @@ def _keyframe_compare(keyframe: float, operand: float, start_time: float, tolera
 
 def fix_closed_caption_report(input_info, filename):
     video_info = find_video_stream(input_info)
-    if video_info and 'Closed Captions' in tools.ffprobe.check_output(
-            ['-analyzeduration', ANALYZE_DURATION, '-probesize', PROBE_SIZE, filename],
-            text=True, stderr=subprocess.STDOUT):
-        video_info['closed_captions'] = 1
+    if video_info and "Closed Captions" in tools.ffprobe.check_output(
+        ["-analyzeduration", ANALYZE_DURATION, "-probesize", PROBE_SIZE, filename], text=True, stderr=subprocess.STDOUT
+    ):
+        video_info["closed_captions"] = 1
 
 
 def find_input_info(filename, raise_errors=True) -> dict:
     try:
-        input_info = json.loads(tools.ffprobe.check_output(
-            ['-v', 'quiet', '-analyzeduration', ANALYZE_DURATION, '-probesize', PROBE_SIZE, '-print_format',
-             'json',
-             '-show_format', '-show_streams', '-show_chapters', filename]))
+        input_info = json.loads(
+            tools.ffprobe.check_output(
+                [
+                    "-v",
+                    "quiet",
+                    "-analyzeduration",
+                    ANALYZE_DURATION,
+                    "-probesize",
+                    PROBE_SIZE,
+                    "-print_format",
+                    "json",
+                    "-show_format",
+                    "-show_streams",
+                    "-show_chapters",
+                    filename,
+                ]
+            )
+        )
     except subprocess.CalledProcessError as cpe:
         if raise_errors:
             raise cpe
@@ -285,16 +321,16 @@ def get_video_height(video_info: dict) -> [None, int]:
     :param video_info: can be all of the input_info to use default video stream, or a single video stream
     :return: int of height: 480, 720, etc. or None
     """
-    if 'streams' in video_info:
+    if "streams" in video_info:
         video_info = find_video_stream(video_info)
-    height = video_info['height']
+    height = video_info["height"]
     if not height:
         return None
-    if height == 'sd':
+    if height == "sd":
         height = 480
-    elif height == '4k':
+    elif height == "4k":
         height = 2160
-    elif height == '8k':
+    elif height == "8k":
         height = 4320
     return height
 
@@ -305,9 +341,9 @@ def get_video_width(video_info: dict) -> [None, int]:
     :param video_info: can be all of the input_info to use default video stream, or a single video stream
     :return: int of width or None
     """
-    if 'streams' in video_info:
+    if "streams" in video_info:
         video_info = find_video_stream(video_info)
-    width = video_info['width']
+    width = video_info["width"]
     if not width:
         return None
     return width
@@ -319,12 +355,12 @@ def get_video_width_height(video_info: dict) -> [None, tuple[int, int]]:
     :param video_info: can be all of the input_info to use default video stream, or a single video stream
     :return: int of width or None
     """
-    if 'streams' in video_info:
+    if "streams" in video_info:
         video_info = find_video_stream(video_info)
-    width = video_info['width']
+    width = video_info["width"]
     if not width:
         return None
-    height = video_info['height']
+    height = video_info["height"]
     if not height:
         return None
     return width, height
@@ -336,12 +372,12 @@ def get_video_depth(video_info: dict) -> [None, int]:
     :param video_info: can be all of the input_info to use default video stream, or a single video stream
     :return: int: 8, 10, etc. or None
     """
-    if 'streams' in video_info:
+    if "streams" in video_info:
         video_info = find_video_stream(video_info)
-    profile = video_info.get('profile', None)
+    profile = video_info.get("profile", None)
     if not profile:
         return None
-    if '10' in profile:
+    if "10" in profile:
         return 10
     return 8
 
@@ -352,9 +388,9 @@ def get_frame_rate(video_info):
     :param video_info: can be all of the input_info to use default video stream, or a single video stream
     :return: str, float or None
     """
-    if 'streams' in video_info:
+    if "streams" in video_info:
         video_info = find_video_stream(video_info)
-    frame_rate = video_info['avg_frame_rate']
+    frame_rate = video_info["avg_frame_rate"]
     if not frame_rate:
         return None
     return frame_rate
@@ -377,28 +413,36 @@ def find_original_and_filtered_streams(input_info, codec_type, codec_names=None,
     streams = find_streams_by_codec_and_language(input_info, codec_type, codec_names, language)
 
     filtered_streams = list(
-        filter(lambda stream: stream['tags'].get(constants.K_STREAM_TITLE) == constants.TITLE_FILTERED, streams))
+        filter(lambda stream: stream["tags"].get(constants.K_STREAM_TITLE) == constants.TITLE_FILTERED, streams)
+    )
     if (len(filtered_streams)) > 0:
         filtered = filtered_streams[0]
 
     filtered_forced_streams = list(
-        filter(lambda stream: stream['tags'].get(constants.K_STREAM_TITLE) == constants.TITLE_FILTERED_FORCED, streams))
+        filter(lambda stream: stream["tags"].get(constants.K_STREAM_TITLE) == constants.TITLE_FILTERED_FORCED, streams)
+    )
     if (len(filtered_forced_streams)) > 0:
         filtered_forced = filtered_forced_streams[0]
 
     words_streams = list(
-        filter(lambda stream: stream['tags'].get(constants.K_STREAM_TITLE) == constants.TITLE_WORDS, streams))
+        filter(lambda stream: stream["tags"].get(constants.K_STREAM_TITLE) == constants.TITLE_WORDS, streams)
+    )
     if (len(words_streams)) > 0:
         words = words_streams[0]
 
     original_streams = list(
-        filter(lambda stream: stream['tags'].get(constants.K_STREAM_TITLE) == constants.TITLE_ORIGINAL, streams))
+        filter(lambda stream: stream["tags"].get(constants.K_STREAM_TITLE) == constants.TITLE_ORIGINAL, streams)
+    )
     if (len(original_streams)) > 0:
         original = original_streams[0]
     else:
         original_streams = list(
-            filter(lambda stream: stream['tags'].get(constants.K_STREAM_TITLE) not in (
-                constants.TITLE_FILTERED, constants.TITLE_FILTERED_FORCED, constants.TITLE_WORDS), streams))
+            filter(
+                lambda stream: stream["tags"].get(constants.K_STREAM_TITLE)
+                not in (constants.TITLE_FILTERED, constants.TITLE_FILTERED_FORCED, constants.TITLE_WORDS),
+                streams,
+            )
+        )
         if (len(original_streams)) > 0:
             original = original_streams[0]
 
@@ -407,21 +451,33 @@ def find_original_and_filtered_streams(input_info, codec_type, codec_names=None,
 
 def find_streams_by_codec_and_language(input_info, codec_type, codec_names=None, language=None):
     # select by preferred language
-    streams = list(filter(lambda stream: stream['codec_type'] == codec_type
-                                         and (codec_names is None or stream['codec_name'] in codec_names)
-                                         and stream['tags'].get('language') == language,
-                          input_info['streams']))
+    streams = list(
+        filter(
+            lambda stream: stream["codec_type"] == codec_type
+            and (codec_names is None or stream["codec_name"] in codec_names)
+            and stream["tags"].get("language") == language,
+            input_info["streams"],
+        )
+    )
     # select by unspecified language
     if len(streams) == 0:
-        streams = list(filter(lambda stream: stream['codec_type'] == codec_type
-                                             and (codec_names is None or stream['codec_name'] in codec_names)
-                                             and stream['tags'].get('language') is None,
-                              input_info['streams']))
+        streams = list(
+            filter(
+                lambda stream: stream["codec_type"] == codec_type
+                and (codec_names is None or stream["codec_name"] in codec_names)
+                and stream["tags"].get("language") is None,
+                input_info["streams"],
+            )
+        )
     # select anything
     if len(streams) == 0:
-        streams = list(filter(lambda stream: stream['codec_type'] == codec_type
-                                             and (codec_names is None or stream['codec_name'] in codec_names),
-                              input_info['streams']))
+        streams = list(
+            filter(
+                lambda stream: stream["codec_type"] == codec_type
+                and (codec_names is None or stream["codec_name"] in codec_names),
+                input_info["streams"],
+            )
+        )
     return streams
 
 
@@ -430,8 +486,8 @@ def assert_not_transcoding(input_file, tempfilename=None, exit=True):
     if tempfilename is None:
         dirname = os.path.dirname(os.path.abspath(input_file))
         base = os.path.basename(input_file)
-        parts = base.split('.')
-        tempfilename = os.path.join(dirname, '.~' + '.'.join(parts[0:-1]) + '.transcoded.' + parts[-1])
+        parts = base.split(".")
+        tempfilename = os.path.join(dirname, ".~" + ".".join(parts[0:-1]) + ".transcoded." + parts[-1])
     if os.path.isfile(tempfilename):
         if (time.time() - os.path.getmtime(tempfilename)) < 172800:
             logger.info(f"Already transcoding, skipping {input_file} ({tempfilename})")
@@ -452,23 +508,36 @@ def assert_not_transcoding(input_file, tempfilename=None, exit=True):
 # Return the list of English streams, or empty if none.
 def find_english_streams(streams):
     try:
-        return list(filter(lambda stream: stream['tags']['language'] == 'eng', streams))
+        return list(filter(lambda stream: stream["tags"]["language"] == "eng", streams))
     except KeyError:
         return []
 
 
 def has_stream_with_language(input_info, codec_type, codec_names=None, language=None):
-    return len(
-        list(filter(lambda stream: stream['codec_type'] == codec_type
-                                   and (codec_names is None or stream['codec_name'] in codec_names)
-                                   and stream['tags'].get('language') == language,
-                    input_info['streams']))) > 0
+    return (
+        len(
+            list(
+                filter(
+                    lambda stream: stream["codec_type"] == codec_type
+                    and (codec_names is None or stream["codec_name"] in codec_names)
+                    and stream["tags"].get("language") == language,
+                    input_info["streams"],
+                )
+            )
+        )
+        > 0
+    )
 
 
 def is_video_stream(stream_info: dict) -> bool:
-    return stream_info[constants.K_CODEC_TYPE] == constants.CODEC_VIDEO and (
-            not stream_info.get(constants.K_DISPOSITION) or stream_info.get(constants.K_DISPOSITION).get(
-        'attached_pic') != 1) and stream_info.get('avg_frame_rate') != '0/0'
+    return (
+        stream_info[constants.K_CODEC_TYPE] == constants.CODEC_VIDEO
+        and (
+            not stream_info.get(constants.K_DISPOSITION)
+            or stream_info.get(constants.K_DISPOSITION).get("attached_pic") != 1
+        )
+        and stream_info.get("avg_frame_rate") != "0/0"
+    )
 
 
 def is_audio_stream(stream_info: dict) -> bool:
@@ -478,9 +547,10 @@ def is_audio_stream(stream_info: dict) -> bool:
 def is_subtitle_text_stream(stream_info: dict) -> bool:
     if stream_info is None:
         return False
-    return stream_info.get(constants.K_CODEC_TYPE, '') == constants.CODEC_SUBTITLE and stream_info.get(
-        constants.K_CODEC_NAME,
-        '') in constants.CODEC_SUBTITLE_TEXT_BASED
+    return (
+        stream_info.get(constants.K_CODEC_TYPE, "") == constants.CODEC_SUBTITLE
+        and stream_info.get(constants.K_CODEC_NAME, "") in constants.CODEC_SUBTITLE_TEXT_BASED
+    )
 
 
 def find_video_streams(input_info) -> list[dict]:
@@ -513,8 +583,12 @@ def find_audio_streams(input_info):
 
     # Check for profanity filter streams
     filter_streams = list(
-        filter(lambda s: s.get('tags', {}).get(constants.K_STREAM_TITLE) in [constants.TITLE_ORIGINAL,
-                                                                             constants.TITLE_FILTERED], streams))
+        filter(
+            lambda s: s.get("tags", {}).get(constants.K_STREAM_TITLE)
+            in [constants.TITLE_ORIGINAL, constants.TITLE_FILTERED],
+            streams,
+        )
+    )
     if len(filter_streams) == 2:
         return filter_streams
 
@@ -540,8 +614,12 @@ def find_audio_streams(input_info):
             return streams2[0:1]
     # Pick default disposition
     default_streams = list(
-        filter(lambda stream: stream.get(constants.K_DISPOSITION) and stream.get(constants.K_DISPOSITION).get(
-            'default') > 0, streams))
+        filter(
+            lambda stream: stream.get(constants.K_DISPOSITION)
+            and stream.get(constants.K_DISPOSITION).get("default") > 0,
+            streams,
+        )
+    )
     if len(default_streams) > 0:
         return default_streams[0:1]
 
@@ -549,12 +627,15 @@ def find_audio_streams(input_info):
 
 
 def find_attached_pic_stream(input_info):
-    return list(filter(lambda stream: (stream.get(constants.K_DISPOSITION) and stream.get(constants.K_DISPOSITION).get(
-        'attached_pic') > 0)
-                                      or (stream.get(constants.K_TAGS) and stream.get(constants.K_TAGS).get('MIMETYPE',
-                                                                                                            '').startswith(
-        'image/')),
-                       input_info[constants.K_STREAMS]))
+    return list(
+        filter(
+            lambda stream: (
+                stream.get(constants.K_DISPOSITION) and stream.get(constants.K_DISPOSITION).get("attached_pic") > 0
+            )
+            or (stream.get(constants.K_TAGS) and stream.get(constants.K_TAGS).get("MIMETYPE", "").startswith("image/")),
+            input_info[constants.K_STREAMS],
+        )
+    )
 
 
 def sort_streams(streams: list[dict]) -> list[dict]:
@@ -569,7 +650,7 @@ def sort_streams(streams: list[dict]) -> list[dict]:
     def stream_sort_key(stream: dict):
         codec_type = stream[constants.K_CODEC_TYPE]
         if codec_type == constants.CODEC_VIDEO:
-            if stream.get(constants.K_DISPOSITION, {}).get('attached_pic', 0) == 1:
+            if stream.get(constants.K_DISPOSITION, {}).get("attached_pic", 0) == 1:
                 return 3
             return 0
         elif codec_type == constants.CODEC_AUDIO:
@@ -594,10 +675,10 @@ def get_media_title_from_filename(input_info: dict) -> [None, str]:
     if not filename:
         return None
     base_filename = os.path.basename(filename)
-    return ".".join(base_filename.split('.')[0:-1]).replace('_', ' ')
+    return ".".join(base_filename.split(".")[0:-1]).replace("_", " ")
 
 
-year_matcher = re.compile(r'\(\d{4}\)')
+year_matcher = re.compile(r"\(\d{4}\)")
 
 
 def should_replace_media_title(input_info: dict) -> bool:
@@ -612,13 +693,14 @@ def should_replace_media_title(input_info: dict) -> bool:
         return True
     if year_matcher.search(filename_title) and not year_matcher.search(current_title):
         return True
-    if '_' in current_title:
+    if "_" in current_title:
         return True
     return False
 
 
-def resolve_video_codec(desired_codec: [list, str], target_height: [None, int] = None,
-                        video_info: [None, dict] = None) -> [None, str]:
+def resolve_video_codec(
+    desired_codec: [list, str], target_height: [None, int] = None, video_info: [None, dict] = None
+) -> [None, str]:
     """
     Resolve to a real video codec as seen by the user (NOT the ffmpeg version). This may be adjusted based on the
     video info.
@@ -633,7 +715,7 @@ def resolve_video_codec(desired_codec: [list, str], target_height: [None, int] =
     if result is None:
         result = "h264"
         # my testing shows bitrate for h264 is lower than h265 and ~10x faster using software encoding
-        if target_height and target_height >= 1080 and hwaccel.has_hw_codec('h265'):
+        if target_height and target_height >= 1080 and hwaccel.has_hw_codec("h265"):
             result = "h265"
 
     return result
@@ -657,7 +739,7 @@ def __resolve_codec(desired_codec: [list, str], stream_info: [None, dict] = None
     result = None
 
     if isinstance(desired_codec, list):
-        current_codec = resolve_human_codec(None if stream_info is None else stream_info.get('codec_name', None))
+        current_codec = resolve_human_codec(None if stream_info is None else stream_info.get("codec_name", None))
         # check if current codec matches a desired codec
         for idx, codec in enumerate(desired_codec):
             codec = resolve_human_codec(codec)
@@ -683,12 +765,12 @@ def resolve_human_codec(codec: [None, str]) -> [None, str]:
     :return:
     """
     result = None if codec is None else codec.lower().strip()
-    if result == 'hevc':
-        result = 'h265'
-    elif result == 'avc':
-        result = 'h264'
-    elif result == 'vvc':
-        result = 'h266'
+    if result == "hevc":
+        result = "h265"
+    elif result == "avc":
+        result = "h264"
+    elif result == "vvc":
+        result = "h266"
     return result
 
 
@@ -701,8 +783,9 @@ def is_codec_available(codec: str) -> bool:
     return True
 
 
-def recommended_video_quality(target_height: int, target_video_codec: str, bit_depth: Union[int, None]) -> (
-int, int, int):
+def recommended_video_quality(
+    target_height: int, target_video_codec: str, bit_depth: Union[int, None]
+) -> (int, int, int):
     """
     # FIXME: bit-rates need to be revisited
     CRF
@@ -719,14 +802,14 @@ int, int, int):
     # q=28 observed with libx264, crf=23
     qp = 28
     if target_height <= 480:
-        if target_video_codec == 'h264':
+        if target_video_codec == "h264":
             crf = 23
             bitrate = 600
         else:
             crf = 28
             bitrate = 440
     elif target_height <= 720:
-        if target_video_codec == 'h264':
+        if target_video_codec == "h264":
             crf = 23
             bitrate = 1200
         else:
@@ -735,7 +818,7 @@ int, int, int):
     elif target_height <= 1080:
         # q=36 observed with libx264, crf=31
         qp = 30
-        if target_video_codec == 'h264':
+        if target_video_codec == "h264":
             crf = 31
             bitrate = 1100
         else:
@@ -745,7 +828,7 @@ int, int, int):
     else:
         # q=36 observed with libx264, crf=31
         qp = 30
-        if target_video_codec == 'h264':
+        if target_video_codec == "h264":
             crf = 31
             bitrate = 2500
         else:
@@ -761,8 +844,15 @@ def fps_video_filter(desired_frame_rate: [None, str, float]):
     return f"minterpolate=fps={desired_frame_rate}:mi_mode=blend"
 
 
-def map_opus_audio_stream(arguments: list[str], audio_info: dict, audio_stream_idx: int, output_stream_spec: str,
-                          audio_filters=None, force_stereo=False, mute_channels: [None, config.MuteChannels] = None):
+def map_opus_audio_stream(
+    arguments: list[str],
+    audio_info: dict,
+    audio_stream_idx: int,
+    output_stream_spec: str,
+    audio_filters=None,
+    force_stereo=False,
+    mute_channels: [None, config.MuteChannels] = None,
+):
     if audio_filters is None:
         audio_filters = []
     if mute_channels is None:
@@ -772,12 +862,12 @@ def map_opus_audio_stream(arguments: list[str], audio_info: dict, audio_stream_i
     output_audio_layout = None
 
     if mute_channels == config.MuteChannels.VOICE and "volume=" in ",".join(audio_filters) and not force_stereo:
-        audio_layout = tools.get_audio_layout_by_name(audio_info.get(constants.K_CHANNEL_LAYOUT, ''))
+        audio_layout = tools.get_audio_layout_by_name(audio_info.get(constants.K_CHANNEL_LAYOUT, ""))
         # TODO: if we transcribe each channel individually, we can determine which channels to mute
         if audio_layout:
             if "(" in audio_layout.name:
                 # opus does not support side or wide layouts
-                output_audio_layout_name = re.sub(r'[(].*[)]', '', audio_layout.name)
+                output_audio_layout_name = re.sub(r"[(].*[)]", "", audio_layout.name)
             elif 2 < len(audio_layout.channels) < 5:
                 # use ffmpeg upmix system to use more common 5.1 layout
                 output_audio_layout_name = "5.1"
@@ -789,8 +879,9 @@ def map_opus_audio_stream(arguments: list[str], audio_info: dict, audio_stream_i
                 output_audio_layout = audio_layout
             logger.info("Audio layout found %s, output layout %s", audio_layout, output_audio_layout)
         else:
-            logger.info("Muting all channels, audio layout not found %s",
-                        audio_info.get(constants.K_CHANNEL_LAYOUT, ''))
+            logger.info(
+                "Muting all channels, audio layout not found %s", audio_info.get(constants.K_CHANNEL_LAYOUT, "")
+            )
             audio_layout = None
             output_audio_layout = None
 
@@ -798,7 +889,7 @@ def map_opus_audio_stream(arguments: list[str], audio_info: dict, audio_stream_i
         mute_filter_complex = f"[{audio_stream_idx}:{audio_info[constants.K_STREAM_INDEX]}]channelsplit=channel_layout={audio_layout.name}"
         for c in audio_layout.channels:
             mute_filter_complex += f"[{c}]"
-        mute_filter_complex += ';'
+        mute_filter_complex += ";"
         for c in audio_layout.voice_channels:
             mute_filter_complex += f"[{c}]"
             mute_filter_complex += ",".join(audio_filters)
@@ -821,22 +912,22 @@ def map_opus_audio_stream(arguments: list[str], audio_info: dict, audio_stream_i
                 for i, in_ch in enumerate(m):
                     in_ch_idx = [i for i, value in enumerate(audio_layout.channels) if value == in_ch]
                     if i > 0:
-                        mute_filter_complex += '+'
+                        mute_filter_complex += "+"
                     mute_filter_complex += f"c{in_ch_idx[0]}"
-        mute_filter_complex += '[afiltered]'
+        mute_filter_complex += "[afiltered]"
         arguments.extend(["-filter_complex", mute_filter_complex, "-map", "[afiltered]"])
     else:
         arguments.extend(["-map", f"{audio_stream_idx}:{audio_info[constants.K_STREAM_INDEX]}"])
 
         if force_stereo:
             arguments.extend([f"-ac:{output_stream_spec}", "2"])
-        elif audio_info.get('channel_layout') == '5.1(side)':
+        elif audio_info.get("channel_layout") == "5.1(side)":
             audio_filters.insert(0, "channelmap=channel_layout=5.1")
-        elif audio_info.get('channel_layout') == '5.0(side)':
+        elif audio_info.get("channel_layout") == "5.0(side)":
             audio_filters.insert(0, "channelmap=channel_layout=5.0")
-        elif audio_info.get('channel_layout') == '7.1(wide)':
+        elif audio_info.get("channel_layout") == "7.1(wide)":
             audio_filters.insert(0, "channelmap=channel_layout=7.1")
-        elif audio_info.get('channel_layout') == '4.0':
+        elif audio_info.get("channel_layout") == "4.0":
             # use ffmpeg up mix system to use more common 5.1 layout
             arguments.extend([f"-ac:{output_stream_spec}", "6"])
 
@@ -848,7 +939,7 @@ def map_opus_audio_stream(arguments: list[str], audio_info: dict, audio_stream_i
     arguments.extend([f"-vbr:{output_stream_spec}", "on"])
 
     # enables optimizations in opus v1.1+
-    if force_stereo or audio_info.get('channel_layout') in ['mono', 'stereo', '1.0', '2.0']:
+    if force_stereo or audio_info.get("channel_layout") in ["mono", "stereo", "1.0", "2.0"]:
         arguments.extend([f"-mapping_family:{output_stream_spec}", "0"])
     else:
         arguments.extend([f"-mapping_family:{output_stream_spec}", "1"])
@@ -899,12 +990,12 @@ def write_mkv_tags(tags, filepath) -> None:
         value.text = str(v)
         simple.append(value)
     with open(filepath, "wb") as f:
-        ET.ElementTree(root).write(f, 'ISO-8859-1')
+        ET.ElementTree(root).write(f, "ISO-8859-1")
 
 
 def filepath_is_mkv(filepath):
     filename = os.path.basename(filepath)
-    return filename.endswith(".mkv") and not filename.startswith('.')
+    return filename.endswith(".mkv") and not filename.startswith(".")
 
 
 def filter_for_mkv(file_list):
@@ -912,7 +1003,7 @@ def filter_for_mkv(file_list):
 
 
 def split_every(n, iterable):
-    return [iterable[i:i + n] for i in range(0, len(iterable), n)]
+    return [iterable[i : i + n] for i in range(0, len(iterable), n)]
 
 
 def check_already_running(quiet=False):
@@ -927,7 +1018,7 @@ def check_already_running(quiet=False):
             if p.pid != os.getpid():
                 cmdline = list(p.cmdline())
                 if len(cmdline) > 0:
-                    if 'python' in os.path.basename(cmdline[0]).lower():
+                    if "python" in os.path.basename(cmdline[0]).lower():
                         cmdline.pop(0)
                 if len(cmdline) > 0 and my_name in cmdline[0]:
                     others.append(p)
@@ -986,13 +1077,13 @@ def should_start_processing():
 def debug(sig: int, frame: Optional[FrameType]):
     """Interrupt the running process and provide a python prompt for
     interactive debugging."""
-    d = {'_frame': frame}  # Allow access to frame object.
+    d = {"_frame": frame}  # Allow access to frame object.
     d.update(frame.f_globals)  # Unless shadowed by global
     d.update(frame.f_locals)
 
     i = code.InteractiveConsole(d)
     message = "Signal received : entering python shell.\nTraceback:\n"
-    message += ''.join(traceback.format_stack(frame))
+    message += "".join(traceback.format_stack(frame))
     i.interact(message)
 
 
@@ -1008,7 +1099,8 @@ def dumpstacks(signal, frame):
     print("\n".join(trace), file=sys.stderr)
     try:
         from guppy import hpy
-        h=hpy()
+
+        h = hpy()
         print(str(h.heap()), file=sys.stderr)
     except ImportError:
         pass
@@ -1021,7 +1113,7 @@ def setup_debugging():
 
 
 def setup_logging(level=logging.INFO):
-    logging.basicConfig(format='%(asctime)s %(levelname)s %(name)s:%(lineno)d %(message)s', level=level, force=True)
+    logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s:%(lineno)d %(message)s", level=level, force=True)
 
 
 def setup_cli(level=logging.INFO, start_gauges=True):
@@ -1049,14 +1141,14 @@ def cli_wrapper(func, *args, **kwargs):
             cli = False
 
         no_curses_opt = False
-        if '--no-curses' in args:
+        if "--no-curses" in args:
             no_curses_opt = True
-            args = list(filter(lambda e: e != '--no-curses', args))
+            args = list(filter(lambda e: e != "--no-curses", args))
         if kwargs:
-            no_curses_opt = kwargs.get('no_curses', False) or kwargs.get('no-curses', False)
+            no_curses_opt = kwargs.get("no_curses", False) or kwargs.get("no-curses", False)
             kwargs = kwargs.copy()
-            kwargs.pop('no_curses', '')
-            kwargs.pop('no-curses', '')
+            kwargs.pop("no_curses", "")
+            kwargs.pop("no-curses", "")
 
         def wrapped_func() -> int:
             try:
@@ -1081,7 +1173,6 @@ def cli_wrapper(func, *args, **kwargs):
 
 
 class PoolApplyWrapper:
-
     def __init__(self, func):
         self.func = func
         self.rootLogLevel = logging.getLogger().level
@@ -1089,8 +1180,8 @@ class PoolApplyWrapper:
 
     def __call__(self, *args, **kwargs):
         progress.setup_subprocess_progress(self.progress_queue, self.rootLogLevel)
-        stdout = StreamCapturingLogger('stdout', logger, logging.INFO)
-        stderr = StreamCapturingLogger('stderr', logger, logging.ERROR)
+        stdout = StreamCapturingLogger("stdout", logger, logging.INFO)
+        stderr = StreamCapturingLogger("stderr", logger, logging.ERROR)
         procprofile.memory_monitor_start()
         try:
             return self.func(*args, **kwargs)
@@ -1122,27 +1213,51 @@ def remove_extension(path):
 def replace_extension(path, new_extension):
     if path is None:
         return None
-    return os.path.splitext(path)[0] + '.' + new_extension
+    return os.path.splitext(path)[0] + "." + new_extension
 
 
 VIDEO_EXTENSIONS = ["mkv", "ts", "mp4", "mov"]
 
 
 def is_video_file(filepath) -> bool:
-    if os.path.basename(filepath).startswith('._'):
+    if os.path.basename(filepath).startswith("._"):
         # Apple metainfo
         return False
-    if len(list(filter(lambda e: filepath.endswith('.' + e), VIDEO_EXTENSIONS))) > 0:
+    if len(list(filter(lambda e: filepath.endswith("." + e), VIDEO_EXTENSIONS))) > 0:
         return True
 
     try:
-        input_info = json.loads(tools.ffprobe.check_output(
-            ['-v', 'quiet', '-analyzeduration', ANALYZE_DURATION, '-probesize', PROBE_SIZE, '-print_format',
-             'json', '-show_format', '-show_streams', filepath]))
-        return len(list(filter(lambda s: s[constants.K_CODEC_TYPE] == constants.CODEC_VIDEO,
-                               input_info.get('streams', [])))) > 0 and len(
-            list(filter(lambda s: s[constants.K_CODEC_TYPE] == constants.CODEC_AUDIO,
-                        input_info.get('streams', [])))) > 0
+        input_info = json.loads(
+            tools.ffprobe.check_output(
+                [
+                    "-v",
+                    "quiet",
+                    "-analyzeduration",
+                    ANALYZE_DURATION,
+                    "-probesize",
+                    PROBE_SIZE,
+                    "-print_format",
+                    "json",
+                    "-show_format",
+                    "-show_streams",
+                    filepath,
+                ]
+            )
+        )
+        return (
+            len(
+                list(
+                    filter(lambda s: s[constants.K_CODEC_TYPE] == constants.CODEC_VIDEO, input_info.get("streams", []))
+                )
+            )
+            > 0
+            and len(
+                list(
+                    filter(lambda s: s[constants.K_CODEC_TYPE] == constants.CODEC_AUDIO, input_info.get("streams", []))
+                )
+            )
+            > 0
+        )
     except subprocess.CalledProcessError:
         return False
 
@@ -1172,7 +1287,7 @@ def generate_video_files(args, suffix=".mkv", fail_on_missing=False):
             for file in files:
                 filepath = os.path.join(root, file)
                 filename = os.path.basename(filepath)
-                if filename.startswith('.'):
+                if filename.startswith("."):
                     # skip hidden files
                     continue
                 if suffix:
@@ -1188,7 +1303,7 @@ def filter_video_files(root, files, suffix=".mkv") -> list[str]:
     for file in files:
         filepath = os.path.join(root, file)
         filename = os.path.basename(filepath)
-        if filename.startswith('.'):
+        if filename.startswith("."):
             # skip hidden files
             continue
         if suffix:
@@ -1235,18 +1350,18 @@ def seconds_to_timespec(seconds):
 
 
 def edl_for_video(filepath):
-    edl_path = replace_extension(filepath, 'edl')
+    edl_path = replace_extension(filepath, "edl")
     if os.path.exists(edl_path):
         return edl_path
-    edl_bak_path = replace_extension(filepath, 'bak.edl')
+    edl_bak_path = replace_extension(filepath, "bak.edl")
     if os.path.exists(edl_bak_path):
         return edl_bak_path
     return edl_path
 
 
 def __is_commercial_chapter(chapter_info: dict):
-    end_time = float(chapter_info['end_time'])
-    start_time = float(chapter_info['start_time'])
+    end_time = float(chapter_info["end_time"])
+    start_time = float(chapter_info["start_time"])
     if start_time < 0:
         return False
     if end_time - start_time < 1:
@@ -1301,7 +1416,7 @@ def is_ripped_from_media(input_info: dict) -> bool:
     tag_values.extend(input_info.get(constants.K_FORMAT, {}).get(constants.K_TAGS, {}).values())
     for stream in input_info[constants.K_STREAMS]:
         tag_values.extend(stream.get(constants.K_TAGS, {}).values())
-    if any(filter(lambda v: 'makemkv' in v.lower(), tag_values)):
+    if any(filter(lambda v: "makemkv" in v.lower(), tag_values)):
         return True
     return False
 
@@ -1332,7 +1447,7 @@ def get_arguments_from_config(argv, filename) -> list[str]:
                 break
             files.append(os.path.join(p, filename))
             path = p
-    etc_filename = re.sub('^[.]', '', filename)
+    etc_filename = re.sub("^[.]", "", filename)
     files.append(f"{os.environ['HOME']}/{etc_filename}")
     files.append(f"/etc/{etc_filename}")
     logger.debug(f"Looking for arguments in {','.join(files)}")
@@ -1343,7 +1458,7 @@ def get_arguments_from_config(argv, filename) -> list[str]:
             with open(conf, "r") as text_file:
                 for line in text_file.readlines():
                     line = line.strip()
-                    if len(line) > 0 and not line.startswith('#'):
+                    if len(line) > 0 and not line.startswith("#"):
                         arguments.append(line)
                 logger.info(f"Read arguments from {conf}: {' '.join(arguments)}")
             return arguments
@@ -1359,10 +1474,10 @@ def episode_info(input_info: dict) -> (int, float, float):
     :param input_info:
     :return: number of episodes, episode duration (seconds), total duration (seconds)
     """
-    duration = float(input_info[constants.K_FORMAT]['duration'])
+    duration = float(input_info[constants.K_FORMAT]["duration"])
     episode_duration = duration
     episode_count = 1
-    filename = input_info[constants.K_FORMAT]['filename']
+    filename = input_info[constants.K_FORMAT]["filename"]
     if filename:
         episode_range = EPISODE_PATTERN.search(filename)
         if episode_range:
@@ -1398,10 +1513,10 @@ def get_common_episode_duration(video_infos: list[dict]):
 def is_truthy(value) -> bool:
     if value is None:
         return False
-    return str(value).lower() in ['true', 't', 'yes', 'y', '1']
+    return str(value).lower() in ["true", "t", "yes", "y", "1"]
 
 
-_FRAME_RATE_INVALID_CHARS = re.compile(r'\D')
+_FRAME_RATE_INVALID_CHARS = re.compile(r"\D")
 
 
 def frame_rate_from_s(frame_rate_s: Union[str, None]) -> Union[float, None]:
@@ -1411,7 +1526,7 @@ def frame_rate_from_s(frame_rate_s: Union[str, None]) -> Union[float, None]:
     frame_rate_s = frame_rate_s.lower()
     if frame_rate_s[0].isdigit():
         # remove suffix, like 'p'
-        frame_rate = float(_FRAME_RATE_INVALID_CHARS.sub('', frame_rate_s))
+        frame_rate = float(_FRAME_RATE_INVALID_CHARS.sub("", frame_rate_s))
     elif frame_rate_s in constants.FRAME_RATE_NAMES.keys():
         frame_rate = float(eval(constants.FRAME_RATE_NAMES[frame_rate_s]))
     else:
@@ -1419,12 +1534,17 @@ def frame_rate_from_s(frame_rate_s: Union[str, None]) -> Union[float, None]:
     return frame_rate
 
 
-def should_adjust_frame_rate(current_frame_rate: Union[None, str, float], desired_frame_rate: Union[None, str, float],
-                             tolerance: float = 0.25) -> bool:
-    logger.debug("should_adjust_frame_rate(current_frame_rate=%s, desired_frame_rate=%s, tolerance=%s",
-                 current_frame_rate, desired_frame_rate, str(tolerance))
+def should_adjust_frame_rate(
+    current_frame_rate: Union[None, str, float], desired_frame_rate: Union[None, str, float], tolerance: float = 0.25
+) -> bool:
+    logger.debug(
+        "should_adjust_frame_rate(current_frame_rate=%s, desired_frame_rate=%s, tolerance=%s",
+        current_frame_rate,
+        desired_frame_rate,
+        str(tolerance),
+    )
 
-    if current_frame_rate in [None, '', '0', '0/0'] or desired_frame_rate in [None, '', '0', '0/0']:
+    if current_frame_rate in [None, "", "0", "0/0"] or desired_frame_rate in [None, "", "0", "0/0"]:
         return False
 
     if isinstance(current_frame_rate, str):
@@ -1448,4 +1568,4 @@ def is_file_in_hidden_dir(filepath) -> bool:
     :param filepath: the full or partial path
     :return:
     """
-    return filepath.startswith('.') or f"{os.path.sep}." in filepath
+    return filepath.startswith(".") or f"{os.path.sep}." in filepath

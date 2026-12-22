@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import sys
+
 import common
 
 logger = logging.getLogger(__name__)
@@ -18,12 +19,16 @@ def restore_video_backups_cli(argv):
             for file in files:
                 filepath = os.path.abspath(os.path.join(root, file))
                 filename = os.path.basename(filepath)
-                if filename.startswith('.~') and common.is_video_file(filepath):
-                    restored_filepath = os.path.join(os.path.dirname(filepath), re.sub(r'^.~', '', filename))
+                if filename.startswith(".~") and common.is_video_file(filepath):
+                    restored_filepath = os.path.join(os.path.dirname(filepath), re.sub(r"^.~", "", filename))
                     logger.info(f"Restoring {filepath} to {restored_filepath}")
                     shutil.move(filepath, restored_filepath)
 
 
-if __name__ == '__main__':
+def main():
     common.setup_cli()
-    sys.exit(restore_video_backups_cli(sys.argv[1:]))
+    return restore_video_backups_cli(sys.argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

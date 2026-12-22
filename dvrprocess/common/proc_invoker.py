@@ -5,11 +5,12 @@ import subprocess
 import sys
 import time
 from functools import lru_cache
-from io import StringIO, BytesIO
+from io import BytesIO, StringIO
 from multiprocessing import Semaphore
 from shutil import which
 from threading import Lock
 from typing import Union
+
 from . import config
 from .progress import Progress
 
@@ -17,7 +18,6 @@ logger = logging.getLogger(__name__)
 
 
 class BaseProcInvoker(object):
-
     def __init__(self, command_basename: str, version=None):
         self.command_basename = command_basename
         self.version = version
@@ -57,18 +57,24 @@ class BaseProcInvoker(object):
     def array_as_command(self, arguments: list[str]) -> str:
         command = [self.command_basename]
         for e in arguments:
-            if '\'' in e:
+            if "'" in e:
                 command.append('"' + e + '"')
             else:
                 command.append("'" + e + "'")
-        return ' '.join(command)
+        return " ".join(command)
 
 
 class SubprocessProcInvoker(BaseProcInvoker):
     # TODO: add method to install or prompt user for install instructions
 
-    def __init__(self, command_basename: str, version_parser=None, version_target: list[str] = None, required=True,
-                 semaphore: Union[None, Semaphore] = None):
+    def __init__(
+        self,
+        command_basename: str,
+        version_parser=None,
+        version_target: list[str] = None,
+        required=True,
+        semaphore: Union[None, Semaphore] = None,
+    ):
         super().__init__(command_basename, version=None)
         self._once_lock = Lock()
         self.command_path = None
@@ -79,10 +85,10 @@ class SubprocessProcInvoker(BaseProcInvoker):
 
     def _run(self, arguments: list[str], kwargs) -> int:
         log_output = False
-        if kwargs.get('capture_output') is None and kwargs.get('stdout') is None and kwargs.get('stderr') is None:
+        if kwargs.get("capture_output") is None and kwargs.get("stdout") is None and kwargs.get("stderr") is None:
             log_output = True
-            kwargs['capture_output'] = True
-            kwargs['text'] = False
+            kwargs["capture_output"] = True
+            kwargs["text"] = False
 
         result = subprocess.run(arguments, **kwargs)
 
@@ -178,7 +184,7 @@ class SubprocessProcInvoker(BaseProcInvoker):
         return self._required
 
     def install(self) -> bool:
-        logger.error('Install "%s" %s and try again.', self.command_basename, ' '.join(self.version_target or []))
+        logger.error('Install "%s" %s and try again.', self.command_basename, " ".join(self.version_target or []))
         return False
 
     def present(self) -> bool:
@@ -197,12 +203,12 @@ class SubprocessProcInvoker(BaseProcInvoker):
         primary_filename = None
         secondary_filename = None
         for idx, arg in enumerate(args[1:]):
-            if arg.startswith('-'):
-                if '=' in arg:
-                    value = arg.split('=')[1]
+            if arg.startswith("-"):
+                if "=" in arg:
+                    value = arg.split("=")[1]
                     if self._is_filename(value):
                         secondary_filename = value
-            elif '.mkv' in arg:
+            elif ".mkv" in arg:
                 primary_filename = arg
             elif self._is_filename(arg):
                 primary_filename = primary_filename or arg
@@ -213,7 +219,6 @@ class SubprocessProcInvoker(BaseProcInvoker):
 
 
 class MockProcInvoker(BaseProcInvoker):
-
     def __init__(self, command_basename: str, version=None, mocks=None, required: bool = True):
         super().__init__(command_basename, version)
         if mocks is None:
@@ -224,19 +229,19 @@ class MockProcInvoker(BaseProcInvoker):
         self._required = required
 
     def run(self, arguments: list[str], **kwargs) -> int:
-        self.calls.append({'method': 'run', 'arguments': arguments, 'kwargs': kwargs})
-        return self._get_mock('run', arguments, **kwargs)
+        self.calls.append({"method": "run", "arguments": arguments, "kwargs": kwargs})
+        return self._get_mock("run", arguments, **kwargs)
 
     def check_output(self, arguments: list[str], **kwargs) -> str:
-        self.calls.append({'method': 'check_output', 'arguments': arguments, 'kwargs': kwargs})
-        return self._get_mock('check_output', arguments, **kwargs)
+        self.calls.append({"method": "check_output", "arguments": arguments, "kwargs": kwargs})
+        return self._get_mock("check_output", arguments, **kwargs)
 
     def Popen(self, arguments: list[str], **kwargs) -> subprocess.Popen[str]:
-        self.calls.append({'method': 'Popen', 'arguments': arguments, 'kwargs': kwargs})
-        result = self._get_mock('Popen', arguments, **kwargs)
+        self.calls.append({"method": "Popen", "arguments": arguments, "kwargs": kwargs})
+        result = self._get_mock("Popen", arguments, **kwargs)
         if isinstance(result, subprocess.Popen):
             return result
-        result_popen = subprocess.Popen(['true'])
+        result_popen = subprocess.Popen(["true"])
         if isinstance(result, str):
             result_popen.stdout = StringIO(str(result))
         elif isinstance(result, bytes):
@@ -260,22 +265,23 @@ class MockProcInvoker(BaseProcInvoker):
     def _get_mock(self, method_name: str, arguments: list[str], **kwargs):
         if len(self.mocks) == 0:
             raise ChildProcessError(
-                f"missing mock for subprocess.{method_name}({[self.command_basename] + arguments}, {kwargs})")
+                f"missing mock for subprocess.{method_name}({[self.command_basename] + arguments}, {kwargs})"
+            )
         mock = self.mocks[0]
         del self.mocks[0]
         if callable(mock):
             return mock(method_name, arguments, **kwargs)
-        if isinstance(mock, dict) and 'result' in mock:
-            if 'method_name' in mock:
-                if mock['method_name'] != method_name:
+        if isinstance(mock, dict) and "result" in mock:
+            if "method_name" in mock:
+                if mock["method_name"] != method_name:
                     raise ChildProcessError(f"unexpected method: {method_name} != {mock['method_name']}")
-            if 'arguments' in mock:
-                if mock['arguments'] != arguments:
+            if "arguments" in mock:
+                if mock["arguments"] != arguments:
                     raise ChildProcessError(f"unexpected arguments: {arguments} != {mock['arguments']}")
-            if 'kwargs' in mock:
-                if mock['kwargs'] != kwargs:
+            if "kwargs" in mock:
+                if mock["kwargs"] != kwargs:
                     raise ChildProcessError(f"unexpected kwargs: {kwargs} != {mock['kwargs']}")
-            return mock['result']
+            return mock["result"]
         return mock
 
 
@@ -287,7 +293,7 @@ def pre_flight_check():
     Ensure all required invokers are available. Exit the process if not.
     :return:
     """
-    if not config.get_global_config_boolean('general', 'pre_flight_check', fallback=True):
+    if not config.get_global_config_boolean("general", "pre_flight_check", fallback=True):
         return
     logger.info("verifying required tools")
     failed = False
@@ -329,7 +335,7 @@ class StreamCapturingLogger(object):
 
     @lru_cache
     def isatty(self) -> bool:
-        if self.save and hasattr(self.save, 'isatty'):
+        if self.save and hasattr(self.save, "isatty"):
             return self.save.isatty()
         return False
 
@@ -338,7 +344,7 @@ class StreamCapturingLogger(object):
             if self.logger:
                 if data.endswith("\n"):
                     self.captured.append(data[:-1])
-                    self.logger.log(self.level, ''.join(self.captured))
+                    self.logger.log(self.level, "".join(self.captured))
                     self.captured.clear()
                 else:
                     self.captured.append(data)
@@ -348,7 +354,7 @@ class StreamCapturingLogger(object):
     def flush(self):
         with self._lock:
             if self.logger and self.captured:
-                self.logger.log(self.level, ''.join(self.captured))
+                self.logger.log(self.level, "".join(self.captured))
                 self.captured.clear()
 
     def finish(self, output=True):
@@ -363,17 +369,16 @@ class StreamCapturingLogger(object):
 
 
 class ProcessStreamGenerator(object):
-
     def __init__(self, proc: subprocess.Popen):
         self.proc = proc
         self.stdout = []
         self.stderr = []
 
     def stdout_str(self) -> str:
-        return ''.join(self.stdout)
+        return "".join(self.stdout)
 
     def stderr_str(self) -> str:
-        return ''.join(self.stderr)
+        return "".join(self.stderr)
 
     def generator(self) -> tuple[Union[str, None], Union[str, None]]:
         is_stdout = self.proc.stdout is not None
@@ -406,7 +411,7 @@ class ProcessStreamGenerator(object):
 
 
 class StreamCapturingProgress(object):
-    pct_matcher = re.compile(r'([0-9]{1,3})%')
+    pct_matcher = re.compile(r"([0-9]{1,3})%")
 
     def __init__(self, name: str, progress: Progress):
         self.name = name
@@ -417,7 +422,7 @@ class StreamCapturingProgress(object):
 
     @lru_cache
     def isatty(self) -> bool:
-        if self.save and hasattr(self.save, 'isatty'):
+        if self.save and hasattr(self.save, "isatty"):
             return self.save.isatty()
         return False
 

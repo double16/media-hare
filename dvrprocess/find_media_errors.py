@@ -9,10 +9,9 @@ from collections.abc import Iterable
 from itertools import groupby
 from operator import itemgetter
 
-import numpy as np
-
 import common
-from common import tools, config
+import numpy as np
+from common import config, tools
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +19,8 @@ ERROR_THRESHOLD = 300
 
 
 def usage():
-    print(f"""{sys.argv[0]} [media_paths]
+    print(
+        f"""{sys.argv[0]} [media_paths]
 
 List media files with errors that exceed a threshold.
 
@@ -42,47 +42,51 @@ Output options:
     Limit runtime. Set to 0 for no limit.
 --ignore-compute
     Ignore current compute availability.
-""", file=sys.stderr)
+""",
+        file=sys.stderr,
+    )
 
 
 def find_media_errors_cli(argv):
     roots = []
-    terminator = '\0'
+    terminator = "\0"
     nagios_output = False
-    time_limit = config.get_global_config_time_seconds('background_limits', 'time_limit')
+    time_limit = config.get_global_config_time_seconds("background_limits", "time_limit")
     check_compute = True
     cache_only = False
     plot = False
 
     try:
-        opts, args = getopt.getopt(argv, "t:d:",
-                                   ["terminator=", "dir=", "nagios", "time-limit=", "ignore-compute", "cache-only",
-                                    "verbose", "plot"])
+        opts, args = getopt.getopt(
+            argv,
+            "t:d:",
+            ["terminator=", "dir=", "nagios", "time-limit=", "ignore-compute", "cache-only", "verbose", "plot"],
+        )
     except getopt.GetoptError:
         usage()
         return 2
     for opt, arg in opts:
-        if opt == '-h':
+        if opt == "-h":
             usage()
             return 2
         elif opt in ("-d", "--dir"):
             roots.append(arg)
-        elif opt == '--nagios':
+        elif opt == "--nagios":
             nagios_output = True
         elif opt in ("-t", "--terminator"):
-            if arg == '\\n':
-                terminator = '\n'
-            elif arg == '\\0':
-                terminator = '\0'
+            if arg == "\\n":
+                terminator = "\n"
+            elif arg == "\\0":
+                terminator = "\0"
             else:
                 terminator = arg
-        elif opt in ['--time-limit']:
+        elif opt in ["--time-limit"]:
             time_limit = config.parse_seconds(arg)
-        elif opt == '--ignore-compute':
+        elif opt == "--ignore-compute":
             check_compute = False
-        elif opt == '--cache-only':
+        elif opt == "--cache-only":
             cache_only = True
-        elif opt == '--plot':
+        elif opt == "--plot":
             plot = True
         elif opt == "--verbose":
             logging.getLogger().setLevel(logging.DEBUG)
@@ -101,9 +105,14 @@ def find_media_errors_cli(argv):
     if common.check_already_running(quiet=True):
         cache_only = True
 
-    generator = media_errors_generator(media_paths=media_paths, media_roots=roots,
-                                       time_limit=time_limit, check_compute=check_compute, cache_only=cache_only,
-                                       plot=plot)
+    generator = media_errors_generator(
+        media_paths=media_paths,
+        media_roots=roots,
+        time_limit=time_limit,
+        check_compute=check_compute,
+        cache_only=cache_only,
+        plot=plot,
+    )
 
     if nagios_output:
         corrupt_files = list(generator)
@@ -122,7 +131,8 @@ def find_media_errors_cli(argv):
         print(f"MEDIA_ERRORS {level}: files: {len(corrupt_files)} | MEDIA_ERRORS;{len(corrupt_files)}")
         for e in corrupt_files:
             print(
-                f"{e.file_name};{e.error_count};eas={str(e.eas_detected).lower()};silence={str(e.silence_detected).lower()}")
+                f"{e.file_name};{e.error_count};eas={str(e.eas_detected).lower()};silence={str(e.silence_detected).lower()}"
+            )
         return code
     else:
         for e in generator:
@@ -132,9 +142,15 @@ def find_media_errors_cli(argv):
 
 
 class MediaErrorFileInfo(object):
-
-    def __init__(self, file_name: str, host_file_path: str, size: float, error_count: int, eas_detected: bool,
-                 silence_detected: bool):
+    def __init__(
+        self,
+        file_name: str,
+        host_file_path: str,
+        size: float,
+        error_count: int,
+        eas_detected: bool,
+        silence_detected: bool,
+    ):
         self.file_name = file_name
         self.host_file_path = host_file_path
         self.size = size
@@ -149,15 +165,21 @@ def detect_eas_tones(filepath, plot: bool = False) -> bool:
     dtype = np.int16  # Data type for 16-bit PCM
 
     ffmpeg_cmd = [
-        '-hide_banner',
-        '-loglevel', 'error',
-        '-nostdin',
-        '-i', filepath,
-        '-f', 's16le',
-        '-acodec', 'pcm_s16le',
-        '-ar', str(sample_rate),
-        '-ac', '1',
-        '-'
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-nostdin",
+        "-i",
+        filepath,
+        "-f",
+        "s16le",
+        "-acodec",
+        "pcm_s16le",
+        "-ar",
+        str(sample_rate),
+        "-ac",
+        "1",
+        "-",
     ]
     process = tools.ffmpeg.Popen(ffmpeg_cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 
@@ -182,7 +204,7 @@ def detect_eas_tones(filepath, plot: bool = False) -> bool:
         magnitude_db_all = []
         time_stamps = []
         time_position = 0.0
-        freq = np.fft.rfftfreq(window_size, d=1. / sample_rate)
+        freq = np.fft.rfftfreq(window_size, d=1.0 / sample_rate)
 
         while True:
             raw_data = process.stdout.read(buffer_size * dtype().nbytes)
@@ -226,7 +248,7 @@ def detect_eas_tones(filepath, plot: bool = False) -> bool:
                 time_position += (window_size - overlap) / sample_rate
 
                 # Remove the processed window from the buffer
-                audio_buffer = audio_buffer[window_size - overlap:]
+                audio_buffer = audio_buffer[window_size - overlap :]
 
         # After processing, convert lists to numpy arrays
         magnitude_1562_array = np.array(magnitude_1562_list)
@@ -249,11 +271,10 @@ def detect_eas_tones(filepath, plot: bool = False) -> bool:
         logger.debug(f"program_peak_level = {program_peak_level}, threshold = {relative_threshold}")
 
         # Additional check: suppress if other freqs are also loud
-        non_eas_loud = np.array([
-            np.max(mag[program_band]) > (program_peak_level * 0.90) for mag in magnitude_db_all
-        ])
-        detections = (magnitude_1562_array > relative_threshold) & (magnitude_2083_array > relative_threshold) & (
-            ~non_eas_loud)
+        non_eas_loud = np.array([np.max(mag[program_band]) > (program_peak_level * 0.90) for mag in magnitude_db_all])
+        detections = (
+            (magnitude_1562_array > relative_threshold) & (magnitude_2083_array > relative_threshold) & (~non_eas_loud)
+        )
 
         # Group and filter by minimum consecutive detections
         confirmed_times = []
@@ -266,22 +287,36 @@ def detect_eas_tones(filepath, plot: bool = False) -> bool:
 
         if plot:
             import matplotlib.pyplot as plt
+
             plt.figure(figsize=(12, 6))
-            plt.plot(time_stamps_array, magnitude_1562_array, label='1562.5 Hz')
-            plt.plot(time_stamps_array, magnitude_2083_array, label='2083.3 Hz')
-            plt.plot(time_stamps_array, program_magnitudes, label='program')
-            plt.axhline(y=relative_threshold, linestyle='--', color='purple',
-                        label=f'Tone Threshold ({relative_threshold:.1f} dB)')
-            plt.axhline(y=program_peak_level, linestyle=':', color='gray',
-                        label=f'Peak Program Level ({program_peak_level:.1f} dB)')
+            plt.plot(time_stamps_array, magnitude_1562_array, label="1562.5 Hz")
+            plt.plot(time_stamps_array, magnitude_2083_array, label="2083.3 Hz")
+            plt.plot(time_stamps_array, program_magnitudes, label="program")
+            plt.axhline(
+                y=relative_threshold,
+                linestyle="--",
+                color="purple",
+                label=f"Tone Threshold ({relative_threshold:.1f} dB)",
+            )
+            plt.axhline(
+                y=program_peak_level,
+                linestyle=":",
+                color="gray",
+                label=f"Peak Program Level ({program_peak_level:.1f} dB)",
+            )
 
             for ts in confirmed_times:
-                plt.axvspan(ts, ts + MIN_CONSECUTIVE_WINDOWS * (window_size - overlap) / sample_rate,
-                            color='yellow', alpha=0.3, label='Detected EAS' if ts == confirmed_times[0] else None)
+                plt.axvspan(
+                    ts,
+                    ts + MIN_CONSECUTIVE_WINDOWS * (window_size - overlap) / sample_rate,
+                    color="yellow",
+                    alpha=0.3,
+                    label="Detected EAS" if ts == confirmed_times[0] else None,
+                )
 
-            plt.xlabel('Time (s)')
-            plt.ylabel('Magnitude (dB)')
-            plt.title('EAS Tone Detection (Relative to Loudest Program Audio)')
+            plt.xlabel("Time (s)")
+            plt.ylabel("Magnitude (dB)")
+            plt.title("EAS Tone Detection (Relative to Loudest Program Audio)")
             plt.legend()
             plt.grid(True)
             plt.show()
@@ -301,12 +336,15 @@ def detect_eas_tones(filepath, plot: bool = False) -> bool:
 
 def detect_silent_audio(filepath) -> bool:
     ffmpeg_cmd = [
-        '-hide_banner',
-        '-nostdin',
-        '-i', filepath,
-        '-af', 'silencedetect=noise=-50dB:d=300',
-        '-f', 'null',
-        '-'
+        "-hide_banner",
+        "-nostdin",
+        "-i",
+        filepath,
+        "-af",
+        "silencedetect=noise=-50dB:d=300",
+        "-f",
+        "null",
+        "-",
     ]
 
     output = tools.ffmpeg.check_output(ffmpeg_cmd, stderr=subprocess.STDOUT, text=True)
@@ -319,15 +357,20 @@ def detect_silent_audio(filepath) -> bool:
         return False
 
 
-def media_errors_generator(media_paths: list[str], media_roots: list[str],
-                           time_limit=config.get_global_config_time_seconds('background_limits', 'time_limit'),
-                           check_compute=True, cache_only=False, plot=False) -> Iterable[MediaErrorFileInfo]:
+def media_errors_generator(
+    media_paths: list[str],
+    media_roots: list[str],
+    time_limit=config.get_global_config_time_seconds("background_limits", "time_limit"),
+    check_compute=True,
+    cache_only=False,
+    plot=False,
+) -> Iterable[MediaErrorFileInfo]:
     time_start = time.time()
 
     for filepath in _generate_files(media_paths):
-        cached_error_count = config.get_file_config_option(filepath, 'error', 'count')
-        cached_eas_detected = config.get_file_config_option(filepath, 'error', 'eas')
-        cached_silence_detected = config.get_file_config_option(filepath, 'error', 'silence')
+        cached_error_count = config.get_file_config_option(filepath, "error", "count")
+        cached_eas_detected = config.get_file_config_option(filepath, "error", "eas")
+        cached_silence_detected = config.get_file_config_option(filepath, "error", "silence")
         if cached_error_count is None or cached_eas_detected is None or cached_silence_detected is None:
             # We need to calculate one of these, check if we should
             if cache_only:
@@ -335,7 +378,8 @@ def media_errors_generator(media_paths: list[str], media_roots: list[str],
             duration = time.time() - time_start
             if 0 < time_limit < duration:
                 logger.debug(
-                    f"Time limit expired after processing {common.s_to_ts(int(duration))}, limit of {common.s_to_ts(time_limit)} reached, only using cached data")
+                    f"Time limit expired after processing {common.s_to_ts(int(duration))}, limit of {common.s_to_ts(time_limit)} reached, only using cached data"
+                )
                 cache_only = True
                 continue
             if check_compute and common.should_stop_processing():
@@ -347,23 +391,26 @@ def media_errors_generator(media_paths: list[str], media_roots: list[str],
         if cached_error_count is not None:
             error_count = int(cached_error_count)
         else:
-            error_count = len(tools.ffmpeg.check_output(
-                ['-y', '-v', 'error', '-i', filepath, '-c:v', 'vnull', '-c:a', 'anull', '-f', 'null',
-                 '/dev/null'],
-                stderr=subprocess.STDOUT, text=True).splitlines())
-            config.set_file_config_option(filepath, 'error', 'count', str(error_count))
+            error_count = len(
+                tools.ffmpeg.check_output(
+                    ["-y", "-v", "error", "-i", filepath, "-c:v", "vnull", "-c:a", "anull", "-f", "null", "/dev/null"],
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                ).splitlines()
+            )
+            config.set_file_config_option(filepath, "error", "count", str(error_count))
 
         if cached_eas_detected is not None:
             eas_detected = cached_eas_detected.lower() == "true"
         else:
             eas_detected = detect_eas_tones(filepath, plot)
-            config.set_file_config_option(filepath, 'error', 'eas', str(eas_detected))
+            config.set_file_config_option(filepath, "error", "eas", str(eas_detected))
 
         if cached_silence_detected is not None:
             silence_detected = cached_silence_detected.lower() == "true"
         else:
             silence_detected = detect_silent_audio(filepath)
-            config.set_file_config_option(filepath, 'error', 'silence', str(silence_detected))
+            config.set_file_config_option(filepath, "error", "silence", str(silence_detected))
 
         if error_count <= ERROR_THRESHOLD and not eas_detected and not silence_detected:
             continue
@@ -393,7 +440,7 @@ def _generate_files(media_paths: list[str]) -> Iterable[str]:
                     yield filepath
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     os.nice(15)
     common.setup_cli(level=logging.ERROR, start_gauges=False)
     sys.exit(find_media_errors_cli(sys.argv[1:]))

@@ -5,8 +5,6 @@ import getopt
 import hashlib
 import json
 import logging
-
-import cloudpickle
 import math
 import os.path
 import random
@@ -16,25 +14,39 @@ import sys
 import tempfile
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, Future
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import nullcontext
 from functools import lru_cache
 from itertools import product
 from math import ceil
 from multiprocessing import Pool
-from statistics import stdev, mean, median
-from typing import Union, Any
+from statistics import mean, median, stdev
+from typing import Any, Union
 
+import cloudpickle
+import common
 import numpy
 import pygad
-
-import common
-from comchap import comchap, build_comskip_ini, find_comskip_ini, get_expected_adjusted_duration, \
-    INI_GROUP_MAIN_SETTINGS, INI_GROUP_MAIN_SCORING, INI_GROUP_GLOBAL_REMOVES, INI_GROUP_LOGO_FINDING, \
-    INI_GROUP_LOGO_INTERPRETATION, INI_GROUP_VERSIONS, INI_ITEM_VERSIONS_VIDEO_STATS, INI_ITEM_VERSIONS_GAD_TUNING, \
-    INI_GROUP_DETAILED_SETTINGS, get_comskip_hwassist_options, get_comskip_audio_options, \
-    comskip_supports_audio_stream, INI_GROUP_INPUT_CORRECTION
-from common import tools, config, constants, edl_util, progress, fsutil
+from comchap import (
+    INI_GROUP_DETAILED_SETTINGS,
+    INI_GROUP_GLOBAL_REMOVES,
+    INI_GROUP_INPUT_CORRECTION,
+    INI_GROUP_LOGO_FINDING,
+    INI_GROUP_LOGO_INTERPRETATION,
+    INI_GROUP_MAIN_SCORING,
+    INI_GROUP_MAIN_SETTINGS,
+    INI_GROUP_VERSIONS,
+    INI_ITEM_VERSIONS_GAD_TUNING,
+    INI_ITEM_VERSIONS_VIDEO_STATS,
+    build_comskip_ini,
+    comchap,
+    comskip_supports_audio_stream,
+    find_comskip_ini,
+    get_comskip_audio_options,
+    get_comskip_hwassist_options,
+    get_expected_adjusted_duration,
+)
+from common import config, constants, edl_util, fsutil, progress, tools
 
 TUNE_SHOW_MIN_VIDEO_COUNT = 5
 
@@ -52,8 +64,17 @@ debug = False
 
 
 class ComskipGene(object):
-    def __init__(self, config: tuple[str, str], use_csv: bool, description: str, exclude_if_default, space, data_type,
-                 default_value, experimental=False):
+    def __init__(
+        self,
+        config: tuple[str, str],
+        use_csv: bool,
+        description: str,
+        exclude_if_default,
+        space,
+        data_type,
+        default_value,
+        experimental=False,
+    ):
         """
         :param config: tuple of (group, item) for the comskip.ini file
         :param use_csv: True if the config can use the CSV to improve performance
@@ -109,110 +130,301 @@ GENES: list[ComskipGene] = [
     # 237 - uniform frame, scene change, resolution change, aspect ratio, silence, cut scenes
     # 239 - uniform frame, logo, scene change, resolution change, aspect ratio, silence, cut scenes
     # 255 - everything
-    ComskipGene((INI_GROUP_MAIN_SETTINGS, 'detect_method'), True,
-                "the sum of the values for which kind of frames comskip will consider as possible cutpoints",
-                False, [41, 43, 47, 107, 111, 175, 237, 239, 255], int, 239),
-    ComskipGene((INI_GROUP_LOGO_FINDING, 'logo_threshold'), False,
-                "A logo is search using a logo mask. The logo threshold determines how much of the logo mask must match the video.",
-                True, [0.70, 0.75, 0.80, 0.90], [float, 2], 0.75),
-    ComskipGene((INI_GROUP_LOGO_FINDING, 'logo_filter'), False,
-                "With a very noisy logo you can use this setting to enable a temporal filter on the logo detection.",
-                True, [0, 2, 4], int, 0),
-    ComskipGene((INI_GROUP_LOGO_INTERPRETATION, 'connect_blocks_with_logo'), True,
-                "When enabled all blocks that have logo at the cut-point between the blocks will be considered one block",
-                False, [0, 1], int, 1),
-    ComskipGene((INI_GROUP_LOGO_FINDING, 'aggressive_logo_rejection'), False,
-                "Set to higher values when the spatial logo detection is difficult",
-                False, [0, 1, 4], int, 0),
-    ComskipGene((INI_GROUP_LOGO_INTERPRETATION, 'min_black_frames_for_break'), True,
-                "",
-                True, [1, 3, 5], int, 1),
+    ComskipGene(
+        (INI_GROUP_MAIN_SETTINGS, "detect_method"),
+        True,
+        "the sum of the values for which kind of frames comskip will consider as possible cutpoints",
+        False,
+        [41, 43, 47, 107, 111, 175, 237, 239, 255],
+        int,
+        239,
+    ),
+    ComskipGene(
+        (INI_GROUP_LOGO_FINDING, "logo_threshold"),
+        False,
+        "A logo is search using a logo mask. The logo threshold determines how much of the logo mask must match the video.",
+        True,
+        [0.70, 0.75, 0.80, 0.90],
+        [float, 2],
+        0.75,
+    ),
+    ComskipGene(
+        (INI_GROUP_LOGO_FINDING, "logo_filter"),
+        False,
+        "With a very noisy logo you can use this setting to enable a temporal filter on the logo detection.",
+        True,
+        [0, 2, 4],
+        int,
+        0,
+    ),
+    ComskipGene(
+        (INI_GROUP_LOGO_INTERPRETATION, "connect_blocks_with_logo"),
+        True,
+        "When enabled all blocks that have logo at the cut-point between the blocks will be considered one block",
+        False,
+        [0, 1],
+        int,
+        1,
+    ),
+    ComskipGene(
+        (INI_GROUP_LOGO_FINDING, "aggressive_logo_rejection"),
+        False,
+        "Set to higher values when the spatial logo detection is difficult",
+        False,
+        [0, 1, 4],
+        int,
+        0,
+    ),
+    ComskipGene((INI_GROUP_LOGO_INTERPRETATION, "min_black_frames_for_break"), True, "", True, [1, 3, 5], int, 1),
     # Requires user entry: ComskipGene((INI_GROUP_LOGO_INTERPRETATION, 'shrink_logo'), True, "", True, [0, 1, 3, 5], int, 5),
     # Requires user entry: ComskipGene((INI_GROUP_LOGO_INTERPRETATION, 'shrink_logo_tail'), True, "", True, [0, 1, 2, 3], int, 0),
-    ComskipGene((INI_GROUP_LOGO_INTERPRETATION, 'before_logo'), True,
-                "Cutpoints can be inserted just before the logo appears. This is the amount of seconds to start a search for silence before the logo appears.",
-                False, [0, 2, 999], int, 0),
-    ComskipGene((INI_GROUP_LOGO_INTERPRETATION, 'after_logo'), True,
-                "Cutpoints can be inserted just after the logo disappears. This is the amount of seconds to start a search for silence after the logo disappears.",
-                False, [0, 2, 999], int, 0),
+    ComskipGene(
+        (INI_GROUP_LOGO_INTERPRETATION, "before_logo"),
+        True,
+        "Cutpoints can be inserted just before the logo appears. This is the amount of seconds to start a search for silence before the logo appears.",
+        False,
+        [0, 2, 999],
+        int,
+        0,
+    ),
+    ComskipGene(
+        (INI_GROUP_LOGO_INTERPRETATION, "after_logo"),
+        True,
+        "Cutpoints can be inserted just after the logo disappears. This is the amount of seconds to start a search for silence after the logo disappears.",
+        False,
+        [0, 2, 999],
+        int,
+        0,
+    ),
     # Calculated: ComskipGene((INI_GROUP_MAIN_SETTINGS, 'max_brightness'), False, "", True, range(15, 60, 5), int, 60),
     # Calculated: ComskipGene((INI_GROUP_MAIN_SETTINGS, 'test_brightness'), False, "", True, range(15, 60, 5), int, 40),
     # Calculated: ComskipGene((INI_GROUP_MAIN_SETTINGS, 'max_avg_brightness'), False, "", True, range(15, 60, 5), int, 25),
-    ComskipGene((INI_GROUP_MAIN_SETTINGS, 'maxbright'), False,
-                "Amount of pixels in a black frame allowed to be brighter than max_brightness",
-                False, range(1, 100, 20), int, 1, experimental=True),
-    ComskipGene((INI_GROUP_DETAILED_SETTINGS, 'brightness_jump'), True,
-                "Any frame with a jump in average brightness compared to the previous frame is a candidate scene change cutpoint",
-                True, [100, 200, 300, 500], int, 200, experimental=True),
-    ComskipGene((INI_GROUP_MAIN_SETTINGS, 'max_volume'), True,
-                "The maximum sound volume allowed at or around a black frame, volume_slip determines the allowed offset in frames between sound and video",
-                False, [250, 400, 500, 600, 700, 800, 900, 1000], int, 500),
-    ComskipGene((INI_GROUP_MAIN_SETTINGS, 'max_silence'), False,
-                "The maximum sound volume allowed at or around a black frame, volume_slip determines the allowed offset in frames between sound and video",
-                False, [80, 100, 200, 300], int, 100, experimental=True),
-    ComskipGene((INI_GROUP_DETAILED_SETTINGS, 'min_silence'), False,
-                "The minimum number of frames the volume has to be below the silence level to be regarded as a silence cutpoint",
-                False, [8, 12, 20], int, 12, experimental=True),
-    ComskipGene((INI_GROUP_INPUT_CORRECTION, 'volume_slip'), True,
-                "Maximum number of frames the silence is allowed to be misaligned with a blackframe to be regarded as a cut-point. When the broadcast has transmission errors and bad PTS a value of up to 200 can be required. A higher value increases the chance of false positives on black frames.",
-                True, [40, 100, 200, 300], int, 40),
+    ComskipGene(
+        (INI_GROUP_MAIN_SETTINGS, "maxbright"),
+        False,
+        "Amount of pixels in a black frame allowed to be brighter than max_brightness",
+        False,
+        range(1, 100, 20),
+        int,
+        1,
+        experimental=True,
+    ),
+    ComskipGene(
+        (INI_GROUP_DETAILED_SETTINGS, "brightness_jump"),
+        True,
+        "Any frame with a jump in average brightness compared to the previous frame is a candidate scene change cutpoint",
+        True,
+        [100, 200, 300, 500],
+        int,
+        200,
+        experimental=True,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SETTINGS, "max_volume"),
+        True,
+        "The maximum sound volume allowed at or around a black frame, volume_slip determines the allowed offset in frames between sound and video",
+        False,
+        [250, 400, 500, 600, 700, 800, 900, 1000],
+        int,
+        500,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SETTINGS, "max_silence"),
+        False,
+        "The maximum sound volume allowed at or around a black frame, volume_slip determines the allowed offset in frames between sound and video",
+        False,
+        [80, 100, 200, 300],
+        int,
+        100,
+        experimental=True,
+    ),
+    ComskipGene(
+        (INI_GROUP_DETAILED_SETTINGS, "min_silence"),
+        False,
+        "The minimum number of frames the volume has to be below the silence level to be regarded as a silence cutpoint",
+        False,
+        [8, 12, 20],
+        int,
+        12,
+        experimental=True,
+    ),
+    ComskipGene(
+        (INI_GROUP_INPUT_CORRECTION, "volume_slip"),
+        True,
+        "Maximum number of frames the silence is allowed to be misaligned with a blackframe to be regarded as a cut-point. When the broadcast has transmission errors and bad PTS a value of up to 200 can be required. A higher value increases the chance of false positives on black frames.",
+        True,
+        [40, 100, 200, 300],
+        int,
+        40,
+    ),
     # Calculated:
-    ComskipGene((INI_GROUP_MAIN_SETTINGS, 'non_uniformity'), False,
-                "The maximum fraction of pixels that are allowed to have more than noise_level brightness difference from the average brightness of a frame to be regarded as a uniform frame",
-                False, [250, 500, 750, 1000], int, 500, experimental=True),
-    ComskipGene((INI_GROUP_DETAILED_SETTINGS, 'noise_level'), False,
-                "The maximum deviation of the average brightness in a uniform frame that allows pixels not to be counted as non uniform",
-                False, [3, 5, 8, 10], int, 5, experimental=True),
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'length_strict_modifier'), True,
-                "Used when the block adheres to some strict criteria for commercials",
-                True, numpy.arange(2.0, 5.01, 0.5), [float, 2], 3.0),
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'length_nonstrict_modifier'), True,
-                "Used when the block adheres to some lesser used criteria for commercials",
-                True, numpy.arange(1.0, 2.01, 0.25), [float, 2], 1.5),
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'combined_length_strict_modifier'), True,
-                "used when a short number of sequential blocks adhere to the strict criteria for commercials",
-                True, numpy.arange(1.5, 2.51, 0.25), [float, 2], 2.0),
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'combined_length_nonstrict_modifier'), True,
-                "used when a short number of sequential blocks adhere to the lesser used criteria for commercials",
-                True, numpy.arange(1.0, 1.51, 0.25), [float, 2], 1.25),
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'ar_wrong_modifier'), True,
-                "Used when the aspect ratio of a block is different from the dominant aspect ratio",
-                True, [2.0, 1000.0], [float, 2], 2.0),
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'ac_wrong_modifier'), True,
-                "Used when the number of audio channels versus the dominant number of audio channels, 1.0 means inactive",
-                True, [1.0], [float, 2], 1.0),
+    ComskipGene(
+        (INI_GROUP_MAIN_SETTINGS, "non_uniformity"),
+        False,
+        "The maximum fraction of pixels that are allowed to have more than noise_level brightness difference from the average brightness of a frame to be regarded as a uniform frame",
+        False,
+        [250, 500, 750, 1000],
+        int,
+        500,
+        experimental=True,
+    ),
+    ComskipGene(
+        (INI_GROUP_DETAILED_SETTINGS, "noise_level"),
+        False,
+        "The maximum deviation of the average brightness in a uniform frame that allows pixels not to be counted as non uniform",
+        False,
+        [3, 5, 8, 10],
+        int,
+        5,
+        experimental=True,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "length_strict_modifier"),
+        True,
+        "Used when the block adheres to some strict criteria for commercials",
+        True,
+        numpy.arange(2.0, 5.01, 0.5),
+        [float, 2],
+        3.0,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "length_nonstrict_modifier"),
+        True,
+        "Used when the block adheres to some lesser used criteria for commercials",
+        True,
+        numpy.arange(1.0, 2.01, 0.25),
+        [float, 2],
+        1.5,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "combined_length_strict_modifier"),
+        True,
+        "used when a short number of sequential blocks adhere to the strict criteria for commercials",
+        True,
+        numpy.arange(1.5, 2.51, 0.25),
+        [float, 2],
+        2.0,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "combined_length_nonstrict_modifier"),
+        True,
+        "used when a short number of sequential blocks adhere to the lesser used criteria for commercials",
+        True,
+        numpy.arange(1.0, 1.51, 0.25),
+        [float, 2],
+        1.25,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "ar_wrong_modifier"),
+        True,
+        "Used when the aspect ratio of a block is different from the dominant aspect ratio",
+        True,
+        [2.0, 1000.0],
+        [float, 2],
+        2.0,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "ac_wrong_modifier"),
+        True,
+        "Used when the number of audio channels versus the dominant number of audio channels, 1.0 means inactive",
+        True,
+        [1.0],
+        [float, 2],
+        1.0,
+    ),
     # excessive_length_modifier: 0.005 ensures block is marked as show, 1.0 effectively disables
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'excessive_length_modifier'), True,
-                "Used when the length of a block exceeds min_show_segment",
-                True, [0.01, 1.0], [float, 3], 0.01),
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'dark_block_modifier'), True,
-                "Used when a block is darker then the average",
-                True, numpy.arange(0.2, 0.51, 0.1), [float, 2], 0.3),
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'min_schange_modifier'), True,
-                "Used when a block has much less then average scene changes",
-                True, numpy.arange(0.25, 0.751, 0.05), [float, 2], 0.5),
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'max_schange_modifier'), True,
-                "Used when a block has much more then average scene changes",
-                True, numpy.arange(1, 3.01, 0.5), [float, 2], 2.0),
-    ComskipGene((INI_GROUP_MAIN_SCORING, 'logo_present_modifier'), True,
-                "Used when a block has logo or use in reverse when there is no logo",
-                True, numpy.arange(0.005, 0.0151, 0.005), [float, 3], 0.01),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "excessive_length_modifier"),
+        True,
+        "Used when the length of a block exceeds min_show_segment",
+        True,
+        [0.01, 1.0],
+        [float, 3],
+        0.01,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "dark_block_modifier"),
+        True,
+        "Used when a block is darker then the average",
+        True,
+        numpy.arange(0.2, 0.51, 0.1),
+        [float, 2],
+        0.3,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "min_schange_modifier"),
+        True,
+        "Used when a block has much less then average scene changes",
+        True,
+        numpy.arange(0.25, 0.751, 0.05),
+        [float, 2],
+        0.5,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "max_schange_modifier"),
+        True,
+        "Used when a block has much more then average scene changes",
+        True,
+        numpy.arange(1, 3.01, 0.5),
+        [float, 2],
+        2.0,
+    ),
+    ComskipGene(
+        (INI_GROUP_MAIN_SCORING, "logo_present_modifier"),
+        True,
+        "Used when a block has logo or use in reverse when there is no logo",
+        True,
+        numpy.arange(0.005, 0.0151, 0.005),
+        [float, 3],
+        0.01,
+    ),
     # punish bitmask: 1=brightness, 2=uniformity 4=volume, 8=silence amount, 16=scene change rate
-    ComskipGene((INI_GROUP_DETAILED_SETTINGS, 'punish'), True,
-                "Set the bitmask of the average audio/video aspects to monitor",
-                True, [0, 4, 4 + 8, 16, 4 + 8 + 16], int, 0),
-    ComskipGene((INI_GROUP_DETAILED_SETTINGS, 'punish_threshold'), True,
-                "When the average is punish_threshold times above the average then it will be punished",
-                True, [1.0, 1.3, 1.5], [float, 1], 1.3),
-    ComskipGene((INI_GROUP_DETAILED_SETTINGS, 'punish_modifier'), True,
-                "Used to modify the score when the punish is above the threshold",
-                True, [1, 2, 4], int, 2),
-    ComskipGene((INI_GROUP_DETAILED_SETTINGS, 'punish_no_logo'), True,
-                "Do not modify the score of a block because it has no logo",
-                True, [0, 1], int, 1, experimental=False),
-    ComskipGene((INI_GROUP_GLOBAL_REMOVES, 'delete_show_before_or_after_current'), True,
-                "Any part of the show that comes before or after the actual show and is separated from the show by a small commercial block less then min_commercial_break is deleted when that part is shorter then added_recording (1) or the amount of seconds set (2 or more).",
-                False, [0, 1], int, 0),
+    ComskipGene(
+        (INI_GROUP_DETAILED_SETTINGS, "punish"),
+        True,
+        "Set the bitmask of the average audio/video aspects to monitor",
+        True,
+        [0, 4, 4 + 8, 16, 4 + 8 + 16],
+        int,
+        0,
+    ),
+    ComskipGene(
+        (INI_GROUP_DETAILED_SETTINGS, "punish_threshold"),
+        True,
+        "When the average is punish_threshold times above the average then it will be punished",
+        True,
+        [1.0, 1.3, 1.5],
+        [float, 1],
+        1.3,
+    ),
+    ComskipGene(
+        (INI_GROUP_DETAILED_SETTINGS, "punish_modifier"),
+        True,
+        "Used to modify the score when the punish is above the threshold",
+        True,
+        [1, 2, 4],
+        int,
+        2,
+    ),
+    ComskipGene(
+        (INI_GROUP_DETAILED_SETTINGS, "punish_no_logo"),
+        True,
+        "Do not modify the score of a block because it has no logo",
+        True,
+        [0, 1],
+        int,
+        1,
+        experimental=False,
+    ),
+    ComskipGene(
+        (INI_GROUP_GLOBAL_REMOVES, "delete_show_before_or_after_current"),
+        True,
+        "Any part of the show that comes before or after the actual show and is separated from the show by a small commercial block less then min_commercial_break is deleted when that part is shorter then added_recording (1) or the amount of seconds set (2 or more).",
+        False,
+        [0, 1],
+        int,
+        0,
+    ),
     #  (1) H1: Deletes short show blocks between two commercial blocks
     #  (2) H2: Deletes short show blocks before or after commercials for various reasons
     #  (4) H3: Deletes or adds short blocks based on Logo interpretation
@@ -224,23 +436,41 @@ GENES: list[ComskipGene] = [
     #         min_commercialbreak=20
     #         min_commercial_break_at_start_or_end=39
     # (64) H7: Tries to find the start of the show and deletes the short part of the previous show.
-    ComskipGene((INI_GROUP_MAIN_SETTINGS, 'disable_heuristics'), True,
-                "Bit pattern for disabling heuristics",
-                False, [0, 1, 2, 4, 8, 16, 20, 32, 64, 255], int, 0),
+    ComskipGene(
+        (INI_GROUP_MAIN_SETTINGS, "disable_heuristics"),
+        True,
+        "Bit pattern for disabling heuristics",
+        False,
+        [0, 1, 2, 4, 8, 16, 20, 32, 64, 255],
+        int,
+        0,
+    ),
 ]
 
 # Genes for 30 minute show
 GENES_30: list[ComskipGene] = [
-    ComskipGene((INI_GROUP_GLOBAL_REMOVES, 'added_recording'), True,
-                "Number of minutes added to show content to fill up the 60 or 30 minute slot",
-                False, [7, 4], int, 7),
+    ComskipGene(
+        (INI_GROUP_GLOBAL_REMOVES, "added_recording"),
+        True,
+        "Number of minutes added to show content to fill up the 60 or 30 minute slot",
+        False,
+        [7, 4],
+        int,
+        7,
+    ),
 ]
 
 # Genes for 60 minute show
 GENES_60: list[ComskipGene] = [
-    ComskipGene((INI_GROUP_GLOBAL_REMOVES, 'added_recording'), True,
-                "Number of minutes added to show content to fill up the 60 or 30 minute slot",
-                False, [14, 9], int, 14),
+    ComskipGene(
+        (INI_GROUP_GLOBAL_REMOVES, "added_recording"),
+        True,
+        "Number of minutes added to show content to fill up the 60 or 30 minute slot",
+        False,
+        [14, 9],
+        int,
+        14,
+    ),
 ]
 
 
@@ -253,16 +483,16 @@ def find_gene(section: str, name: str) -> ComskipGene:
     raise ValueError(f"Unknown gene: {config}")
 
 
-GENE_DETECT_METHOD = find_gene(INI_GROUP_MAIN_SETTINGS, 'detect_method')
+GENE_DETECT_METHOD = find_gene(INI_GROUP_MAIN_SETTINGS, "detect_method")
 
 # initial solutions
-GENE_INITIAL_SOLUTION_VALUES: list[dict[ComskipGene: list]] = [
+GENE_INITIAL_SOLUTION_VALUES: list[dict[ComskipGene:list]] = [
     # all detect methods with defaults
     {
         GENE_DETECT_METHOD: [],
-        find_gene(INI_GROUP_MAIN_SETTINGS, 'disable_heuristics'): [0, 4],
-        find_gene(INI_GROUP_LOGO_FINDING, 'aggressive_logo_rejection'): [0, 1],
-        find_gene(INI_GROUP_MAIN_SCORING, 'ar_wrong_modifier'): [2.0, 1000.0],
+        find_gene(INI_GROUP_MAIN_SETTINGS, "disable_heuristics"): [0, 4],
+        find_gene(INI_GROUP_LOGO_FINDING, "aggressive_logo_rejection"): [0, 1],
+        find_gene(INI_GROUP_MAIN_SCORING, "ar_wrong_modifier"): [2.0, 1000.0],
     },
     #
     # recommended configurations
@@ -280,19 +510,19 @@ GENE_INITIAL_SOLUTION_VALUES: list[dict[ComskipGene: list]] = [
         # Config, maybe gene?: find_gene(INI_GROUP_MAIN_SETTINGS, 'max_commercial_size'): [140],
         # Config, maybe gene?: find_gene(INI_GROUP_MAIN_SETTINGS, 'min_commercial_size'): [4],
         # Config, maybe gene?: find_gene(INI_GROUP_MAIN_SETTINGS, 'min_show_segment_length'): [250],
-        find_gene(INI_GROUP_MAIN_SETTINGS, 'non_uniformity'): [500],
-        find_gene(INI_GROUP_MAIN_SETTINGS, 'max_volume'): [500],
-        find_gene(INI_GROUP_MAIN_SETTINGS, 'max_silence'): [100],
-        find_gene(INI_GROUP_DETAILED_SETTINGS, 'min_silence'): [12],
-        find_gene(INI_GROUP_DETAILED_SETTINGS, 'noise_level'): [5],
-        find_gene(INI_GROUP_DETAILED_SETTINGS, 'punish'): [1],
-        find_gene(INI_GROUP_DETAILED_SETTINGS, 'punish_threshold'): [1.3],
-        find_gene(INI_GROUP_DETAILED_SETTINGS, 'punish_modifier'): [4],
-        find_gene(INI_GROUP_LOGO_FINDING, 'logo_threshold'): [0.80],
-        find_gene(INI_GROUP_LOGO_INTERPRETATION, 'min_black_frames_for_break'): [1],
-        find_gene(INI_GROUP_DETAILED_SETTINGS, 'punish_no_logo'): [1],
-        find_gene(INI_GROUP_LOGO_FINDING, 'aggressive_logo_rejection'): [0],
-        find_gene(INI_GROUP_LOGO_FINDING, 'logo_filter'): [0],
+        find_gene(INI_GROUP_MAIN_SETTINGS, "non_uniformity"): [500],
+        find_gene(INI_GROUP_MAIN_SETTINGS, "max_volume"): [500],
+        find_gene(INI_GROUP_MAIN_SETTINGS, "max_silence"): [100],
+        find_gene(INI_GROUP_DETAILED_SETTINGS, "min_silence"): [12],
+        find_gene(INI_GROUP_DETAILED_SETTINGS, "noise_level"): [5],
+        find_gene(INI_GROUP_DETAILED_SETTINGS, "punish"): [1],
+        find_gene(INI_GROUP_DETAILED_SETTINGS, "punish_threshold"): [1.3],
+        find_gene(INI_GROUP_DETAILED_SETTINGS, "punish_modifier"): [4],
+        find_gene(INI_GROUP_LOGO_FINDING, "logo_threshold"): [0.80],
+        find_gene(INI_GROUP_LOGO_INTERPRETATION, "min_black_frames_for_break"): [1],
+        find_gene(INI_GROUP_DETAILED_SETTINGS, "punish_no_logo"): [1],
+        find_gene(INI_GROUP_LOGO_FINDING, "aggressive_logo_rejection"): [0],
+        find_gene(INI_GROUP_LOGO_FINDING, "logo_filter"): [0],
         # Arbitrary: find_gene(INI_GROUP_MAIN_SETTINGS, 'delete_show_after_last_commercial'): [0],
         # Arbitrary: find_gene(INI_GROUP_MAIN_SETTINGS, 'delete_show_before_first_commercial'): [0],
         # Arbitrary: find_gene(INI_GROUP_MAIN_SETTINGS, 'delete_show_before_or_after_current'): [0],
@@ -300,15 +530,16 @@ GENE_INITIAL_SOLUTION_VALUES: list[dict[ComskipGene: list]] = [
         # Arbitrary: find_gene(INI_GROUP_MAIN_SETTINGS, 'remove_before'): [0],
         # Arbitrary: find_gene(INI_GROUP_MAIN_SETTINGS, 'remove_after'): [0],
         # Arbitrary: find_gene(INI_GROUP_MAIN_SETTINGS, 'shrink_logo'): [5],
-        find_gene(INI_GROUP_LOGO_INTERPRETATION, 'after_logo'): [0],
-        find_gene(INI_GROUP_LOGO_INTERPRETATION, 'before_logo'): [0],
-        find_gene(INI_GROUP_MAIN_SETTINGS, 'disable_heuristics'): [4],
+        find_gene(INI_GROUP_LOGO_INTERPRETATION, "after_logo"): [0],
+        find_gene(INI_GROUP_LOGO_INTERPRETATION, "before_logo"): [0],
+        find_gene(INI_GROUP_MAIN_SETTINGS, "disable_heuristics"): [4],
     },
 ]
 
 
 def usage():
-    print(f"""
+    print(
+        f"""
 Automated tuning of comskip configurations. Considers show seasons as a group.
 
 Usage: {sys.argv[0]} file | dir
@@ -328,7 +559,9 @@ Usage: {sys.argv[0]} file | dir
 --work-dir={config.get_work_dir()}
 -f, --force
     Force re-running tuning algorithm even if tuning is present. Give this option twice to re-run comskip CSV.
-""", file=sys.stderr)
+""",
+        file=sys.stderr,
+    )
 
 
 def comtune(*args, **kwargs):
@@ -344,8 +577,14 @@ def do_comtune(infile, verbose=False, workdir=None, force=0, dry_run=False):
         workdir = os.path.dirname(os.path.abspath(infile))
     comskip_ini = find_comskip_starter_ini()
     try:
-        ensure_framearray(infile, temporary_basename(infile) + CSV_SUFFIX_BLACKFRAME, comskip_ini, workdir=workdir,
-                          dry_run=dry_run, force=force > 1)
+        ensure_framearray(
+            infile,
+            temporary_basename(infile) + CSV_SUFFIX_BLACKFRAME,
+            comskip_ini,
+            workdir=workdir,
+            dry_run=dry_run,
+            force=force > 1,
+        )
     except subprocess.CalledProcessError:
         return 255
 
@@ -361,11 +600,12 @@ def compute_black_frame_tunings(infile, workdir) -> tuple[Union[int, None], Unio
     # https://www.kaashoek.com/files/tuning.htm
     :return: max_avg_brightness, max_volume, non_uniformity
     """
-    infile_base, csv_path, video_ini = paths(infile, workdir,
-                                             infile_base=temporary_basename(infile) + CSV_SUFFIX_BLACKFRAME)
+    infile_base, csv_path, video_ini = paths(
+        infile, workdir, infile_base=temporary_basename(infile) + CSV_SUFFIX_BLACKFRAME
+    )
     if not os.path.exists(csv_path):
         return None, None, None
-    data = numpy.genfromtxt(csv_path, skip_header=2, delimiter=',')
+    data = numpy.genfromtxt(csv_path, skip_header=2, delimiter=",")
     logger.info(f"{infile}: Loaded data {len(data)} frames")
 
     brightness_histo = histogram(data, COL_BRIGHTNESS, 0, 10)
@@ -406,24 +646,24 @@ def write_ini(path, max_avg_brightness, max_volume, non_uniformity):
         config.add_section(INI_GROUP_MAIN_SETTINGS)
 
     if max_avg_brightness is not None:
-        config[INI_GROUP_MAIN_SETTINGS]['max_avg_brightness'] = str(max_avg_brightness)
-        config[INI_GROUP_MAIN_SETTINGS]['test_brightness'] = str(max_avg_brightness + 20)
-        config[INI_GROUP_MAIN_SETTINGS]['max_brightness'] = str(max_avg_brightness + 40)
+        config[INI_GROUP_MAIN_SETTINGS]["max_avg_brightness"] = str(max_avg_brightness)
+        config[INI_GROUP_MAIN_SETTINGS]["test_brightness"] = str(max_avg_brightness + 20)
+        config[INI_GROUP_MAIN_SETTINGS]["max_brightness"] = str(max_avg_brightness + 40)
     else:
-        config[INI_GROUP_MAIN_SETTINGS].pop('max_avg_brightness', None)
-        config[INI_GROUP_MAIN_SETTINGS].pop('test_brightness', None)
-        config[INI_GROUP_MAIN_SETTINGS].pop('max_brightness', None)
+        config[INI_GROUP_MAIN_SETTINGS].pop("max_avg_brightness", None)
+        config[INI_GROUP_MAIN_SETTINGS].pop("test_brightness", None)
+        config[INI_GROUP_MAIN_SETTINGS].pop("max_brightness", None)
 
     if max_volume is not None:
-        config[INI_GROUP_MAIN_SETTINGS]['max_volume'] = str(max_volume)
+        config[INI_GROUP_MAIN_SETTINGS]["max_volume"] = str(max_volume)
     else:
         # comskip will compute max_volume when set to 0
-        config[INI_GROUP_MAIN_SETTINGS]['max_volume'] = '0'
+        config[INI_GROUP_MAIN_SETTINGS]["max_volume"] = "0"
 
     if non_uniformity is not None:
-        config[INI_GROUP_MAIN_SETTINGS]['non_uniformity'] = str(non_uniformity)
+        config[INI_GROUP_MAIN_SETTINGS]["non_uniformity"] = str(non_uniformity)
     else:
-        config[INI_GROUP_MAIN_SETTINGS].pop('non_uniformity', None)
+        config[INI_GROUP_MAIN_SETTINGS].pop("non_uniformity", None)
 
     if not config.has_section(INI_GROUP_VERSIONS):
         config.add_section(INI_GROUP_VERSIONS)
@@ -434,8 +674,13 @@ def write_ini(path, max_avg_brightness, max_volume, non_uniformity):
     fsutil.match_owner_and_perm(target_path=path, source_path=os.path.dirname(os.path.abspath(path)))
 
 
-def write_ini_from_solution(path, genes: list[ComskipGene], solution: list, write_complete_config=False,
-                            comskip_defaults: configparser.ConfigParser = None):
+def write_ini_from_solution(
+    path,
+    genes: list[ComskipGene],
+    solution: list,
+    write_complete_config=False,
+    comskip_defaults: configparser.ConfigParser = None,
+):
     if write_complete_config and comskip_defaults:
         config = copy.deepcopy(comskip_defaults)
     else:
@@ -465,9 +710,9 @@ def is_tuned(path, workdir):
     if os.path.isfile(path):
         infile_base, csv_path, ini_path = paths(path, workdir)
     if os.path.isdir(path):
-        if os.path.exists(os.path.join(path, '.comtune-pending')):
+        if os.path.exists(os.path.join(path, ".comtune-pending")):
             return False
-        ini_path = os.path.join(os.path.abspath(path), 'comskip.ini')
+        ini_path = os.path.join(os.path.abspath(path), "comskip.ini")
     logger.debug("is_tuned(%s) looking for config %s", path, ini_path)
 
     if ini_path is None:
@@ -482,15 +727,16 @@ def is_tuned(path, workdir):
     if config.getint(INI_GROUP_VERSIONS, INI_ITEM_VERSIONS_VIDEO_STATS, fallback=1) < int(VERSION_VIDEO_STATS):
         return False
 
-    if os.path.isdir(path) and \
-            config.getint(INI_GROUP_VERSIONS, INI_ITEM_VERSIONS_GAD_TUNING, fallback=1) < int(VERSION_GAD_TUNING):
+    if os.path.isdir(path) and config.getint(INI_GROUP_VERSIONS, INI_ITEM_VERSIONS_GAD_TUNING, fallback=1) < int(
+        VERSION_GAD_TUNING
+    ):
         return False
 
     tuned_settings = [
-        (INI_GROUP_MAIN_SETTINGS, 'max_avg_brightness'),
-        (INI_GROUP_MAIN_SETTINGS, 'test_brightness'),
-        (INI_GROUP_MAIN_SETTINGS, 'max_brightness'),
-        (INI_GROUP_MAIN_SETTINGS, 'max_volume'),
+        (INI_GROUP_MAIN_SETTINGS, "max_avg_brightness"),
+        (INI_GROUP_MAIN_SETTINGS, "test_brightness"),
+        (INI_GROUP_MAIN_SETTINGS, "max_brightness"),
+        (INI_GROUP_MAIN_SETTINGS, "max_volume"),
     ]
 
     for section, item in tuned_settings:
@@ -505,23 +751,34 @@ def solution_repl(genes: list[ComskipGene], solution):
     vals = []
     for idx, val in enumerate(solution):
         vals.append(f"{genes[idx].config[1]}={val}")
-    return ','.join(vals)
+    return ",".join(vals)
 
 
 def temporary_basename(infile):
-    return hashlib.sha256(os.path.abspath(infile).encode('utf-8')).hexdigest()
+    return hashlib.sha256(os.path.abspath(infile).encode("utf-8")).hexdigest()
 
 
 def edl_tempfile(infile, workdir):
     tempdir = workdir if workdir else os.path.dirname(os.path.abspath(infile))
-    return os.path.join(tempdir, f'.~{temporary_basename(infile)}.edl')
+    return os.path.join(tempdir, f".~{temporary_basename(infile)}.edl")
 
 
-def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdir, dry_run=False, force=0,
-              expensive_genes=False, check_compute=True,
-              num_generations=0, comskip_defaults: configparser.ConfigParser = None, experimental=False,
-              file_sample_size=None, media_limit=None, csv_limit=None) -> \
-        (object, list, list, list, progress.progress, str):
+def setup_gad(
+    process_pool: Pool,
+    thread_pool: ThreadPoolExecutor,
+    files,
+    workdir,
+    dry_run=False,
+    force=0,
+    expensive_genes=False,
+    check_compute=True,
+    num_generations=0,
+    comskip_defaults: configparser.ConfigParser = None,
+    experimental=False,
+    file_sample_size=None,
+    media_limit=None,
+    csv_limit=None,
+) -> (object, list, list, list, progress.progress, str):
     """
     Creates and returns a fitness function for comskip parameters for the given video files.
     :param process_pool:
@@ -538,7 +795,7 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
     """
 
     season_dir = os.path.dirname(files[0])
-    comskip_ini_path = os.path.join(season_dir, 'comskip.ini')
+    comskip_ini_path = os.path.join(season_dir, "comskip.ini")
     framearray_results: list[Future] = []
 
     # ffprobe info for all videos
@@ -565,7 +822,9 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
         input_dirs.add(os.path.dirname(file_path))
 
     if len(dvr_infos) < TUNE_SHOW_MIN_VIDEO_COUNT:
-        raise UserWarning(f"Too few files look like they have commercials {len(dvr_infos)} < {TUNE_SHOW_MIN_VIDEO_COUNT}")
+        raise UserWarning(
+            f"Too few files look like they have commercials {len(dvr_infos)} < {TUNE_SHOW_MIN_VIDEO_COUNT}"
+        )
 
     # Ignore special longer episodes, such as the pilot
     episode_common_duration = common.get_common_episode_duration(dvr_infos)
@@ -574,7 +833,9 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
     dvr_durations = list(map(lambda info: common.episode_info(info)[1], dvr_infos))
 
     if len(dvr_infos) < TUNE_SHOW_MIN_VIDEO_COUNT:
-        raise UserWarning(f"Too few files look like they have commercials {len(dvr_infos)} < {TUNE_SHOW_MIN_VIDEO_COUNT}, after excluding specials")
+        raise UserWarning(
+            f"Too few files look like they have commercials {len(dvr_infos)} < {TUNE_SHOW_MIN_VIDEO_COUNT}, after excluding specials"
+        )
 
     expected_adjusted_duration_default = get_expected_adjusted_duration(dvr_infos[0])
     logger.info(f"Mean duration {common.seconds_to_timespec(mean(dvr_durations))}")
@@ -583,31 +844,37 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
     if os.path.isfile(comskip_ini_path):
         config = configparser.ConfigParser()
         config.read(comskip_ini_path)
-        if config.has_option(INI_GROUP_MAIN_SETTINGS, 'max_avg_brightness'):
+        if config.has_option(INI_GROUP_MAIN_SETTINGS, "max_avg_brightness"):
             black_frame_tuning_done = True
 
     if not black_frame_tuning_done:
         # generate CSV using starter configuration to determine black frame tuning
         comskip_starter_ini = find_comskip_starter_ini()
         for video_info in dvr_infos:
-            file_path = video_info[constants.K_FORMAT]['filename']
+            file_path = video_info[constants.K_FORMAT]["filename"]
             try:
                 framearray_results.append(
-                    thread_pool.submit(ensure_framearray,
-                                       file_path, temporary_basename(file_path) + CSV_SUFFIX_BLACKFRAME,
-                                       comskip_starter_ini, workdir,
-                                       dry_run,
-                                       True, media_limit))
+                    thread_pool.submit(
+                        ensure_framearray,
+                        file_path,
+                        temporary_basename(file_path) + CSV_SUFFIX_BLACKFRAME,
+                        comskip_starter_ini,
+                        workdir,
+                        dry_run,
+                        True,
+                        media_limit,
+                    )
+                )
             except (subprocess.CalledProcessError, KeyboardInterrupt) as e:
                 thread_pool.shutdown(cancel_futures=True)
                 raise e
-        video_stats_progress = progress.progress('blackframe tuning', 0, len(framearray_results) - 1)
+        video_stats_progress = progress.progress("blackframe tuning", 0, len(framearray_results) - 1)
         video_stats_progress.progress(0)
         try:
             for result_idx, result in enumerate(framearray_results):
                 if check_compute and common.should_stop_processing():
                     thread_pool.shutdown(cancel_futures=True)
-                    raise StopIteration('over loaded')
+                    raise StopIteration("over loaded")
                 try:
                     result.result()
                     video_stats_progress.progress(result_idx)
@@ -625,7 +892,7 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
         max_volume_list = []
         non_uniformity_list = []
         for video_info in dvr_infos:
-            file_path = video_info[constants.K_FORMAT]['filename']
+            file_path = video_info[constants.K_FORMAT]["filename"]
             max_avg_brightness, max_volume, non_uniformity = compute_black_frame_tunings(file_path, workdir)
             if max_avg_brightness:
                 max_avg_brightness_list.append(max_avg_brightness)
@@ -634,11 +901,12 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
             if non_uniformity:
                 non_uniformity_list.append(non_uniformity)
 
-        write_ini(comskip_ini_path,
-                  max_avg_brightness=int(median(max_avg_brightness_list)) if max_avg_brightness_list else None,
-                  non_uniformity=int(median(non_uniformity_list)) if non_uniformity_list else None,
-                  max_volume=int(median(max_volume_list)) if max_volume_list else None,
-                  )
+        write_ini(
+            comskip_ini_path,
+            max_avg_brightness=int(median(max_avg_brightness_list)) if max_avg_brightness_list else None,
+            non_uniformity=int(median(non_uniformity_list)) if non_uniformity_list else None,
+            max_volume=int(median(max_volume_list)) if max_volume_list else None,
+        )
 
     # construct list of genes
     # TODO: support locking genes, i.e. detect_method if we need to exclude methods we know are broken for the recording
@@ -648,24 +916,29 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
     elif episode_common_duration == 60 * 60:
         genes_all.extend(GENES_60)
     genes = list(
-        filter(lambda g: (experimental or not g.experimental) and g.space_has_elements() and (
-                g.use_csv or expensive_genes), genes_all))
+        filter(
+            lambda g: (experimental or not g.experimental)
+            and g.space_has_elements()
+            and (g.use_csv or expensive_genes),
+            genes_all,
+        )
+    )
     permutations = math.prod(map(lambda g: len(g.space), genes))
     logger.info("fitting for genes: %s, permutations %d", list(map(lambda e: e.config, genes)), permutations)
     gene_space = list(map(lambda g: g.space, genes))
     gene_type = list(map(lambda g: g.data_type, genes))
     added_recording_gene_idx = -1
     for idx, g in enumerate(genes):
-        if g.config[1] == 'added_recording':
+        if g.config[1] == "added_recording":
             added_recording_gene_idx = idx
             break
 
     # create fitness function
     filename_hash = hashlib.sha512(",".join(filter(lambda e: os.path.basename(e), files)).encode("utf-8")).hexdigest()
-    comskip_fitness_ini_path = os.path.join(workdir, 'comskip-fitness-' + filename_hash + '.ini')
+    comskip_fitness_ini_path = os.path.join(workdir, "comskip-fitness-" + filename_hash + ".ini")
     shutil.copyfile(comskip_ini_path, comskip_fitness_ini_path)
 
-    fitness_json_path = os.path.join(workdir, 'comskip-fitness-' + filename_hash + '.json')
+    fitness_json_path = os.path.join(workdir, "comskip-fitness-" + filename_hash + ".json")
     if os.path.exists(fitness_json_path):
         os.remove(fitness_json_path)
 
@@ -697,30 +970,32 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
 
         results: list[Future] = []
         for video_info in dvr_infos_sample:
-            file_path = video_info[constants.K_FORMAT]['filename']
-            csvfile = common.replace_extension(
-                os.path.join(workdir, temporary_basename(file_path) + csv_suffix),
-                'csv')
+            file_path = video_info[constants.K_FORMAT]["filename"]
+            csvfile = common.replace_extension(os.path.join(workdir, temporary_basename(file_path) + csv_suffix), "csv")
             edlfile = edl_tempfile(file_path, workdir)
             if os.path.exists(edlfile):
                 os.remove(edlfile)
-            results.append(thread_pool.submit(csv_and_comchap_generate,
-                                              file_path=file_path,
-                                              comskip_ini_path=comskip_ini_path,
-                                              comskip_fitness_ini_path=comskip_fitness_ini_path,
-                                              csvfile=csvfile,
-                                              workdir=workdir,
-                                              video_info=video_info,
-                                              edlfile=edlfile,
-                                              dry_run=dry_run,
-                                              force_csv_regen=(force > 1 or not black_frame_tuning_done),
-                                              media_limit=media_limit, csv_limit=csv_limit
-                                              ))
+            results.append(
+                thread_pool.submit(
+                    csv_and_comchap_generate,
+                    file_path=file_path,
+                    comskip_ini_path=comskip_ini_path,
+                    comskip_fitness_ini_path=comskip_fitness_ini_path,
+                    csvfile=csvfile,
+                    workdir=workdir,
+                    video_info=video_info,
+                    edlfile=edlfile,
+                    dry_run=dry_run,
+                    force_csv_regen=(force > 1 or not black_frame_tuning_done),
+                    media_limit=media_limit,
+                    csv_limit=csv_limit,
+                )
+            )
 
         for result_idx, result in enumerate(results):
             if check_compute and common.should_stop_processing():
                 thread_pool.shutdown(cancel_futures=True)
-                raise StopIteration('over loaded')
+                raise StopIteration("over loaded")
             try:
                 result.result()
             except KeyboardInterrupt as e:
@@ -731,7 +1006,8 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
         # added_recording may be a gene, so we need to calculate it for each run
         if added_recording_gene_idx >= 0:
             expected_adjusted_duration = common.round_episode_duration(dvr_infos_sample[0]) - (
-                        (int(solution[added_recording_gene_idx]) + 1) * 60.0)
+                (int(solution[added_recording_gene_idx]) + 1) * 60.0
+            )
         else:
             expected_adjusted_duration = expected_adjusted_duration_default
 
@@ -740,13 +1016,14 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
         adjusted_durations = []
         commercial_breaks: list[list[edl_util.EdlEvent]] = []
         for video_info in dvr_infos_sample:
-            file_path = video_info[constants.K_FORMAT]['filename']
+            file_path = video_info[constants.K_FORMAT]["filename"]
             episode_count, episode_duration, video_duration = common.episode_info(video_info)
             adjusted_duration = video_duration
             edl_path = edl_tempfile(file_path, workdir)
             if os.access(edl_path, os.R_OK):
-                _, this_commercial_breaks, duration_adjustment = edl_util.parse_commercials(edl_path, video_duration,
-                                                                                            True, 0)
+                _, this_commercial_breaks, duration_adjustment = edl_util.parse_commercials(
+                    edl_path, video_duration, True, 0
+                )
                 adjusted_duration -= duration_adjustment
                 commercial_breaks.append(this_commercial_breaks)
             adjusted_durations.append(adjusted_duration / episode_count)
@@ -770,25 +1047,50 @@ def setup_gad(process_pool: Pool, thread_pool: ThreadPoolExecutor, files, workdi
 
         tuning_progress.progress(gad.generations_completed)
 
-        return fitness_value(sigma, expected_adjusted_duration_diff, count_of_non_defaults, episode_common_duration,
-                             commercial_breaks, fitness_json_path=fitness_json_path)
+        return fitness_value(
+            sigma,
+            expected_adjusted_duration_diff,
+            count_of_non_defaults,
+            episode_common_duration,
+            commercial_breaks,
+            fitness_json_path=fitness_json_path,
+        )
 
     return f, genes, gene_space, gene_type, tuning_progress, fitness_json_path
 
 
-def csv_and_comchap_generate(file_path, comskip_ini_path, comskip_fitness_ini_path, csvfile, workdir, video_info,
-                             edlfile, dry_run, force_csv_regen, media_limit=None, csv_limit=None):
+def csv_and_comchap_generate(
+    file_path,
+    comskip_ini_path,
+    comskip_fitness_ini_path,
+    csvfile,
+    workdir,
+    video_info,
+    edlfile,
+    dry_run,
+    force_csv_regen,
+    media_limit=None,
+    csv_limit=None,
+):
     if force_csv_regen:
         if os.path.exists(csvfile) and os.stat(csvfile).st_mtime < os.stat(comskip_ini_path).st_mtime:
             logger.debug("Removing old csv file %s", csvfile)
             os.remove(csvfile)
-    ensure_framearray(file_path, common.remove_extension(os.path.basename(csvfile)), comskip_fitness_ini_path, workdir,
-                      dry_run, media_limit=media_limit)
+    ensure_framearray(
+        file_path,
+        common.remove_extension(os.path.basename(csvfile)),
+        comskip_fitness_ini_path,
+        workdir,
+        dry_run,
+        media_limit=media_limit,
+    )
     if not os.path.exists(csvfile):
         raise Exception(f"{csvfile} was not generated")
 
     with csv_limit if csv_limit is not None else nullcontext():
-        result = comchap(file_path, file_path,
+        result = comchap(
+            file_path,
+            file_path,
             leaf_comskip_ini=comskip_fitness_ini_path,
             workdir=workdir,
             input_info=video_info,
@@ -797,15 +1099,20 @@ def csv_and_comchap_generate(file_path, comskip_ini_path, comskip_fitness_ini_pa
             modify_video=False,
             use_csv=True,
             csvfile=csvfile,
-            force=True)
+            force=True,
+        )
     if result != 0:
-        raise subprocess.CalledProcessError(result, ['comchap', file_path])
+        raise subprocess.CalledProcessError(result, ["comchap", file_path])
 
 
-def fitness_value(sigma: float, expected_adjusted_duration_diff: float, count_of_non_defaults: float,
-                  episode_common_duration: int = 60,
-                  commercial_breaks: list[list[edl_util.EdlEvent]] = None,
-                  fitness_json_path=None):
+def fitness_value(
+    sigma: float,
+    expected_adjusted_duration_diff: float,
+    count_of_non_defaults: float,
+    episode_common_duration: int = 60,
+    commercial_breaks: list[list[edl_util.EdlEvent]] = None,
+    fitness_json_path=None,
+):
     if episode_common_duration <= 30:
         duration_tolerance = 30.0
     else:
@@ -841,21 +1148,28 @@ def fitness_value(sigma: float, expected_adjusted_duration_diff: float, count_of
 
     if fitness_json_path:
         with open(fitness_json_path, "a") as f:
-            acb_primitive = list(map(lambda breaks1: list(
-                map(lambda event: None if event is None else [event.start, event.end], breaks1)),
-                                     aligned_commercial_breaks))
-            f.write(json.dumps(
-                {
-                    "sigma": sigma,
-                    "expected_adjusted_duration_diff": expected_adjusted_duration_diff,
-                    "duration_tolerance": duration_tolerance,
-                    "count_of_non_defaults": count_of_non_defaults,
-                    "commercial_break_score": commercial_break_score,
-                    "aligned_commercial_breaks": acb_primitive,
-                    "result": result,
-                }
-            ))
-            f.write('\n')
+            acb_primitive = list(
+                map(
+                    lambda breaks1: list(
+                        map(lambda event: None if event is None else [event.start, event.end], breaks1)
+                    ),
+                    aligned_commercial_breaks,
+                )
+            )
+            f.write(
+                json.dumps(
+                    {
+                        "sigma": sigma,
+                        "expected_adjusted_duration_diff": expected_adjusted_duration_diff,
+                        "duration_tolerance": duration_tolerance,
+                        "count_of_non_defaults": count_of_non_defaults,
+                        "commercial_break_score": commercial_break_score,
+                        "aligned_commercial_breaks": acb_primitive,
+                        "result": result,
+                    }
+                )
+            )
+            f.write("\n")
 
     return result
 
@@ -889,9 +1203,9 @@ def ensure_framearray(infile, infile_base, comskip_ini, workdir, dry_run=False, 
     command.extend(get_comskip_hwassist_options())
     if comskip_supports_audio_stream(tools.comskip):
         command.extend(get_comskip_audio_options(tools.comskip, common.find_input_info(infile)))
-    command.extend(["--csvout",
-                    f"--ini={comskip_ini}",
-                    f"--output={workdir}", f"--output-filename={infile_base}", infile])
+    command.extend(
+        ["--csvout", f"--ini={comskip_ini}", f"--output={workdir}", f"--output-filename={infile_base}", infile]
+    )
     logger.info(tools.comskip.array_as_command(command))
     if not dry_run:
         with media_limit if media_limit is not None else nullcontext():
@@ -901,9 +1215,11 @@ def ensure_framearray(infile, infile_base, comskip_ini, workdir, dry_run=False, 
 @lru_cache(maxsize=None)
 def get_comskip_starter_ini_sources():
     script_dir = os.path.dirname(os.path.realpath(sys.argv[0]))
-    return [f"{os.environ['HOME']}/.comskip-starter.ini",
-            f"{script_dir}/comskip-starter.ini",
-            "/etc/comskip-starter.ini"]
+    return [
+        f"{os.environ['HOME']}/.comskip-starter.ini",
+        f"{script_dir}/comskip-starter.ini",
+        "/etc/comskip-starter.ini",
+    ]
 
 
 @lru_cache(maxsize=None)
@@ -916,32 +1232,32 @@ def find_comskip_starter_ini():
 
 
 GA_INSTANCE_ATTR_SAVE = [
-    'best_solutions',
-    'best_solutions_fitness',
-    'solutions',
-    'solutions_fitness',
-    'last_generation_fitness',
-    'last_generation_parents',
-    'last_generation_offspring_crossover',
-    'last_generation_offspring_mutation',
-    'previous_generation_fitness',
-    'last_generation_elitism',
-    'last_generation_elitism_indices',
-    'pareto_fronts',
-    'generations_completed',
+    "best_solutions",
+    "best_solutions_fitness",
+    "solutions",
+    "solutions_fitness",
+    "last_generation_fitness",
+    "last_generation_parents",
+    "last_generation_offspring_crossover",
+    "last_generation_offspring_mutation",
+    "previous_generation_fitness",
+    "last_generation_elitism",
+    "last_generation_elitism_indices",
+    "pareto_fronts",
+    "generations_completed",
 ]
 
 
 def ga_instance_save(ga_instance: pygad.GA, filename):
     gad_state = {
-        'num_generations': ga_instance.num_generations,
-        'population': ga_instance.population,
+        "num_generations": ga_instance.num_generations,
+        "population": ga_instance.population,
     }
 
     for attr_name in GA_INSTANCE_ATTR_SAVE:
         gad_state[attr_name] = getattr(ga_instance, attr_name)
 
-    with open(filename, 'wb') as file:
+    with open(filename, "wb") as file:
         cloudpickle.dump(gad_state, file)
 
     return None
@@ -1001,8 +1317,21 @@ def initial_solution_values_from_ini(path) -> dict[ComskipGene, list]:
     return result
 
 
-def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, expensive_genes=False, check_compute=True,
-              processes=0, experimental=False, return_code=None, csv_processes=None, disable_plateau_stop=False):
+def tune_show(
+    season_dir,
+    process_pool: Pool,
+    files,
+    workdir,
+    dry_run,
+    force,
+    expensive_genes=False,
+    check_compute=True,
+    processes=0,
+    experimental=False,
+    return_code=None,
+    csv_processes=None,
+    disable_plateau_stop=False,
+):
     if dry_run:
         logger.info("Would tune show %s", season_dir)
         return
@@ -1017,18 +1346,23 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
 
     # We'll use the defaults to determine if we need to be specific about a property
     comskip_defaults = configparser.ConfigParser()
-    comskip_defaults_file = build_comskip_ini(find_comskip_ini(), leaf_comskip_ini="comskip-none.ini",
-                                              video_path=files[0], workdir=tempfile.gettempdir(), log_file=False)
+    comskip_defaults_file = build_comskip_ini(
+        find_comskip_ini(),
+        leaf_comskip_ini="comskip-none.ini",
+        video_path=files[0],
+        workdir=tempfile.gettempdir(),
+        log_file=False,
+    )
     comskip_defaults.read(comskip_defaults_file)
     os.remove(comskip_defaults_file)
 
-    target_comskip_ini = os.path.join(season_dir, 'comskip.ini')
+    target_comskip_ini = os.path.join(season_dir, "comskip.ini")
 
-    gad_name_parts = ['gad']
+    gad_name_parts = ["gad"]
     if expensive_genes:
-        gad_name_parts.append('expensive_genes')
+        gad_name_parts.append("expensive_genes")
     if experimental:
-        gad_name_parts.append('experimental')
+        gad_name_parts.append("experimental")
     gad_state_filename = os.path.join(season_dir, f"{'-'.join(gad_name_parts)}.pkl")
     gad_state_filename_tmp = gad_state_filename + ".tmp"
     gad_state_ini_filename = os.path.join(season_dir, f"{'-'.join(gad_name_parts)}.ini")
@@ -1040,7 +1374,7 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
     keep_elitism = 5
     file_sample_size = None  # 15
 
-    csv_processes = csv_processes if csv_processes is not None else max(1, common.core_count()*3)
+    csv_processes = csv_processes if csv_processes is not None else max(1, common.core_count() * 3)
     thread_pool = ThreadPoolExecutor(max_workers=processes + csv_processes)
     media_limit = threading.BoundedSemaphore(processes)
     csv_limit = threading.BoundedSemaphore(csv_processes)
@@ -1048,19 +1382,46 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
     try:
         try:
             fitness_func, genes, gene_space, gene_type, tuning_progress, fitness_json_path = setup_gad(
-                process_pool=process_pool, thread_pool=thread_pool, files=files, workdir=workdir, dry_run=dry_run,
-                force=force, comskip_defaults=comskip_defaults,
-                expensive_genes=expensive_genes, check_compute=check_compute, num_generations=num_generations,
+                process_pool=process_pool,
+                thread_pool=thread_pool,
+                files=files,
+                workdir=workdir,
+                dry_run=dry_run,
+                force=force,
+                comskip_defaults=comskip_defaults,
+                expensive_genes=expensive_genes,
+                check_compute=check_compute,
+                num_generations=num_generations,
                 experimental=experimental,
-                file_sample_size=file_sample_size, media_limit=media_limit, csv_limit=csv_limit,
+                file_sample_size=file_sample_size,
+                media_limit=media_limit,
+                csv_limit=csv_limit,
             )
         except UserWarning as e:
             logger.warning(e.args[0])
             return
-        return _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip_defaults,
-                             target_comskip_ini, gad_state_filename, gad_state_filename_tmp, gad_state_ini_filename,
-                             num_generations, sol_per_pop, num_parents_mating, keep_elitism,
-                             fitness_func, genes, gene_space, gene_type, fitness_json_path, disable_plateau_stop)
+        return _tune_show_ga(
+            season_dir,
+            process_pool,
+            files,
+            workdir,
+            return_code,
+            comskip_defaults,
+            target_comskip_ini,
+            gad_state_filename,
+            gad_state_filename_tmp,
+            gad_state_ini_filename,
+            num_generations,
+            sol_per_pop,
+            num_parents_mating,
+            keep_elitism,
+            fitness_func,
+            genes,
+            gene_space,
+            gene_type,
+            fitness_json_path,
+            disable_plateau_stop,
+        )
     finally:
         try:
             thread_pool.shutdown(cancel_futures=True)
@@ -1069,24 +1430,44 @@ def tune_show(season_dir, process_pool: Pool, files, workdir, dry_run, force, ex
                 tuning_progress.stop()
 
 
-def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip_defaults, target_comskip_ini,
-                  gad_state_filename, gad_state_filename_tmp, gad_state_ini_filename, num_generations, sol_per_pop,
-                  num_parents_mating, keep_elitism, fitness_func, genes, gene_space, gene_type, fitness_json_path,
-                  disable_plateau_stop=False):
+def _tune_show_ga(
+    season_dir,
+    process_pool,
+    files,
+    workdir,
+    return_code,
+    comskip_defaults,
+    target_comskip_ini,
+    gad_state_filename,
+    gad_state_filename_tmp,
+    gad_state_ini_filename,
+    num_generations,
+    sol_per_pop,
+    num_parents_mating,
+    keep_elitism,
+    fitness_func,
+    genes,
+    gene_space,
+    gene_type,
+    fitness_json_path,
+    disable_plateau_stop=False,
+):
     initial_solution_values = GENE_INITIAL_SOLUTION_VALUES.copy()
 
     # scan for other seasons to include comskip.ini as initial solutions
     for comskip_search_root, _, comskip_search_files in os.walk(os.path.dirname(season_dir)):
-        for file in filter(lambda f: f == 'comskip.ini', comskip_search_files):
+        for file in filter(lambda f: f == "comskip.ini", comskip_search_files):
             comskip_ini_path = os.path.join(comskip_search_root, file)
             initial_solution_values_existing = initial_solution_values_from_ini(comskip_ini_path)
             if initial_solution_values_existing:
                 logger.info(f"Initial solution values from {comskip_ini_path}: {initial_solution_values_existing}")
                 initial_solution_values.append(initial_solution_values_existing)
 
-    initial_solutions = [item for sublist in
-                         map(lambda s: generate_initial_solutions(genes, s), initial_solution_values) for item in
-                         sublist]
+    initial_solutions = [
+        item
+        for sublist in map(lambda s: generate_initial_solutions(genes, s), initial_solution_values)
+        for item in sublist
+    ]
 
     for s in initial_solutions:
         logger.info("Initial solution : {solution}".format(solution=solution_repl(genes, s)))
@@ -1094,7 +1475,9 @@ def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip
     convergence_gauge = progress.gauge("CONV")
     convergence_gauge.renderer = lambda v: f"{v:.2f}"
 
-    stable_gen_first_idx: int = ceil(num_generations / 4)  # perform at least these many generations before considering stable
+    stable_gen_first_idx: int = ceil(
+        num_generations / 4
+    )  # perform at least these many generations before considering stable
     stable_gen_count: int = ceil(num_generations / 10)  # consider the same fitness for these many generations stable
 
     def gen_callback(ga_instance: pygad.GA):
@@ -1108,11 +1491,17 @@ def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip
 
         if ga_instance.best_solutions:
             write_ini_from_solution(
-                gad_state_ini_filename, genes, ga_instance.best_solutions[-1],
-                write_complete_config=True, comskip_defaults=comskip_defaults
+                gad_state_ini_filename,
+                genes,
+                ga_instance.best_solutions[-1],
+                write_complete_config=True,
+                comskip_defaults=comskip_defaults,
             )
 
-        if len(best_fitness) > (stable_gen_first_idx + stable_gen_count) and len(set(best_fitness[-stable_gen_count:])) == 1:
+        if (
+            len(best_fitness) > (stable_gen_first_idx + stable_gen_count)
+            and len(set(best_fitness[-stable_gen_count:])) == 1
+        ):
             logger.info("Stable fitness %s at generation %d", best_fitness[-1], ga_instance.generations_completed)
             if not disable_plateau_stop:
                 logger.info("Stopping genetic search due to fitness plateau")
@@ -1122,10 +1511,10 @@ def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip
 
     try:
         ga_in: dict[str, Any] = dict()
-        with open(gad_state_filename, 'rb') as file:
+        with open(gad_state_filename, "rb") as file:
             ga_in = cloudpickle.load(file)
-        num_generations = max(1, num_generations - int(ga_in.get('generations_completed', 0)))
-        initial_solutions = ga_in.get('population', initial_solutions)
+        num_generations = max(1, num_generations - int(ga_in.get("generations_completed", 0)))
+        initial_solutions = ga_in.get("population", initial_solutions)
         logging.info("Resuming from %s, %d generations left", gad_state_filename, num_generations)
     except FileNotFoundError:
         pass
@@ -1137,40 +1526,43 @@ def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip
     additional_solutions_needed = max(0, sol_per_pop - len(initial_solutions))
     if additional_solutions_needed > 0:
         # Generate additional random solutions
-        ga_temp = pygad.GA(num_generations=num_generations,
-                           num_parents_mating=ceil(additional_solutions_needed / 2),
-                           fitness_func=fitness_func,
-                           sol_per_pop=additional_solutions_needed,
-                           num_genes=len(genes),
-                           gene_space=gene_space.copy(),
-                           gene_type=gene_type.copy(),
-                           suppress_warnings=True,
-                           )
+        ga_temp = pygad.GA(
+            num_generations=num_generations,
+            num_parents_mating=ceil(additional_solutions_needed / 2),
+            fitness_func=fitness_func,
+            sol_per_pop=additional_solutions_needed,
+            num_genes=len(genes),
+            gene_space=gene_space.copy(),
+            gene_type=gene_type.copy(),
+            suppress_warnings=True,
+        )
         additional_solutions = ga_temp.initial_population
 
         # Concatenate the initial and additional solutions
         initial_population = [numpy.array(sol, additional_solutions[0].dtype) for sol in initial_solutions] + list(
-            additional_solutions)
+            additional_solutions
+        )
     else:
         initial_population = initial_solutions
 
     # https://pygad.readthedocs.io/en/latest/README_pygad_ReadTheDocs.html#pygad-ga-class
-    ga_instance = pygad.GA(num_generations=num_generations,
-                           num_parents_mating=num_parents_mating,
-                           fitness_func=fitness_func,
-                           sol_per_pop=sol_per_pop,
-                           initial_population=initial_population,
-                           num_genes=len(genes),
-                           gene_space=gene_space,
-                           gene_type=gene_type,
-                           mutation_type="adaptive",
-                           mutation_percent_genes=[25, 12],
-                           parent_selection_type="sss",
-                           keep_elitism=keep_elitism,
-                           save_best_solutions=True,  # 2024-03-05 results are better with False
-                           suppress_warnings=True,
-                           on_generation=gen_callback,
-                           )
+    ga_instance = pygad.GA(
+        num_generations=num_generations,
+        num_parents_mating=num_parents_mating,
+        fitness_func=fitness_func,
+        sol_per_pop=sol_per_pop,
+        initial_population=initial_population,
+        num_genes=len(genes),
+        gene_space=gene_space,
+        gene_type=gene_type,
+        mutation_type="adaptive",
+        mutation_percent_genes=[25, 12],
+        parent_selection_type="sss",
+        keep_elitism=keep_elitism,
+        save_best_solutions=True,  # 2024-03-05 results are better with False
+        suppress_warnings=True,
+        on_generation=gen_callback,
+    )
 
     # restore state
     for attr_name in filter(lambda e: e in ga_in, GA_INSTANCE_ATTR_SAVE):
@@ -1182,14 +1574,17 @@ def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip
         ga_instance.best_solutions.pop()
 
     ga_instance.run()
-    solution, solution_fitness, solution_idx = ga_instance.best_solution(pop_fitness=ga_instance.last_generation_fitness)
+    solution, solution_fitness, solution_idx = ga_instance.best_solution(
+        pop_fitness=ga_instance.last_generation_fitness
+    )
 
-    logger.info(
-        "Parameters of the best solution : {solution}".format(solution=solution_repl(genes, solution)))
-    logger.info("Fitness value of the best solution = {solution_fitness}".format(
-        solution_fitness=solution_fitness))
-    logger.debug("Best solutions = {best}\n   fitness = {fitness}".format(best=ga_instance.best_solutions,
-                                                                          fitness=ga_instance.best_solutions_fitness))
+    logger.info("Parameters of the best solution : {solution}".format(solution=solution_repl(genes, solution)))
+    logger.info("Fitness value of the best solution = {solution_fitness}".format(solution_fitness=solution_fitness))
+    logger.debug(
+        "Best solutions = {best}\n   fitness = {fitness}".format(
+            best=ga_instance.best_solutions, fitness=ga_instance.best_solutions_fitness
+        )
+    )
     logger.info("Best fitness reached at generation %d", ga_instance.best_solution_generation)
 
     solution = solution.copy()
@@ -1206,8 +1601,9 @@ def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip
         if len(val) > 1:
             config_default = comskip_defaults.get(config[0], config[1], fallback=None)
             logger.info(f"{config} did not contribute to fitness: {val} (default {config_default})")
-            if (config_default is None or config_default in val or
-                    config_default == str(genes[idx].default_value)) and genes[idx].exclude_if_default:
+            if (
+                config_default is None or config_default in val or config_default == str(genes[idx].default_value)
+            ) and genes[idx].exclude_if_default:
                 logger.info(f"{config} removing because the default value is part of the solution space")
                 solution[idx] = None
             if isinstance(genes[idx].space, list) and len(genes[idx].space) == len(val):
@@ -1216,18 +1612,17 @@ def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip
         else:
             logger.info(f"{config} DID contribute to fitness: {val}")
 
-    logger.info(
-        "Parameters of the adjusted solution : {solution}".format(solution=solution_repl(genes, solution)))
+    logger.info("Parameters of the adjusted solution : {solution}".format(solution=solution_repl(genes, solution)))
 
-    pending_path = os.path.join(season_dir, '.comtune-pending')
-    with open(pending_path, 'w'):
+    pending_path = os.path.join(season_dir, ".comtune-pending")
+    with open(pending_path, "w"):
         pass
-    write_ini_from_solution(target_comskip_ini, genes, solution,
-                            comskip_defaults=comskip_defaults,
-                            write_complete_config=True)
+    write_ini_from_solution(
+        target_comskip_ini, genes, solution, comskip_defaults=comskip_defaults, write_complete_config=True
+    )
 
     if fitness_json_path and os.path.exists(fitness_json_path):
-        shutil.move(fitness_json_path, os.path.join(season_dir, 'fitness.json'))
+        shutil.move(fitness_json_path, os.path.join(season_dir, "fitness.json"))
 
     if os.path.isfile(gad_state_filename):
         os.remove(gad_state_filename)
@@ -1249,7 +1644,7 @@ def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip
             try:
                 os.remove(pending_path)
             except OSError:
-                logger.exception('Could not mark %s as completed', season_dir)
+                logger.exception("Could not mark %s as completed", season_dir)
                 return_code.callback(255)
 
     def worker_error(e):
@@ -1257,13 +1652,13 @@ def _tune_show_ga(season_dir, process_pool, files, workdir, return_code, comskip
         worker_done(255)
 
     for filepath in files:
-        process_pool.apply_async(common.pool_apply_wrapper(comchap), (filepath, filepath),
-                                 {'force': True,
-                                  'delete_edl': False,
-                                  'backup_edl': True,
-                                  'workdir': workdir},
-                                 callback=worker_done,
-                                 error_callback=worker_error)
+        process_pool.apply_async(
+            common.pool_apply_wrapper(comchap),
+            (filepath, filepath),
+            {"force": True, "delete_edl": False, "backup_edl": True, "workdir": workdir},
+            callback=worker_done,
+            error_callback=worker_error,
+        )
 
 
 def comtune_cli(argv) -> int:
@@ -1277,21 +1672,36 @@ def comtune_cli(argv) -> int:
     expensive_genes = False
     disable_plateau_stop = False
     check_compute = True
-    time_limit = int(config.get_global_config_time_seconds('background_limits', 'time_limit'))
+    time_limit = int(config.get_global_config_time_seconds("background_limits", "time_limit"))
 
-    processes = config.get_global_config_int('background_limits', 'processes',
-                                             fallback=max(1, int(common.core_count() / 2) - 1))
-    csv_processes = max(1, common.core_count()*3)
+    processes = config.get_global_config_int(
+        "background_limits", "processes", fallback=max(1, int(common.core_count() / 2) - 1)
+    )
+    csv_processes = max(1, common.core_count() * 3)
 
     try:
-        opts, args = getopt.getopt(list(argv), "hfnep:t:",
-                                   ["help", "verbose", "work-dir=", "force", "dry-run", "processes=", "time-limit=",
-                                    "expensive", "no-curses", "csv-processes=", "disable-plateau-stop"])
+        opts, args = getopt.getopt(
+            list(argv),
+            "hfnep:t:",
+            [
+                "help",
+                "verbose",
+                "work-dir=",
+                "force",
+                "dry-run",
+                "processes=",
+                "time-limit=",
+                "expensive",
+                "no-curses",
+                "csv-processes=",
+                "disable-plateau-stop",
+            ],
+        )
     except getopt.GetoptError:
         usage()
         return 255
     for opt, arg in opts:
-        if opt in ['-h', '--help']:
+        if opt in ["-h", "--help"]:
             usage()
             return 255
         elif opt == "--verbose":
@@ -1331,15 +1741,36 @@ def comtune_cli(argv) -> int:
     if not args:
         args = common.get_media_paths()
 
-    return common.cli_wrapper(comtune_cli_run, media_paths=args, verbose=verbose, workdir=workdir, force=force,
-                       dry_run=dry_run, expensive_genes=expensive_genes, check_compute=check_compute,
-                       time_limit=time_limit, processes=processes, csv_processes=csv_processes, no_curses=no_curses,
-                       disable_plateau_stop=disable_plateau_stop)
+    return common.cli_wrapper(
+        comtune_cli_run,
+        media_paths=args,
+        verbose=verbose,
+        workdir=workdir,
+        force=force,
+        dry_run=dry_run,
+        expensive_genes=expensive_genes,
+        check_compute=check_compute,
+        time_limit=time_limit,
+        processes=processes,
+        csv_processes=csv_processes,
+        no_curses=no_curses,
+        disable_plateau_stop=disable_plateau_stop,
+    )
 
 
-def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, dry_run: bool, expensive_genes: bool,
-                    check_compute: bool, time_limit: int, processes: int, csv_processes=None,
-                    disable_plateau_stop=False) -> int:
+def comtune_cli_run(
+    media_paths: list[str],
+    verbose: bool,
+    workdir,
+    force: int,
+    dry_run: bool,
+    expensive_genes: bool,
+    check_compute: bool,
+    time_limit: int,
+    processes: int,
+    csv_processes=None,
+    disable_plateau_stop=False,
+) -> int:
     logger.debug("work_dir is %s, processes is %s", workdir, processes)
 
     time_start = time.time()
@@ -1362,13 +1793,13 @@ def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, 
         elif not common.is_from_dvr(common.find_input_info(f)):
             logger.info("Skipping %s because it does not look like a DVR", f)
         else:
-            process_pool.apply_async(common.pool_apply_wrapper(comtune), (f,),
-                                     {'verbose': verbose,
-                                      'workdir': workdir,
-                                      'force': force,
-                                      'dry_run': dry_run},
-                                     callback=return_code.callback,
-                                     error_callback=worker_error)
+            process_pool.apply_async(
+                common.pool_apply_wrapper(comtune),
+                (f,),
+                {"verbose": verbose, "workdir": workdir, "force": force, "dry_run": dry_run},
+                callback=return_code.callback,
+                error_callback=worker_error,
+            )
 
     def should_stop() -> bool:
         if time_start is not None:
@@ -1376,7 +1807,8 @@ def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, 
             time_progress.progress(ceil(duration))
             if 0 < time_limit < duration:
                 logger.info(
-                    f"Exiting normally after processing {common.s_to_ts(int(duration))}, limit of {common.s_to_ts(time_limit)} reached")
+                    f"Exiting normally after processing {common.s_to_ts(int(duration))}, limit of {common.s_to_ts(time_limit)} reached"
+                )
                 return True
 
         if check_compute and common.should_stop_processing():
@@ -1409,12 +1841,21 @@ def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, 
                             if is_tuned(season_dir, workdir) and force == 0:
                                 logger.info("%s already tuned, use --force to force tuning", season_dir)
                             else:
-                                tune_show(season_dir=season_dir, process_pool=process_pool, files=video_files,
-                                          workdir=workdir,
-                                          dry_run=dry_run, force=force, expensive_genes=expensive_genes,
-                                          check_compute=check_compute, processes=processes, experimental=False,
-                                          return_code=return_code, csv_processes=csv_processes,
-                                          disable_plateau_stop=disable_plateau_stop)
+                                tune_show(
+                                    season_dir=season_dir,
+                                    process_pool=process_pool,
+                                    files=video_files,
+                                    workdir=workdir,
+                                    dry_run=dry_run,
+                                    force=force,
+                                    expensive_genes=expensive_genes,
+                                    check_compute=check_compute,
+                                    processes=processes,
+                                    experimental=False,
+                                    return_code=return_code,
+                                    csv_processes=csv_processes,
+                                    disable_plateau_stop=disable_plateau_stop,
+                                )
                         except KeyboardInterrupt as e:
                             raise e
                         except Exception as e:
@@ -1445,5 +1886,5 @@ def comtune_cli_run(media_paths: list[str], verbose: bool, workdir, force: int, 
     return return_code.code()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(comtune_cli(sys.argv[1:]))

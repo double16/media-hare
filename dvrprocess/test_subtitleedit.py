@@ -4,8 +4,8 @@ import shutil
 import tempfile
 import unittest
 
-from common import tools, constants
-from profanity_filter import words_in_dictionary_pct, WORD_FOUND_PCT_THRESHOLD
+from common import constants, tools
+from profanity_filter import WORD_FOUND_PCT_THRESHOLD, words_in_dictionary_pct
 
 
 class SubtitleEditTest(unittest.TestCase):
@@ -20,44 +20,48 @@ class SubtitleEditTest(unittest.TestCase):
 
     def _check_tools(self):
         if not self.subtitle_edit_present:
-            self.skipTest('subtitle-edit not available')
+            self.skipTest("subtitle-edit not available")
 
     def _assert_word_pct_threshold(self, fixture_filename: str):
         self._check_tools()
-        with tempfile.NamedTemporaryFile(mode='wb', suffix=os.path.splitext(fixture_filename)[1]) as dest:
+        with tempfile.NamedTemporaryFile(mode="wb", suffix=os.path.splitext(fixture_filename)[1]) as dest:
             dest.file.close()
-            source_subtitle_filename = os.path.abspath(os.path.join(os.path.dirname(__file__), f'../fixtures/{fixture_filename}'))
+            source_subtitle_filename = os.path.abspath(
+                os.path.join(os.path.dirname(__file__), f"../fixtures/{fixture_filename}")
+            )
             subtitle_filename = dest.name
             shutil.copy(source_subtitle_filename, subtitle_filename)
-            self.assertTrue(os.stat(subtitle_filename).st_size > 0, 'copy to temp file failed')
-            srt_filename = os.path.splitext(subtitle_filename)[0] + '.srt'
+            self.assertTrue(os.stat(subtitle_filename).st_size > 0, "copy to temp file failed")
+            srt_filename = os.path.splitext(subtitle_filename)[0] + ".srt"
             tools.subtitle_edit.run([subtitle_filename], check=True)
 
             self.assertTrue(os.access(srt_filename, os.R_OK), "SRT not generated from OCR")
 
             word_found_pct = words_in_dictionary_pct(srt_filename, constants.LANGUAGE_ENGLISH, 120)
-            self.assertTrue(word_found_pct >= WORD_FOUND_PCT_THRESHOLD - 10,
-                            f"OCR text appears to be incorrect, {word_found_pct}% words found in English dictionary")
+            self.assertTrue(
+                word_found_pct >= WORD_FOUND_PCT_THRESHOLD - 10,
+                f"OCR text appears to be incorrect, {word_found_pct}% words found in English dictionary",
+            )
 
     def test_dvd_subtitle1(self):
-        self._assert_word_pct_threshold('dvd_subtitle1.vob')
+        self._assert_word_pct_threshold("dvd_subtitle1.vob")
 
     def test_dvd_subtitle2(self):
-        self._assert_word_pct_threshold('dvd_subtitle2.vob')
+        self._assert_word_pct_threshold("dvd_subtitle2.vob")
 
     def test_dvd_subtitle3(self):
-        self._assert_word_pct_threshold('dvd_subtitle3.vob')
+        self._assert_word_pct_threshold("dvd_subtitle3.vob")
 
     def test_dvd_subtitle4(self):
-        self._assert_word_pct_threshold('dvd_subtitle4.vob')
+        self._assert_word_pct_threshold("dvd_subtitle4.vob")
 
     def test_bluray_subtitle1(self):
-        self._assert_word_pct_threshold('bluray_subtitle1.sup')
+        self._assert_word_pct_threshold("bluray_subtitle1.sup")
 
     def test_bluray_subtitle2(self):
-        self._assert_word_pct_threshold('bluray_subtitle2.sup')
+        self._assert_word_pct_threshold("bluray_subtitle2.sup")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     logging.getLogger().setLevel(logging.DEBUG)
     unittest.main()

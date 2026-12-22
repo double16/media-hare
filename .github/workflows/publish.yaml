@@ -32,11 +32,21 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-          cache: 'pip'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          cache-local-path: .uv-cache
+          cache-dependency-glob: |
+            requirements.txt
+            dev_requirements.txt
 
       - uses: actions/setup-java@v6
         with:
@@ -46,6 +56,11 @@ jobs:
       - name: Install dependencies
         run:  sudo apt-get update ; sudo apt-get install -y hunspell libhunspell-dev hunspell-en-us ffmpeg
 
+      - name: Install Python dependencies
+        run: |
+          uv venv --python 3.12
+          uv pip install -r requirements.txt -r dev_requirements.txt
+
       - name: Cache LanguageTool
         uses: actions/cache@v6
         with:
@@ -53,18 +68,21 @@ jobs:
           key: ${{ runner.os }}-languagetool-6.6
 
       - name: Lint with Ruff
-        run: |
-          pip install ruff
-          ruff check --output-format=github .
-        continue-on-error: true
+        run: uv run --no-project ruff check --output-format=github .
 
-      - name: test
+      - name: Check formatting with Ruff
+        run: uv run --no-project ruff format --check .
+
+      - name: Test with coverage
         run: |
-          pip install -r requirements.txt
-          pip install -r dev_requirements.txt
-          python3 -c "import language_tool_python; tool = language_tool_python.LanguageTool('en-US', language_tool_download_version='6.6')"
-          cd dvrprocess
-          pytest . --junitxml=../junit/test-results.xml --cov --cov-branch --cov-report=xml:../coverage.xml --cov-report=html:../htmlcov --cov-report=term-missing
+          uv run --no-project python -c "import language_tool_python; tool = language_tool_python.LanguageTool('en-US', language_tool_download_version='6.6')"
+          .github/scripts/run-python-coverage.sh --junitxml="$PWD/junit/test-results.xml"
+
+      - name: Check coverage of changed Python source
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: uv run --no-project python .github/scripts/check-python-coverage-floor.py coverage.json --changed-from "$BASE_SHA"
 
       - name: Upload pytest test results
         uses: actions/upload-artifact@v7
@@ -73,6 +91,7 @@ jobs:
           path: |
             junit/test-results.xml
             coverage.xml
+            coverage.json
             htmlcov
         # Use always() to always run this step to publish test results when there are test failures
         if: ${{ always() }}

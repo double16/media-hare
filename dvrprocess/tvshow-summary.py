@@ -12,12 +12,11 @@ import time
 import xml.etree.ElementTree as ET
 from typing import Union
 
+import common
 import imdb
 import requests
-from imdb import IMDbDataAccessError
-
-import common
 from common import config
+from imdb import IMDbDataAccessError
 
 #
 # Produce a structure from the API:
@@ -29,7 +28,8 @@ ia: Union[imdb.IMDb, None] = None
 
 
 def usage():
-    print(f"""
+    print(
+        f"""
 Produce two reports on TV episodes. One is a CSV of episode data such as length, codecs, bit rate, etc. The second is
 a report of missing episodes and seasons.
 
@@ -43,28 +43,36 @@ Usage: {sys.argv[0]} -u http://127.0.0.1:32400 -e episodes.csv -c completion.csv
     Location of the completion CSV output file.
 -t, --cache_dir=
     Cache directory for IMDb data.
-""", file=sys.stderr)
+""",
+        file=sys.stderr,
+    )
 
 
 def read_from_api(plex_url, limit=None):
     result = {}
-    sections_response = requests.get(f'{plex_url}/library/sections')
+    sections_response = requests.get(f"{plex_url}/library/sections")
     sections = list(
-        filter(lambda el: el.tag == 'Directory' and el.attrib['type'] == 'show' and 'DVR' not in el.attrib['title'],
-               ET.fromstring(sections_response.text)))
+        filter(
+            lambda el: el.tag == "Directory" and el.attrib["type"] == "show" and "DVR" not in el.attrib["title"],
+            ET.fromstring(sections_response.text),
+        )
+    )
 
     for section in sections:
-        section_response = requests.get(
-            f'{plex_url}/library/sections/{section.attrib["key"]}/all')
-        shows = list(filter(lambda el: el.tag ==
-                                       'Directory' and el.attrib['type'] == 'show',
-                            ET.fromstring(section_response.text)))
+        section_response = requests.get(f'{plex_url}/library/sections/{section.attrib["key"]}/all')
+        shows = list(
+            filter(
+                lambda el: el.tag == "Directory" and el.attrib["type"] == "show", ET.fromstring(section_response.text)
+            )
+        )
         for show in shows:
-            show_response = requests.get(
-                f'{plex_url}{show.attrib["key"].replace("/children", "/allLeaves")}')
-            episodes = list(filter(
-                lambda el: el.tag == 'Video' and el.attrib['type'] == 'episode' and 'index' in el.attrib,
-                ET.fromstring(show_response.text)))
+            show_response = requests.get(f'{plex_url}{show.attrib["key"].replace("/children", "/allLeaves")}')
+            episodes = list(
+                filter(
+                    lambda el: el.tag == "Video" and el.attrib["type"] == "episode" and "index" in el.attrib,
+                    ET.fromstring(show_response.text),
+                )
+            )
             episode_list = []
             for episode in episodes:
                 episode_num = int(episode.attrib["index"])
@@ -80,18 +88,29 @@ def read_from_api(plex_url, limit=None):
                 bitrate = "?"
                 framerate = "?"
                 file_size = "?"
-                for media in list(filter(lambda el: el.tag == 'Media', episode)):
+                for media in list(filter(lambda el: el.tag == "Media", episode)):
                     video_codec = media.attrib.get("videoCodec", "?")
                     audio_codec = media.attrib.get("audioCodec", "?")
                     video_resolution = media.attrib.get("videoResolution", "?")
                     framerate = common.frame_rate_from_s(media.attrib.get("videoFrameRate"))
                     bitrate = media.attrib.get("bitrate", "?")
-                    for part in list(filter(lambda el: el.tag == 'Part', media)):
+                    for part in list(filter(lambda el: el.tag == "Part", media)):
                         file_size = int(part.attrib.get("size", "0"))
 
-                t = (section.attrib["title"], show.attrib["title"], show.attrib.get("year"),
-                     season, episode_num, duration, video_codec, audio_codec,
-                     video_resolution, bitrate, framerate, file_size)
+                t = (
+                    section.attrib["title"],
+                    show.attrib["title"],
+                    show.attrib.get("year"),
+                    season,
+                    episode_num,
+                    duration,
+                    video_codec,
+                    audio_codec,
+                    video_resolution,
+                    bitrate,
+                    framerate,
+                    file_size,
+                )
                 episode_list.append(t)
 
             if len(episode_list) > 0:
@@ -115,12 +134,14 @@ def episode_human_sort(seq):
 # Print a CSV of all shows, all episodes
 def print_episode_csv(shows, fileno=sys.stdout):
     fileno.write(
-        '"Show","Section","Year","Season","Episode","Length","Video Codec","Audio Codec","Resolution","Frame Rate","Bit Rate","Size"\n')
+        '"Show","Section","Year","Season","Episode","Length","Video Codec","Audio Codec","Resolution","Frame Rate","Bit Rate","Size"\n'
+    )
     for show in episode_human_sort(shows.values()):
         for episode in show:
             fileno.write(
                 f'"{episode[1]}","{episode[0]}","{episode[2]}","{episode[3]}","{episode[4]}",{episode[5]}'
-                f',"{episode[6]}","{episode[7]}","{episode[8]}","{episode[10]}",{episode[9]},{episode[11]}\n')
+                f',"{episode[6]}","{episode[7]}","{episode[8]}","{episode[10]}",{episode[9]},{episode[11]}\n'
+            )
 
 
 def format_season(season):
@@ -133,7 +154,7 @@ def format_episode(season, episode):
 
 def hash_str_sha256(array):
     str_array = list(filter(lambda e: e is not None, array))
-    return hashlib.sha256(','.join(str_array).encode('utf-8')).hexdigest()
+    return hashlib.sha256(",".join(str_array).encode("utf-8")).hexdigest()
 
 
 def read_cached_json(cache_dir, cache_filename, consider_expiry=True):
@@ -147,19 +168,22 @@ def read_cached_json(cache_dir, cache_filename, consider_expiry=True):
     seconds_in_day = 86400
     expiry_days = 30
     expiry_span_days = 2
-    if (('year' in cached_data)
-            and int(cached_data['year']) > 1900
-            and 'expected' in cached_data
-            and len(cached_data['expected'].get('seasons', [])) > 0):
-        last_year = int(cached_data['year']) + int(max(cached_data['expected']['seasons']))
+    if (
+        ("year" in cached_data)
+        and int(cached_data["year"]) > 1900
+        and "expected" in cached_data
+        and len(cached_data["expected"].get("seasons", [])) > 0
+    ):
+        last_year = int(cached_data["year"]) + int(max(cached_data["expected"]["seasons"]))
         if last_year < (datetime.datetime.now().date().year - 2):
             expiry_days = 180
             expiry_span_days = 60
 
     # print(f"INFO: expiry days {expiry_days}, expiry span {expiry_span_days}")
     if (time.time() - os.path.getmtime(cache_file)) > (
-            expiry_days * seconds_in_day + random.randint(-expiry_span_days * seconds_in_day,
-                                                          expiry_span_days * seconds_in_day)):
+        expiry_days * seconds_in_day
+        + random.randint(-expiry_span_days * seconds_in_day, expiry_span_days * seconds_in_day)
+    ):
         return None
 
     return cached_data
@@ -183,7 +207,7 @@ def imdb_get_movie_id(show, cache_dir: str):
     filename = f"show-{hash_str_sha256([name, year])}.json"
     cached_data = read_cached_json(cache_dir, filename)
     if cached_data:
-        return cached_data.get('imdb_id')
+        return cached_data.get("imdb_id")
 
     if year:
         search_text = f"{name} ({year})"
@@ -196,9 +220,9 @@ def imdb_get_movie_id(show, cache_dir: str):
     else:
         movie_id = results[0].movieID
     cached_data = {
-        'imdb_id': movie_id,
-        'name': name,
-        'year': year,
+        "imdb_id": movie_id,
+        "name": name,
+        "year": year,
     }
     write_cached_json(cache_dir, filename, cached_data)
 
@@ -221,8 +245,8 @@ def infer_show_stats(show):
         seasons.append(x)
         episodes[str(x)] = episode_list
 
-    result['seasons'] = seasons
-    result['episodes'] = episodes
+    result["seasons"] = seasons
+    result["episodes"] = episodes
     return result
 
 
@@ -234,41 +258,42 @@ def get_show_stats(show, cache_dir):
     year = show[0][2]
     filename = f"episodes-{hash_str_sha256([name, year])}.json"
     cached_data = read_cached_json(cache_dir, filename)
-    if cached_data and 'expected' in cached_data:
-        return cached_data['expected']
+    if cached_data and "expected" in cached_data:
+        return cached_data["expected"]
 
     try:
         imdb_id = imdb_get_movie_id(show, cache_dir)
         # print(f"INFO: imdb_id = {imdb_id}")
 
         cached_data = {
-            'imdb_id': imdb_id,
-            'name': name,
-            'year': year,
+            "imdb_id": imdb_id,
+            "name": name,
+            "year": year,
         }
         if not imdb_id:
-            cached_data['expected'] = infer_show_stats(show)
+            cached_data["expected"] = infer_show_stats(show)
         else:
-            movie = ia.get_movie(imdb_id, ('main', 'plot', 'episodes')) if ia else None
-            if movie and 'episodes' in movie:
+            movie = ia.get_movie(imdb_id, ("main", "plot", "episodes")) if ia else None
+            if movie and "episodes" in movie:
                 # Remove seasons less than 0. Not sure what "-1" indicates.
-                cached_data['expected'] = {
-                    'seasons': sorted(list(filter(lambda e: int(e) >= 0, movie['episodes'].keys()))),
-                    'episodes': {},
+                cached_data["expected"] = {
+                    "seasons": sorted(list(filter(lambda e: int(e) >= 0, movie["episodes"].keys()))),
+                    "episodes": {},
                 }
-                for season_num in movie['episodes'].keys():
-                    cached_data['expected']['episodes'][str(season_num)] = sorted(
-                        list(filter(lambda e: int(e) > 0, movie['episodes'][season_num].keys())))
+                for season_num in movie["episodes"].keys():
+                    cached_data["expected"]["episodes"][str(season_num)] = sorted(
+                        list(filter(lambda e: int(e) > 0, movie["episodes"][season_num].keys()))
+                    )
             else:
-                cached_data['expected'] = infer_show_stats(show)
+                cached_data["expected"] = infer_show_stats(show)
 
         write_cached_json(cache_dir, filename, cached_data)
-        return cached_data['expected']
+        return cached_data["expected"]
     except IMDbDataAccessError:
         # If expired cached data is available, return it
         cached_data = read_cached_json(cache_dir, filename, False)
-        if cached_data and 'expected' in cached_data:
-            return cached_data['expected']
+        if cached_data and "expected" in cached_data:
+            return cached_data["expected"]
         else:
             return infer_show_stats(show)
 
@@ -292,21 +317,20 @@ def completion(show, cache_dir):
     missing = []
     expected_total = 0
     existing_total = 0
-    for s in show_stats['seasons']:
+    for s in show_stats["seasons"]:
         s_str = format_season(s)
         if s_str not in existing:
-            expected_total += len(show_stats['episodes'][str(s)])
+            expected_total += len(show_stats["episodes"][str(s)])
             s_previous_str = format_season(s - 1)
             if s > 1 and len(missing) > 0 and missing[-1].endswith(s_previous_str):
                 if missing[-1] == s_previous_str:
                     missing[-1] = s_previous_str + "-" + s_str
                 else:
-                    missing[-1] = missing[-1].replace(
-                        s_previous_str, s_str)
+                    missing[-1] = missing[-1].replace(s_previous_str, s_str)
             else:
                 missing.append(s_str)
         else:
-            for e in show_stats['episodes'][str(s)]:
+            for e in show_stats["episodes"][str(s)]:
                 expected_total += 1
                 e_str = format_episode(s, e)
                 e_previous_str = format_episode(s, e - 1)
@@ -334,15 +358,14 @@ def print_completion_csv(shows, file_no=sys.stdout, cache_dir=None):
     # require year
     for show in episode_human_sort(list(filter(lambda e: e[0][2], shows.values()))):
         c = completion(show, cache_dir)
-        file_no.write(
-            f'"{show[0][1]} ({show[0][2]})","{show[0][0]}","{c[0]}%","{",".join(c[1])}"\n')
+        file_no.write(f'"{show[0][1]} ({show[0][2]})","{show[0][0]}","{c[0]}%","{",".join(c[1])}"\n')
 
 
 def tvshow_summary_cli(argv) -> int:
     plex_url = common.get_plex_url()
-    episode_csv = ''
-    completion_csv = ''
-    cache_dir = os.path.join(config.get_work_dir(), 'tvshow-summary')
+    episode_csv = ""
+    completion_csv = ""
+    cache_dir = os.path.join(config.get_work_dir(), "tvshow-summary")
 
     try:
         opts, args = getopt.getopt(argv, "hu:e:c:t:", ["url=", "episodes=", "completion=", "cache_dir="])
@@ -350,7 +373,7 @@ def tvshow_summary_cli(argv) -> int:
         usage()
         return 2
     for opt, arg in opts:
-        if opt == '-h':
+        if opt == "-h":
             usage()
             return 2
         elif opt in ("-u", "--url"):
@@ -385,6 +408,6 @@ def tvshow_summary_cli(argv) -> int:
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     common.setup_cli(level=logging.ERROR)
     sys.exit(tvshow_summary_cli(sys.argv[1:]))

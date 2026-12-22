@@ -5,8 +5,7 @@ import subprocess
 from enum import Enum
 from typing import Union
 
-from . import get_video_width, get_video_height
-from . import tools, constants
+from . import constants, get_video_height, get_video_width, tools
 
 logger = logging.getLogger(__name__)
 
@@ -23,13 +22,14 @@ class CropFrameOperation(Enum):
 HD_RESOLUTIONS = [(1280, 720), (1280, 1080), (1440, 1080), (1920, 1080), (3840, 2160), (7680, 4320)]
 CROP_FRAME_RESOLUTIONS = {
     CropFrameOperation.NTSC: [(640, 480), (704, 480), (720, 480)] + HD_RESOLUTIONS,
-    CropFrameOperation.PAL: [(544, 576), (704, 576), (720, 576)] + HD_RESOLUTIONS
+    CropFrameOperation.PAL: [(544, 576), (704, 576), (720, 576)] + HD_RESOLUTIONS,
 }
-_CROP_DETECT_REGEX = re.compile(r't:([0-9.]+)\s+(crop=[0-9]+:[0-9]+:[0-9]+:[0-9]+)\b')
+_CROP_DETECT_REGEX = re.compile(r"t:([0-9.]+)\s+(crop=[0-9]+:[0-9]+:[0-9]+:[0-9]+)\b")
 
 
-def find_crop_frame_filter(crop_frame_op: CropFrameOperation, input_info: dict, frame_rate,
-                           crop_frame_fixed: Union[str, None] = None) -> Union[None, str]:
+def find_crop_frame_filter(
+    crop_frame_op: CropFrameOperation, input_info: dict, frame_rate, crop_frame_fixed: Union[str, None] = None
+) -> Union[None, str]:
     """
     Find crop frame dimensions
     cropdetect output (ffmpeg v4, v5) looks like:
@@ -39,18 +39,18 @@ def find_crop_frame_filter(crop_frame_op: CropFrameOperation, input_info: dict, 
     if crop_frame_op == CropFrameOperation.NONE:
         return None
     if crop_frame_op == CropFrameOperation.FIXED and crop_frame_fixed:
-        if crop_frame_fixed.count(':') > 1:
+        if crop_frame_fixed.count(":") > 1:
             return crop_frame_fixed
 
     crop_frame_filter = None
 
     width = get_video_width(input_info)
     height = get_video_height(input_info)
-    duration = float(input_info['format']['duration'])
+    duration = float(input_info["format"]["duration"])
     filename = input_info.get(constants.K_FORMAT, {}).get("filename")
 
     if crop_frame_op == CropFrameOperation.FIXED and crop_frame_fixed:
-        crop_frame_fixed_parts = list(map(int, crop_frame_fixed.split(':')))
+        crop_frame_fixed_parts = list(map(int, crop_frame_fixed.split(":")))
         final_width = min(width, crop_frame_fixed_parts[0])
         final_height = min(height, crop_frame_fixed_parts[1])
         if final_width == width and final_height == height:
@@ -72,11 +72,21 @@ def find_crop_frame_filter(crop_frame_op: CropFrameOperation, input_info: dict, 
 
     logger.info("Running crop frame detection")
     crop_frame_rect_histo = {}
-    crop_detect_command = ['-hide_banner', '-skip_frame', 'nointra', '-i', filename,
-                           '-vf', f'cropdetect=limit=0.15:reset={math.ceil(eval(frame_rate) * 3)}',
-                           '-f', 'null', '/dev/null']
-    crop_detect_process = tools.ffmpeg.Popen(crop_detect_command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                                             universal_newlines=True)
+    crop_detect_command = [
+        "-hide_banner",
+        "-skip_frame",
+        "nointra",
+        "-i",
+        filename,
+        "-vf",
+        f"cropdetect=limit=0.15:reset={math.ceil(eval(frame_rate) * 3)}",
+        "-f",
+        "null",
+        "/dev/null",
+    ]
+    crop_detect_process = tools.ffmpeg.Popen(
+        crop_detect_command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, universal_newlines=True
+    )
     crop_line_last_t = None
     crop_line_last_filter = None
     for line in crop_detect_process.stderr:
@@ -86,9 +96,9 @@ def find_crop_frame_filter(crop_frame_op: CropFrameOperation, input_info: dict, 
             crop_line_this_filter = m.group(2)
             if crop_line_last_t is not None:
                 if crop_line_this_filter == crop_line_last_filter:
-                    crop_frame_rect_histo[crop_line_this_filter] = crop_frame_rect_histo.get(crop_line_this_filter,
-                                                                                             0) + (
-                                                                           crop_line_this_t - crop_line_last_t)
+                    crop_frame_rect_histo[crop_line_this_filter] = crop_frame_rect_histo.get(
+                        crop_line_this_filter, 0
+                    ) + (crop_line_this_t - crop_line_last_t)
             crop_line_last_t = crop_line_this_t
             crop_line_last_filter = crop_line_this_filter
 
@@ -99,8 +109,11 @@ def find_crop_frame_filter(crop_frame_op: CropFrameOperation, input_info: dict, 
     # 2. Crop is over 10% the duration
     logger.debug("crop raw histo %s", crop_frame_rect_histo)
     crop_frame_rect_histo = dict(
-        filter(lambda e: (width - get_crop_filter_parts(e[0])[0] >= 40) and e[1] > duration / 10,
-               crop_frame_rect_histo.items()))
+        filter(
+            lambda e: (width - get_crop_filter_parts(e[0])[0] >= 40) and e[1] > duration / 10,
+            crop_frame_rect_histo.items(),
+        )
+    )
     logger.debug("crop filtered histo %s", crop_frame_rect_histo)
     if len(crop_frame_rect_histo) > 0:
         crop_frame_rect_histo_list = list(crop_frame_rect_histo.items())
@@ -116,9 +129,9 @@ def find_crop_frame_filter(crop_frame_op: CropFrameOperation, input_info: dict, 
             rect = (width, height, 0, 0)
         else:
             rect = get_crop_filter_parts(crop_frame_filter)
-        target_res = \
-            sorted(CROP_FRAME_RESOLUTIONS[crop_frame_op], key=lambda e: abs(rect[0] - e[0]) + abs(rect[1] - e[1]))[
-                0]
+        target_res = sorted(
+            CROP_FRAME_RESOLUTIONS[crop_frame_op], key=lambda e: abs(rect[0] - e[0]) + abs(rect[1] - e[1])
+        )[0]
         logger.info("crop frame resolution match is %s", target_res)
         if target_res[0] == width and target_res[1] == height:
             crop_frame_filter = None
@@ -137,4 +150,4 @@ def get_crop_filter_parts(crop_filter):
     """
     if crop_filter is None:
         return None
-    return [int(i) for i in crop_filter.split('=')[1].split(':')]
+    return [int(i) for i in crop_filter.split("=")[1].split(":")]

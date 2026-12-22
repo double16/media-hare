@@ -86,6 +86,59 @@ jobs:
               path.write_text(contents)
           PY
 
+      - name: Prepare pull request body
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        env:
+          CURRENT_TAG: ${{ steps.current_version.outputs.current_version }}
+          RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
+        run: |
+          body="$RUNNER_TEMP/subtitle-edit-pr.md"
+          notes="$RUNNER_TEMP/subtitle-edit-changelog.txt"
+          upstream="https://github.com/SubtitleEdit/subtitleedit"
+          raw="https://raw.githubusercontent.com/SubtitleEdit/subtitleedit/$RELEASE_TAG"
+          cat > "$body" <<EOF
+          A new version of Subtitle-Edit is available.
+
+          Latest version: $RELEASE_TAG
+
+          Current version: $CURRENT_TAG
+
+          This PR updates the Dockerfile pin and the matching SeConv download link in CONTRIBUTING.md.
+
+          ## Smoke test
+
+          The release includes both macOS SeConv ZIPs and the Linux x64 assets used by the container. The Linux SeConv binary passed \`seconv --version\`.
+
+          ## Upstream changelog
+
+          [Compare $CURRENT_TAG to $RELEASE_TAG]($upstream/compare/$CURRENT_TAG...$RELEASE_TAG)
+          EOF
+
+          for changelog in Changelog.txt change-log.txt; do
+            if curl -fsSL --retry 3 --max-time 30 "$raw/$changelog" -o "$notes" &&
+              awk -v release="${RELEASE_TAG#v}" -v current="${CURRENT_TAG#v}" '
+                { sub(/\r$/, "") }
+                /^v?[0-9]+\.[0-9]+\.[0-9]+[^[:space:]]* \(/ {
+                  version = $1
+                  sub(/^v/, "", version)
+                  if (version == current && started) {
+                    found_current = 1
+                    exit
+                  }
+                  if (version == release) started = 1
+                  include = started && version ~ /^[0-9]+\.[0-9]+\.[0-9]+$/
+                  if (include) print "\n### " $0
+                  next
+                }
+                include && !/^-+[[:space:]]*$/ { print }
+                END { if (!found_current) exit 1 }
+              ' "$notes" > "$notes.md"; then
+              cat "$notes.md" >> "$body"
+              exit 0
+            fi
+          done
+          printf '\nChangelog entries could not be loaded for this range. See the upstream comparison above.\n' >> "$body"
+
       - name: Create Pull Request
         if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
         uses: peter-evans/create-pull-request@v7
@@ -95,15 +148,7 @@ jobs:
           add-paths: |
             Dockerfile
             CONTRIBUTING.md
-          body: |
-            A new version of Subtitle-Edit is available.
-            Latest version: ${{ steps.get_version.outputs.latest_version }}
-            Current version: ${{ steps.current_version.outputs.current_version }}
-            
-            This PR updates the Dockerfile pin and the matching SeConv download link in CONTRIBUTING.md.
-            
-            **Smoke Test Result:**
-            The release includes both macOS SeConv ZIPs and the Linux x64 assets used by the container. The Linux SeConv binary passed `seconv --version`.
+          body-path: ${{ runner.temp }}/subtitle-edit-pr.md
           branch: update-subtitle-edit
           base: main
           delete-branch: true

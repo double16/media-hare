@@ -6,6 +6,7 @@ From the repository root, install the tools with [Homebrew](https://brew.sh/) an
 
 ```sh
 brew bundle install --file=Brewfile
+export UV_CACHE_DIR="$PWD/.uv-cache"
 uv venv --python "$(brew --prefix python@3.12)/bin/python3.12" .venv
 uv pip install --python .venv/bin/python -r requirements.txt -r dev_requirements.txt
 ```
@@ -52,19 +53,34 @@ docker compose -p mh -f dev-native/docker-compose-langtools.yml up -d
 export LANGUAGE_TOOL_HOST=localhost LANGUAGE_TOOL_PORT=8100
 ```
 
-Run tests from `dvrprocess`, as CI does. Start with the relevant test module
-before running the suite.
+## Python quality checks
+
+Run these commands from the repository root. On macOS, set
+`KMP_DUPLICATE_LIB_OK=TRUE` if your environment loads duplicate OpenMP libraries.
 
 ```sh
-cd dvrprocess
-../.venv/bin/python -m pytest test_subtitleedit.py
-../.venv/bin/python -m pytest .
+export UV_CACHE_DIR="$PWD/.uv-cache"
+uv run --no-project ruff check .
+uv run --no-project ruff format --check .
+(cd dvrprocess && uv run --no-project python -m pytest test_subtitleedit.py)
+(cd dvrprocess && uv run --no-project python -m pytest .)
+.github/scripts/run-python-coverage.sh
+uv run --no-project python .github/scripts/check-python-coverage-floor.py coverage.json \
+  --changed-from "$(git merge-base HEAD origin/main)"
 ```
 
-Run `.venv/bin/ruff check .` from the repository root. For changes that need
-Comskip, use the project container, which builds Comskip from source. For
-container setup and local `media-hare.ini` configuration, see the
-[README](README.md#development-recommendation).
+The coverage runner executes pytest from `dvrprocess` and writes XML, HTML,
+and JSON reports. Pass `--report-dir DIR` to choose a report directory and
+append pytest arguments to select tests. The checker uses an 80% floor for
+each of line and branch coverage. Use the Git base of your change with
+`--changed-from` to check production Python files changed since that revision,
+including staged and unstaged edits to tracked files. Stage new files to
+include them in this check. Pull request CI checks changed production Python
+files against the same floors. Omit `--changed-from` to audit every measured file.
+
+For changes that need Comskip, use the project container, which builds
+Comskip from source. See the [README](README.md#development-recommendation)
+for container setup and local `media-hare.ini` configuration.
 
 ## Media-processing changes
 

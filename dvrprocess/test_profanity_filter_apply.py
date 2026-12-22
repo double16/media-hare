@@ -7,17 +7,17 @@ import unittest
 
 
 def _load_profanity_filter_apply():
-    path = pathlib.Path(__file__).with_name('profanity-filter-apply.py')
-    spec = importlib.util.spec_from_file_location('profanity_filter_apply', path)
+    path = pathlib.Path(__file__).with_name("profanity-filter-apply.py")
+    spec = importlib.util.spec_from_file_location("profanity_filter_apply", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.compute_filter_hash = lambda: 'current-hash'
+    module.compute_filter_hash = lambda: "current-hash"
     return module
 
 
 def _load_profanity_filter():
-    path = pathlib.Path(__file__).with_name('profanity_filter.py')
-    spec = importlib.util.spec_from_file_location('profanity_filter', path)
+    path = pathlib.Path(__file__).with_name("profanity_filter.py")
+    spec = importlib.util.spec_from_file_location("profanity_filter", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -36,41 +36,41 @@ class MediaItem:
 
 
 class ProfanityFilterApplyTest(unittest.TestCase):
-
     def setUp(self) -> None:
         self.module = profanity_filter_apply
         self.constants = self.module.constants
-        self.selector = getattr(self.module, '__profanity_filter_selector')
+        self.selector = getattr(self.module, "__profanity_filter_selector")
         self.current_tags = {
-            self.constants.K_FILTER_HASH: 'current-hash',
-            self.constants.K_FILTER_VERSION: '999',
+            self.constants.K_FILTER_HASH: "current-hash",
+            self.constants.K_FILTER_VERSION: "999",
         }
 
-    def _unfiltered_item(self, name='unfiltered'):
+    def _unfiltered_item(self, name="unfiltered"):
         return MediaItem(name, {})
 
-    def _new_version_item(self, name='new-version'):
+    def _new_version_item(self, name="new-version"):
         tags = dict(self.current_tags)
-        tags[self.constants.K_FILTER_VERSION] = '0'
+        tags[self.constants.K_FILTER_VERSION] = "0"
         return MediaItem(name, tags)
 
-    def _config_change_item(self, name='config-change'):
+    def _config_change_item(self, name="config-change"):
         tags = dict(self.current_tags)
-        tags[self.constants.K_FILTER_HASH] = 'old-hash'
+        tags[self.constants.K_FILTER_HASH] = "old-hash"
         tags[self.constants.K_OCR_SUBTITLE_VERSION] = str(profanity_filter.OCR_SUBTITLE_VERSION)
         return MediaItem(name, tags)
 
     def test_is_filter_version_outdated_ocr_marker(self):
         current_version = str(profanity_filter.OCR_SUBTITLE_VERSION)
         base = {
-            self.constants.K_FILTER_HASH: 'current-hash',
-            self.constants.K_FILTER_VERSION: '999',
+            self.constants.K_FILTER_HASH: "current-hash",
+            self.constants.K_FILTER_VERSION: "999",
         }
 
         missing_tag_tags = dict(base)
         self.assertTrue(profanity_filter.is_filter_version_outdated(missing_tag_tags))
-        self.assertTrue(profanity_filter.is_filter_version_outdated(
-            {**base, self.constants.K_OCR_SUBTITLE_VERSION: 'unknown'}))
+        self.assertTrue(
+            profanity_filter.is_filter_version_outdated({**base, self.constants.K_OCR_SUBTITLE_VERSION: "unknown"})
+        )
 
         stale_tag_tags = dict(base)
         stale_tag_tags[self.constants.K_OCR_SUBTITLE_VERSION] = str(profanity_filter.OCR_SUBTITLE_VERSION - 1)
@@ -86,17 +86,47 @@ class ProfanityFilterApplyTest(unittest.TestCase):
 
         stale_via_audio2text_tags = dict(base)
         stale_via_audio2text_tags[self.constants.K_OCR_SUBTITLE_VERSION] = current_version
-        stale_via_audio2text_tags[self.constants.K_AUDIO_TO_TEXT_VERSION] = '0'
+        stale_via_audio2text_tags[self.constants.K_AUDIO_TO_TEXT_VERSION] = "0"
         self.assertTrue(profanity_filter.is_filter_version_outdated(stale_via_audio2text_tags))
 
+    def test_is_filter_version_outdated_words_stream(self):
+        current_version = str(profanity_filter.OCR_SUBTITLE_VERSION)
+        current_tags = {
+            self.constants.K_FILTER_HASH: "current-hash",
+            self.constants.K_FILTER_VERSION: "999",
+            self.constants.K_OCR_SUBTITLE_VERSION: current_version,
+            self.constants.K_AUDIO_TO_TEXT_VERSION: str(profanity_filter.AUDIO_TO_TEXT_VERSION),
+        }
+
+        def words_stream(version):
+            return {
+                "codec_type": "subtitle",
+                "codec_name": "subrip",
+                "tags": {
+                    "language": "eng",
+                    "title": self.constants.TITLE_WORDS,
+                    self.constants.K_AUDIO_TO_TEXT_VERSION: version,
+                },
+            }
+
+        self.assertFalse(
+            profanity_filter.is_filter_version_outdated(
+                current_tags, [words_stream(str(profanity_filter.AUDIO_TO_TEXT_VERSION))]
+            )
+        )
+        self.assertTrue(profanity_filter.is_filter_version_outdated(current_tags, [words_stream("0")]))
+        self.assertTrue(profanity_filter.is_filter_version_outdated(current_tags, []))
+        # Without streams, global tags alone decide (preserved behavior).
+        self.assertFalse(profanity_filter.is_filter_version_outdated(current_tags))
+
     def test_selector_admits_skipped_bitmap_only_media_as_unfiltered(self):
-        bitmap = {'codec_type': 'subtitle', 'codec_name': 'dvd_subtitle', 'tags': {'language': 'eng'}}
-        text = {'codec_type': 'subtitle', 'codec_name': 'subrip', 'tags': {'language': 'eng'}}
-        words = {**text, 'tags': {'language': 'eng', 'title': self.constants.TITLE_WORDS}}
-        skipped = {self.constants.K_FILTER_SKIP: 'true'}
-        image_only = MediaItem('image-only', skipped)
+        bitmap = {"codec_type": "subtitle", "codec_name": "dvd_subtitle", "tags": {"language": "eng"}}
+        text = {"codec_type": "subtitle", "codec_name": "subrip", "tags": {"language": "eng"}}
+        words = {**text, "tags": {"language": "eng", "title": self.constants.TITLE_WORDS}}
+        skipped = {self.constants.K_FILTER_SKIP: "true"}
+        image_only = MediaItem("image-only", skipped)
         image_only.streams = [bitmap, words]
-        with_text = MediaItem('with-text', skipped)
+        with_text = MediaItem("with-text", skipped)
         with_text.streams = [bitmap, text]
         self.assertEqual([image_only], list(self.selector(iter([image_only, with_text]))))
         self.assertEqual([], list(self.selector(iter([image_only]), {self.module.ProfanityFilterSelector.new_version})))
@@ -105,18 +135,17 @@ class ProfanityFilterApplyTest(unittest.TestCase):
         release_scan = threading.Event()
 
         def blocked_scan():
-            yield self._config_change_item('config-first')
+            yield self._config_change_item("config-first")
             release_scan.wait(timeout=5)
-            yield self._unfiltered_item('unfiltered-second')
+            yield self._unfiltered_item("unfiltered-second")
 
-        selector = self.selector(
-            blocked_scan(), set(self.module.ProfanityFilterSelector))
+        selector = self.selector(blocked_scan(), set(self.module.ProfanityFilterSelector))
         try:
             started = time.monotonic()
             first = next(selector)
             elapsed = time.monotonic() - started
 
-            self.assertEqual('config-first', first.name)
+            self.assertEqual("config-first", first.name)
             self.assertLess(elapsed, 1)
         finally:
             release_scan.set()
@@ -128,12 +157,9 @@ class ProfanityFilterApplyTest(unittest.TestCase):
             yield self._new_version_item()
             yield self._unfiltered_item()
 
-        selected = list(self.selector(
-            scanned_items(), set(self.module.ProfanityFilterSelector)))
+        selected = list(self.selector(scanned_items(), set(self.module.ProfanityFilterSelector)))
 
-        self.assertEqual(
-            ['unfiltered', 'new-version', 'config-change'],
-            [item.name for item in selected])
+        self.assertEqual(["unfiltered", "new-version", "config-change"], [item.name for item in selected])
 
     def test_selector_honors_requested_selectors(self):
         def scanned_items():
@@ -141,10 +167,9 @@ class ProfanityFilterApplyTest(unittest.TestCase):
             yield self._new_version_item()
             yield self._config_change_item()
 
-        selected = list(self.selector(
-            scanned_items(), {self.module.ProfanityFilterSelector.config_change}))
+        selected = list(self.selector(scanned_items(), {self.module.ProfanityFilterSelector.config_change}))
 
-        self.assertEqual(['config-change'], [item.name for item in selected])
+        self.assertEqual(["config-change"], [item.name for item in selected])
 
     def test_selector_completes_when_queue_fills_before_sentinel(self):
         original_priority_queue = self.module.queue.PriorityQueue
@@ -162,18 +187,17 @@ class ProfanityFilterApplyTest(unittest.TestCase):
                 return super().put(item, block=block, timeout=timeout)
 
         def scanned_items():
-            yield self._unfiltered_item('first')
-            yield self._unfiltered_item('second')
+            yield self._unfiltered_item("first")
+            yield self._unfiltered_item("second")
 
         self.module.queue.PriorityQueue = SmallPriorityQueue
         try:
-            selected = list(self.selector(
-                scanned_items(), {self.module.ProfanityFilterSelector.unfiltered}))
+            selected = list(self.selector(scanned_items(), {self.module.ProfanityFilterSelector.unfiltered}))
         finally:
             self.module.queue.PriorityQueue = original_priority_queue
 
-        self.assertEqual(['first'], [item.name for item in selected])
+        self.assertEqual(["first"], [item.name for item in selected])
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

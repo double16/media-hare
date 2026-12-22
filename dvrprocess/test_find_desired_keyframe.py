@@ -4,7 +4,6 @@ import common
 
 
 class FindDesiredKeyframeTest(unittest.TestCase):
-
     def __init__(self, methodName: str = ...):
         super().__init__(methodName)
 

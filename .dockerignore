@@ -9,3 +9,4 @@ fixtures/
 .pytest_cache/
 .coverage/
 .DS_Store/
+.uv-cache/

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 
-import os
 import argparse
+import os
 
 import common
 
-
 # Define the metadata extensions
 metadata_extensions = [".bak.edl", ".edl", ".mkv.ini", ".comskip.ini"]
-metadata_files = ['comskip.ini', '.DS_Store', 'gad.pkl', 'gad.ini', 'fitness.json']
+metadata_files = ["comskip.ini", ".DS_Store", "gad.pkl", "gad.ini", "fitness.json"]
+
 
 def find_orphaned_files(root_dir, dry_run=False):
     # Walk through all directories and files within the root directory
@@ -19,7 +19,7 @@ def find_orphaned_files(root_dir, dry_run=False):
             for ext in metadata_extensions:
                 if filename.endswith(ext):
                     # Construct the base filename by removing the metadata extension
-                    base_filename = filename[:-len(ext)] + ".mkv"
+                    base_filename = filename[: -len(ext)] + ".mkv"
                     if base_filename.endswith(".bak.mkv"):
                         # special case of .bak.edl with .edl removed
                         continue
@@ -50,14 +50,19 @@ def find_orphaned_files(root_dir, dry_run=False):
                     os.rmdir(dirpath)
                     print(f"Removed empty directory: {dirpath}")
 
-if __name__ == "__main__":
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Remove orphaned metadata files.")
     parser.add_argument("--root_dir", help="The root directory of your media files.")
     parser.add_argument("--dry-run", action="store_true", help="Print actions without removing files.")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.root_dir:
         find_orphaned_files(args.root_dir, dry_run=args.dry_run)
     else:
         for root_dir in common.get_media_paths():
             find_orphaned_files(root_dir, dry_run=args.dry_run)
+
+
+if __name__ == "__main__":
+    main()

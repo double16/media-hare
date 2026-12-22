@@ -24,10 +24,7 @@ GIGABYTES_MULT = 1024 * 1024 * 1024
 def _get_config_sources(filename: str):
     script_dir = os.path.dirname(os.path.realpath(sys.argv[0]))
     # TODO: check Windows places
-    return [f"{os.environ['HOME']}/.{filename}",
-            f"/etc/{filename}",
-            f"{script_dir}/{filename}",
-            f"./{filename}"]
+    return [f"{os.environ['HOME']}/.{filename}", f"/etc/{filename}", f"{script_dir}/{filename}", f"./{filename}"]
 
 
 @lru_cache(maxsize=None)
@@ -45,8 +42,9 @@ def find_config(filename: str) -> str:
     raise OSError(f"Cannot find {filename} in any of {','.join(sources)}")
 
 
-def load_config(filename: str, start_path=None, input_info=None,
-                config: configparser.ConfigParser = None) -> configparser.ConfigParser:
+def load_config(
+    filename: str, start_path=None, input_info=None, config: configparser.ConfigParser = None
+) -> configparser.ConfigParser:
     """
     Load configuration from one or more INI files. Overrides to the common configuration can be made by creating file(s)
     named :filename: in the directory tree of :start_path: or location of :input_info:.
@@ -157,7 +155,7 @@ def get_global_config_bytes(section: str, option: str, fallback: int = None):
 
 @lru_cache(maxsize=None)
 def get_work_dir() -> str:
-    work_dir = get_global_config_option('general', 'work_dir', fallback=tempfile.gettempdir())
+    work_dir = get_global_config_option("general", "work_dir", fallback=tempfile.gettempdir())
     if not os.path.exists(work_dir):
         os.makedirs(work_dir, exist_ok=True)
     return work_dir
@@ -193,13 +191,13 @@ def get_global_config_mute_channels() -> MuteChannels:
     :return: numeric frame rate, named frame rates are converted to numeric
     """
 
-    return mute_channels(get_global_config().get('profanity_filter', 'mute_channels', fallback='all').lower())
+    return mute_channels(get_global_config().get("profanity_filter", "mute_channels", fallback="all").lower())
 
 
 def mute_channels(value: str) -> MuteChannels:
-    if value == 'voice':
+    if value == "voice":
         return MuteChannels.VOICE
-    elif value == 'all':
+    elif value == "all":
         return MuteChannels.ALL
     else:
         raise configparser.Error(f"mute_channels value unknown: {value}")
@@ -218,8 +216,8 @@ def get_global_config() -> configparser.ConfigParser:
 
 
 def _load_media_hare_config() -> configparser.ConfigParser:
-    defaults = load_config('media-hare.defaults.ini')
-    return load_config('media-hare.ini', config=defaults)
+    defaults = load_config("media-hare.defaults.ini")
+    return load_config("media-hare.ini", config=defaults)
 
 
 def parse_seconds(s: str) -> int:
@@ -289,7 +287,7 @@ def get_file_config(path: str) -> ConfigParser:
     config = ConfigParser()
     if os.path.exists(config_path):
         config.read(config_path)
-        if config.get('general', 'fingerprint', fallback=None) != _mkv_fingerprint(path):
+        if config.get("general", "fingerprint", fallback=None) != _mkv_fingerprint(path):
             config = ConfigParser()
     return config
 
@@ -301,9 +299,9 @@ def set_file_config(path: str, config: ConfigParser):
     :param config: the config
     """
     config_path = path + ".ini"
-    if not config.has_section('general'):
-        config.add_section('general')
-    config.set('general', 'fingerprint', _mkv_fingerprint(path))
+    if not config.has_section("general"):
+        config.add_section("general")
+    config.set("general", "fingerprint", _mkv_fingerprint(path))
     with open(config_path, "wt") as file:
         config.write(file)
     match_owner_and_perm(target_path=config_path, source_path=path)
