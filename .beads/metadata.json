@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "media_hare",
+  "project_id": "415edaac-f567-42b7-961f-64a48a92eec0"
+}
