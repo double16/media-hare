@@ -2,6 +2,7 @@ import logging
 import re
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import profanity_filter
 import pysrt
@@ -651,6 +652,38 @@ class ProfanityFilterTest(unittest.TestCase):
         self.assertTrue(spell_checker.spell("peloton"), "peloton")
         self.assertTrue(spell_checker.spell("activewear"), "activewear")
         self.assertTrue(spell_checker.spell("amongst"), "amongst")
+
+    def test_spellchecker_caches_repeated_words(self):
+        class FakeLangTool:
+            def __init__(self):
+                self.checked = []
+
+            def check(self, word):
+                self.checked.append(word)
+                if word == "dron":
+                    return [SimpleNamespace(ruleIssueType="misspelling", ruleId="MORFOLOGIK_RULE_EN_US")]
+                if word == "weird":
+                    return [SimpleNamespace(ruleIssueType="other", ruleId="MORFOLOGIK_RULE_EN_US")]
+                if word == "typo":
+                    return [SimpleNamespace(ruleIssueType="misspelling", ruleId="OTHER_RULE")]
+                return []
+
+        lang_tool = FakeLangTool()
+        spell_checker = profanity_filter.LangToolSpellchecker(lang_tool)
+        # Positive: a clean word is cached; a repeated lookup does not
+        # re-query LanguageTool.
+        self.assertTrue(spell_checker.spell("dog"))
+        self.assertTrue(spell_checker.spell("dog"))
+        # Negative: a MORFOLOGIK misspelling is cached as False.
+        self.assertFalse(spell_checker.spell("dron"))
+        self.assertFalse(spell_checker.spell("dron"))
+        # Non-misspelling matches, and misspellings from other rules, stay True.
+        self.assertTrue(spell_checker.spell("weird"))
+        self.assertTrue(spell_checker.spell("typo"))
+        self.assertEqual(["dog", "dron", "weird", "typo"], lang_tool.checked)
+        # Cache keys are exact strings: a differently-cased word re-queries.
+        self.assertTrue(spell_checker.spell("Dog"))
+        self.assertEqual(["dog", "dron", "weird", "typo", "Dog"], lang_tool.checked)
 
 
 if __name__ == "__main__":

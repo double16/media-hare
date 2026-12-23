@@ -1658,12 +1658,23 @@ def words_to_subtitle_srt(input_info: dict, words_filename: str, workdir, langua
 class LangToolSpellchecker(object):
     def __init__(self, lang_tool: language_tool_python.LanguageTool):
         self._lang_tool = lang_tool
+        # Results are a pure function of the exact word string for a given
+        # LanguageTool instance, and callers reuse one spellchecker for a
+        # whole transcription (srt_words_to_sentences, words_in_dictionary_pct).
+        # Transcriptions repeat function words many times, so memoizing avoids
+        # a LanguageTool server round-trip per occurrence.
+        self._spell_cache: dict[str, bool] = {}
 
     def spell(self, word: str) -> bool:
+        if word in self._spell_cache:
+            return self._spell_cache[word]
+        result = True
         for match in self._lang_tool.check(word):
             if match.ruleIssueType == "misspelling" and match.ruleId.startswith("MORFOLOGIK_RULE"):
-                return False
-        return True
+                result = False
+                break
+        self._spell_cache[word] = result
+        return result
 
 
 def get_spell_checker(language: str) -> Optional[LangToolSpellchecker]:
