@@ -4,10 +4,12 @@ import shutil
 import tempfile
 import unittest
 
+import pytest
 from common import constants, tools
 from profanity_filter import WORD_FOUND_PCT_THRESHOLD, words_in_dictionary_pct
 
 
+@pytest.mark.xdist_group("subtitle-edit")
 class SubtitleEditTest(unittest.TestCase):
     subtitle_edit_present = None
 

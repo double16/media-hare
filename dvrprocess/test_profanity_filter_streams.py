@@ -120,7 +120,7 @@ class SurroundMuteTest(unittest.TestCase):
         inside = slice(int(0.033 * sample_rate), int(0.057 * sample_rate))
         after = int(0.063 * sample_rate)
         for mode, muted_channels in ((config.MuteChannels.ALL, 6), (config.MuteChannels.VOICE, 3)):
-            with self.subTest(mode=mode):
+            with self.subTest(mode=mode.name):
                 arguments = []
                 filters = ["asetnsamples=n=128:p=0", "volume=enable='between(t,0.03,0.06)':volume=0"]
                 map_opus_audio_stream(arguments, audio, 0, "a:0", audio_filters=filters, mute_channels=mode)

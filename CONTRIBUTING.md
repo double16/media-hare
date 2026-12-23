@@ -69,6 +69,38 @@ uv run --no-project python .github/scripts/check-python-coverage-floor.py covera
   --changed-from "$(git merge-base HEAD origin/main)"
 ```
 
+The full suite runs serially. pytest-xdist is available in
+`dev_requirements.txt` for targeted runs, but a full parallel run was
+measured slower and flakier than serial on a 10-CPU machine, so it is not
+the default. The pre-change serial baseline (2026-12-22) was 43:20, with
+979 passed, 1 failed (the pre-existing
+`test_comtune_units.py::ComtuneBranchTest::test_cli_all_options`), 7
+skipped, and 7 xfailed; the current code ran serially in 40:28 with
+identical counts. With `-n auto` the full suite took 1:39:24 with an
+extra failure, and with `-n auto --dist loadgroup` 2:04:45 with 5 failed
+entries in total: the pre-existing failure above, one failure in
+`test_comtune.py::test_cli_waits_for_workers_before_returning_on_time_limit`,
+and 3 SUBFAILED entries in
+`test_comtune.py::test_config_default_membership_in_tied_best_solutions`,
+and only 1 skipped (instead of 7 serially). The loadgroup failures and
+the skip-count shift were not root-caused, so loadgroup parallel runs are
+not understood to be handled; other real-subprocess and heavy tests
+remain, such as real ffmpeg in `test_profanity_filter_streams.py` and
+env-gated Whisper inference. Individual files do speed up (for example
+`test_subtitle_alignment.py`: 3:59 serial, 1:06 with `-n auto`), but in
+the full run the workers contend for CPU: each worker imports torch and
+may start its own LanguageTool JVM, and `seconv` OCR tests block each
+other when run concurrently.
+
+If you do run pytest-xdist, use `--dist loadgroup`: it keeps tests marked
+with `@pytest.mark.xdist_group` on one worker. The `seconv` OCR tests in
+`test_subtitleedit.py` use that (6 tests: 26 minutes with `-n auto`, 46
+minutes with `-n 2`, 6 passed in 1:39 with `--dist loadgroup`).
+Subtest parameters must be execnet-serializable (plain `str`/`int`/`bool`,
+not enums), because xdist ships subtest reports from workers to the
+controller; the `SurroundMuteTest` in `test_profanity_filter_streams.py`
+passes `mode.name` for that reason.
+
 The coverage runner executes pytest from `dvrprocess` and writes XML, HTML,
 and JSON reports. Pass `--report-dir DIR` to choose a report directory and
 append pytest arguments to select tests. The checker uses an 80% floor for
