@@ -586,6 +586,60 @@ class SubtitleAlignmentTest(unittest.TestCase):
         self.assertEqual(5000, original[1].start.ordinal)
         self.assertEqual(6200, original[1].end.ordinal)
 
+    def test_alignment_prefers_clean_span_over_large_silence_span(self):
+        # The first three words form a matching phrase split by a 2800ms
+        # gap, so that span is ineligible; the clean span at 12000ms is used.
+        original = SubRipFile(items=[self._srt_item(1, 10000, 12000, "Alpha bravo charlie.")])
+        words = SubRipFile(
+            items=[
+                self._srt_item(1, 10000, 10200, "alpha"),
+                self._srt_item(2, 13000, 13200, "bravo"),
+                self._srt_item(3, 13400, 13600, "charlie"),
+                self._srt_item(4, 12000, 12200, "alpha"),
+                self._srt_item(5, 12400, 12600, "bravo"),
+                self._srt_item(6, 12800, 13000, "charlie"),
+            ]
+        )
+
+        changed, _ = profanity_filter.fix_subtitle_audio_alignment(original, words, should_add_new_events=False)
+
+        self.assertTrue(changed)
+        self.assertEqual(12000, original[0].start.ordinal)
+        self.assertEqual(13000, original[0].end.ordinal)
+
+    def test_alignment_rejects_span_crossing_large_silence(self):
+        # Only a span with a 2800ms gap matches the cue, so timing is kept.
+        original = SubRipFile(items=[self._srt_item(1, 10000, 12000, "Alpha bravo.")])
+        words = SubRipFile(
+            items=[
+                self._srt_item(1, 10000, 10200, "alpha"),
+                self._srt_item(2, 13000, 13200, "bravo"),
+            ]
+        )
+
+        changed, _ = profanity_filter.fix_subtitle_audio_alignment(original, words, should_add_new_events=False)
+
+        self.assertFalse(changed)
+        self.assertEqual(10000, original[0].start.ordinal)
+        self.assertEqual(12000, original[0].end.ordinal)
+
+    def test_alignment_allows_gap_at_large_silence_limit(self):
+        # A gap of exactly SILENCE_FOR_NEW_SENTENCE * 2 is not large.
+        original = SubRipFile(items=[self._srt_item(1, 10000, 12000, "Alpha bravo charlie.")])
+        words = SubRipFile(
+            items=[
+                self._srt_item(1, 10000, 10200, "alpha"),
+                self._srt_item(2, 12600, 12800, "bravo"),
+                self._srt_item(3, 13000, 13200, "charlie"),
+            ]
+        )
+
+        changed, _ = profanity_filter.fix_subtitle_audio_alignment(original, words, should_add_new_events=False)
+
+        self.assertTrue(changed)
+        self.assertEqual(10000, original[0].start.ordinal)
+        self.assertEqual(13200, original[0].end.ordinal)
+
     def test_merge_recovers_gaps_and_preserves_dvr_substitutions(self):
         original = SubRipFile(
             items=[

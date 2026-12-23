@@ -2658,35 +2658,74 @@ def fix_subtitle_audio_alignment(
         progress_task_name = ""
     align_progress = progress.progress(f"{progress_task_name}subtitle alignment", 0, 4)
 
-    def candidate_has_large_silence(start_word_idx: int, end_word_idx: int) -> bool:
-        for idx in range(start_word_idx, end_word_idx - 1):
-            if words_filtered[idx + 1].start.ordinal - words_filtered[idx].end.ordinal > max_candidate_silence_ms:
-                return True
-        return False
+    # Prefix count of gaps larger than the candidate silence limit, indexed
+    # by first word index: silence_prefix[k] counts such gaps starting at
+    # indices < k. A span's gaps are therefore an O(1) range subtraction.
+    silence_prefix = [0]
+    for silence_idx in range(len(words_filtered) - 1):
+        gap_ms = words_filtered[silence_idx + 1].start.ordinal - words_filtered[silence_idx].end.ordinal
+        silence_prefix.append(silence_prefix[-1] + (1 if gap_ms > max_candidate_silence_ms else 0))
 
-    def normalized_transcribed_text(start_word_idx: int, end_word_idx: int) -> str:
+    def candidate_has_large_silence(start_word_idx: int, end_word_idx: int) -> bool:
+        if end_word_idx - start_word_idx < 2:
+            return False
+        return silence_prefix[end_word_idx - 1] - silence_prefix[start_word_idx] > 0
+
+    # Spans are re-scored for neighbouring events whose ±5s windows overlap.
+    # Cache the joined text and its tokens per word span so a span is built
+    # once; the cached values are exactly what the uncached construction made.
+    transcribed_span_cache: dict[tuple[int, int], tuple[str, tuple[str, ...]]] = {}
+
+    def transcribed_span(start_word_idx: int, end_word_idx: int) -> tuple[str, tuple[str, ...]]:
+        key = (start_word_idx, end_word_idx)
+        cached = transcribed_span_cache.get(key)
+        if cached is not None:
+            return cached
         tokens: list[str] = []
         for word_idx in range(start_word_idx, end_word_idx):
             tokens.extend(word_tokens[word_idx])
-        return " ".join(tokens)
+        span = (" ".join(tokens), tuple(tokens))
+        transcribed_span_cache[key] = span
+        return span
 
-    def token_coverage(event_tokens: list[str], candidate_tokens: list[str]) -> float:
+    def normalized_transcribed_text(start_word_idx: int, end_word_idx: int) -> str:
+        return transcribed_span(start_word_idx, end_word_idx)[0]
+
+    def token_coverage(event_tokens: tuple[str, ...], candidate_tokens: tuple[str, ...]) -> float:
         if not event_tokens or not candidate_tokens:
             return 0.0
         matcher = SequenceMatcher(None, event_tokens, candidate_tokens, autojunk=False)
         matched = sum(block.size for block in matcher.get_matching_blocks())
         return (2.0 * matched) / (len(event_tokens) + len(candidate_tokens))
 
-    def best_event_text_match(event: subtitle.SubtitleElementFacade, candidate_text: str) -> tuple[int, float]:
-        best_ratio = 0
-        best_coverage = 0.0
-        candidate_tokens = candidate_text.split()
-        for event_text in event.normalized_texts():
-            ratio = fuzz.ratio(event_text, candidate_text)
-            coverage = token_coverage(event_text.split(), candidate_tokens)
-            if (ratio, coverage) > (best_ratio, best_coverage):
-                best_ratio = ratio
-                best_coverage = coverage
+    # Normalized variants are re-split for every candidate of an event, and
+    # their word count is recomputed per candidate. Cache both while the
+    # candidate lists are being built; normalized texts do not change then.
+    event_match_cache: dict[int, tuple[tuple[tuple[str, tuple[str, ...]], ...], int]] = {}
+
+    def event_match_variants(event_idx: int) -> tuple[tuple[tuple[str, tuple[str, ...]], ...], int]:
+        cached = event_match_cache.get(event_idx)
+        if cached is not None:
+            return cached
+        variants = tuple((text, tuple(text.split())) for text in events[event_idx].normalized_texts())
+        word_count = max((len(tokens) for _, tokens in variants), default=0)
+        cached = (variants, word_count)
+        event_match_cache[event_idx] = cached
+        return cached
+
+    def best_event_text_match(
+        variants: tuple[tuple[str, tuple[str, ...]], ...], candidate_text: str, candidate_tokens: tuple[str, ...]
+    ) -> tuple[int, float]:
+        # The best variant is the lexicographic maximum of (ratio, coverage),
+        # so it is the maximum ratio and, among ratio ties, the maximum
+        # coverage. Coverage -- the expensive SequenceMatcher pass -- is
+        # therefore computed only for ratio-maximal variants, which gives
+        # the same result as scoring every variant.
+        scored = [(fuzz.ratio(text, candidate_text), tokens) for text, tokens in variants]
+        best_ratio = max((ratio for ratio, _ in scored), default=0)
+        best_coverage = max(
+            (token_coverage(tokens, candidate_tokens) for ratio, tokens in scored if ratio == best_ratio), default=0.0
+        )
         return best_ratio, best_coverage
 
     def candidate_score(
@@ -2699,12 +2738,11 @@ def fix_subtitle_audio_alignment(
         if candidate_has_large_silence(start_word_idx, end_word_idx):
             return None
 
-        event = events[event_idx]
-        candidate_text = normalized_transcribed_text(start_word_idx, end_word_idx)
+        candidate_text, candidate_tokens = transcribed_span(start_word_idx, end_word_idx)
         if not candidate_text:
             return None
-        ratio, coverage = best_event_text_match(event, candidate_text)
-        event_word_count = event.get_normalized_word_count()
+        variants, event_word_count = event_match_variants(event_idx)
+        ratio, coverage = best_event_text_match(variants, candidate_text, candidate_tokens)
         candidate_word_count = end_word_idx - start_word_idx
         if event_word_count <= 2:
             if ratio < 88 or coverage < 0.75:
@@ -2723,10 +2761,8 @@ def fix_subtitle_audio_alignment(
         word_count_penalty = abs(candidate_word_count - event_word_count) * 1.75
         # Give candidates that cover both phrase edges preference over a shorter
         # candidate that drops the opening or closing word.
-        candidate_tokens = candidate_text.split()
         covers_edges = any(
-            text.split()[:1] == candidate_tokens[:1] and text.split()[-1:] == candidate_tokens[-1:]
-            for text in event.normalized_texts()
+            tokens[:1] == candidate_tokens[:1] and tokens[-1:] == candidate_tokens[-1:] for _, tokens in variants
         )
         score = ratio + (coverage * 35.0) - word_count_penalty + (3.0 if covers_edges else 0.0)
         if score < 80:
