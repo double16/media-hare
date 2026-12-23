@@ -7,12 +7,29 @@ import pytest
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "subtitle_alignment"
 
 
+# Pristine parsed fixtures, parsed once per process. Callers always get
+# fresh SubRipItem/SubRipTime objects: fix_subtitle_audio_alignment mutates
+# its input, and some tests mutate .ordinal in place, so clones must not
+# share times with the cached pristine fixture. Cloning only the requested
+# window avoids rebuilding (and discarding) the whole episode per test.
+_pristine_srt: dict[Path, pysrt.SubRipFile] = {}
+
+
 def excerpt(episode, stream, start_ms, end_ms):
     name = f"st_voyager_s01e{episode:02}"
+    path = FIXTURES / name / f"{name}-{stream}.srt"
+    if path not in _pristine_srt:
+        _pristine_srt[path] = pysrt.open(path)
     return pysrt.SubRipFile(
-        [
-            cue
-            for cue in pysrt.open(FIXTURES / name / f"{name}-{stream}.srt")
+        items=[
+            pysrt.SubRipItem(
+                index=cue.index,
+                start=pysrt.SubRipTime.from_ordinal(cue.start.ordinal),
+                end=pysrt.SubRipTime.from_ordinal(cue.end.ordinal),
+                text=cue.text,
+                position=cue.position,
+            )
+            for cue in _pristine_srt[path]
             if cue.start.ordinal < end_ms and cue.end.ordinal > start_ms
         ]
     )

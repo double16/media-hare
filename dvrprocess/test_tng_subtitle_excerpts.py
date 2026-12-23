@@ -16,15 +16,41 @@ EXCERPTS = {
 }
 
 
+# Pristine parsed fixtures, parsed once per process. Callers always get
+# fresh SubRipItem/SubRipTime objects: fix_subtitle_audio_alignment mutates
+# its input, and one test mutates .ordinal in place, so clones must not
+# share times with the cached pristine fixture. Cloning only the requested
+# window avoids rebuilding (and discarding) the whole episode per test.
+_pristine_srt: dict[Path, pysrt.SubRipFile] = {}
+
+
+def _clone_cue(cue):
+    return pysrt.SubRipItem(
+        index=cue.index,
+        start=pysrt.SubRipTime.from_ordinal(cue.start.ordinal),
+        end=pysrt.SubRipTime.from_ordinal(cue.end.ordinal),
+        text=cue.text,
+        position=cue.position,
+    )
+
+
+def _load(episode, stream, start_ms=None, end_ms=None):
+    path = FIXTURES / episode / f"{episode}-{stream}.srt"
+    if path not in _pristine_srt:
+        _pristine_srt[path] = pysrt.open(path)
+    if start_ms is None:
+        return pysrt.SubRipFile(items=[_clone_cue(cue) for cue in _pristine_srt[path]])
+    return pysrt.SubRipFile(
+        items=[
+            _clone_cue(cue) for cue in _pristine_srt[path] if cue.start.ordinal < end_ms and cue.end.ordinal > start_ms
+        ]
+    )
+
+
 def load_excerpt(case):
     episode = f"st_tng_s01e{case[:2]}"
     start, end = EXCERPTS[case]
-
-    def load(stream):
-        cues = pysrt.open(FIXTURES / episode / f"{episode}-{stream}.srt")
-        return pysrt.SubRipFile(cue for cue in cues if cue.start.ordinal < end and cue.end.ordinal > start)
-
-    return load("original"), load("words")
+    return _load(episode, "original", start, end), _load(episode, "words", start, end)
 
 
 def align_excerpt(case):
@@ -134,10 +160,9 @@ def test_missing_censor_word_uses_projected_speech_before_display_padding(filter
 @pytest.fixture(scope="module")
 def when_the_bough_breaks_alignment():
     episode = "st_tng_s01e17"
-    folder = FIXTURES / episode
-    captions = pysrt.open(folder / f"{episode}-original.srt")
-    words = pysrt.open(folder / f"{episode}-words.srt")
-    combined = pysrt.open(folder / f"{episode}-combined.srt")
+    captions = _load(episode, "original")
+    words = _load(episode, "words")
+    combined = _load(episode, "combined")
     pf.fix_subtitle_audio_alignment(captions, words, lang="eng")
     return captions, combined
 
@@ -174,9 +199,8 @@ def test_when_the_bough_breaks_matches_audio_review(when_the_bough_breaks_alignm
 
 def test_when_the_bough_breaks_keeps_new_line_with_repeated_opening():
     episode = "st_tng_s01e17"
-    folder = FIXTURES / episode
-    captions = pysrt.open(folder / f"{episode}-original.srt")
-    words = pysrt.open(folder / f"{episode}-words.srt")
+    captions = _load(episode, "original")
+    words = _load(episode, "words")
     repeat = [word for word in words if 1_565_299 <= word.start.ordinal <= 1_570_380]
     assert len(repeat) == 8
     for word, text in zip(repeat[4:], ("to", "ask", "them", "again.")):
@@ -202,9 +226,8 @@ def test_when_the_bough_breaks_ad_starts_at_first_retained_word(when_the_bough_b
 
 def test_the_neutral_zone_does_not_recover_speech_at_end_of_stretched_word():
     episode = "st_tng_s01e26"
-    folder = FIXTURES / episode
-    captions = pysrt.open(folder / f"{episode}-original.srt")
-    words = pysrt.open(folder / f"{episode}-words.srt")
+    captions = _load(episode, "original")
+    words = _load(episode, "words")
 
     pf.fix_subtitle_audio_alignment(captions, words, lang="eng")
 
@@ -214,9 +237,8 @@ def test_the_neutral_zone_does_not_recover_speech_at_end_of_stretched_word():
 
 def test_11001001_recovers_report_without_repeating_access_command():
     episode = "st_tng_s01e15"
-    folder = FIXTURES / episode
-    captions = pysrt.open(folder / f"{episode}-original.srt")
-    words = pysrt.open(folder / f"{episode}-words.srt")
+    captions = _load(episode, "original")
+    words = _load(episode, "words")
 
     pf.fix_subtitle_audio_alignment(captions, words, lang="eng")
 
@@ -232,9 +254,8 @@ def test_11001001_recovers_report_without_repeating_access_command():
 
 def test_the_battle_recovers_only_speech_surviving_the_commercial_cut():
     episode = "st_tng_s01e09"
-    folder = FIXTURES / episode
-    captions = pysrt.open(folder / f"{episode}-original.srt")
-    words = pysrt.open(folder / f"{episode}-words.srt")
+    captions = _load(episode, "original")
+    words = _load(episode, "words")
 
     pf.fix_subtitle_audio_alignment(captions, words, lang="eng")
 
@@ -248,9 +269,8 @@ def test_the_battle_recovers_only_speech_surviving_the_commercial_cut():
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="The cue fallback misses the measured word")
 def test_the_neutral_zone_mute_covers_measured_word_without_muting_next_line(filter_lists):
     episode = "st_tng_s01e26"
-    folder = FIXTURES / episode
-    captions = pysrt.open(folder / f"{episode}-original.srt")
-    words = pysrt.open(folder / f"{episode}-words.srt")
+    captions = _load(episode, "original")
+    words = _load(episode, "words")
     projected_speech = {}
     pf.fix_subtitle_audio_alignment(captions, words, lang="eng", projected_speech=projected_speech)
     cue = next(cue for cue in captions if 2_120_000 <= cue.start.ordinal < 2_128_000 and cue.text == "Damn.")
