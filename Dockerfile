@@ -91,7 +91,7 @@ RUN apt-get -q update && \
     find /etc/cron.*/* -type f -not -name "*logrotate*" -not -name "*anacron*" -delete &&\
     rm -rf /tmp/*
 
-ARG SUBTITLE_EDIT_VERSION=v5.3.0
+ARG SUBTITLE_EDIT_VERSION=v5.5.0
 RUN mkdir -p /usr/share/subtitle-edit && \
     curl -L "https://github.com/SubtitleEdit/subtitleedit/releases/download/${SUBTITLE_EDIT_VERSION}/SubtitleEdit-Linux-x64.tar.gz" | tar -xz -C /usr/share/subtitle-edit && \
     curl -L "https://github.com/SubtitleEdit/subtitleedit/releases/download/${SUBTITLE_EDIT_VERSION}/SeConv-Linux-x64.tar.gz" | tar -xz -C /usr/share/subtitle-edit && \
