@@ -8,6 +8,7 @@ on:
 jobs:
   check-version:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write
       pull-requests: write
@@ -31,8 +32,23 @@ jobs:
           CURRENT_VERSION=$(grep 'ARG SUBTITLE_EDIT_VERSION=' Dockerfile | cut -d'=' -f2)
           echo "current_version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
 
-      - name: Check release assets
+      - name: Check for existing PR for this version
+        id: existing_pr
         if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
+        run: |
+          gh pr list --head update-subtitle-edit --state all \
+            --json number,title,state,mergedAt,url \
+            > "$RUNNER_TEMP/subtitle-edit-prs.json"
+          python3 .github/scripts/subtitle-edit-existing-pr.py \
+            --release-tag "$RELEASE_TAG" \
+            --prs "$RUNNER_TEMP/subtitle-edit-prs.json" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Check release assets
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
@@ -46,7 +62,7 @@ jobs:
           done
 
       - name: Smoke test new version
-        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         env:
           RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
         run: |
@@ -56,7 +72,7 @@ jobs:
           ./subtitle-edit-bin/seconv --version
 
       - name: Update Dockerfile and contributor guide
-        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         env:
           CURRENT_TAG: ${{ steps.current_version.outputs.current_version }}
           RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
@@ -87,7 +103,7 @@ jobs:
           PY
 
       - name: Prepare pull request body
-        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         env:
           CURRENT_TAG: ${{ steps.current_version.outputs.current_version }}
           RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
@@ -140,7 +156,7 @@ jobs:
           printf '\nChangelog entries could not be loaded for this range. See the upstream comparison above.\n' >> "$body"
 
       - name: Create Pull Request
-        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         uses: peter-evans/create-pull-request@v8
         with:
           commit-message: "chore: update Subtitle-Edit to ${{ steps.get_version.outputs.latest_version }}"
