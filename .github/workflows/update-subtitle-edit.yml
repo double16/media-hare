@@ -71,6 +71,61 @@ jobs:
           tar -xzf subtitle-edit-bin/seconv.tar.gz -C subtitle-edit-bin
           ./subtitle-edit-bin/seconv --version
 
+      - name: Install OCR system dependencies
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr-eng hunspell-en-us
+
+      - name: Set up Python
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          cache-local-path: .uv-cache
+          cache-dependency-glob: |
+            requirements.txt
+            dev_requirements.txt
+
+      - name: Set up Java
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Cache LanguageTool
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/language_tool_python
+          key: ${{ runner.os }}-languagetool-6.6
+
+      - name: Install SeConv
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        run: |
+          sudo mkdir -p /usr/share/subtitle-edit
+          sudo install -m 0755 subtitle-edit-bin/seconv /usr/share/subtitle-edit/seconv
+          sudo install -m 0644 subtitle-edit-bin/libse.xml /usr/share/subtitle-edit/libse.xml
+          sudo install -m 0644 subtitle-edit-bin/libHarfBuzzSharp.so /usr/share/subtitle-edit/libHarfBuzzSharp.so
+          sudo install -m 0644 subtitle-edit-bin/libSkiaSharp.so /usr/share/subtitle-edit/libSkiaSharp.so
+          sudo install -m 0644 subtitle-edit-bin/LICENSE /usr/share/subtitle-edit/LICENSE
+          sudo install -m 0644 SubtitleEdit-Settings.json /usr/share/subtitle-edit/Settings.json
+
+      - name: Install Python dependencies
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        run: |
+          uv venv --python 3.12
+          uv pip install -r requirements.txt -r dev_requirements.txt
+
+      - name: Pre-warm LanguageTool
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        run: uv run --no-project python -c "import language_tool_python; tool = language_tool_python.LanguageTool('en-US', language_tool_download_version='6.6')"
+
       - name: Update Dockerfile and contributor guide
         if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         env:
