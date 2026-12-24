@@ -17,29 +17,34 @@ try:
 
     def memory_monitor(command_queue: Queue = _QUEUE, poll_interval=1):
         tracemalloc.start()
-        old_max = 0
-        snapshot = None
-        while True:
-            try:
-                command_queue.get(timeout=poll_interval)
-                if snapshot is not None:
-                    print(datetime.now(), "PID", os.getpid(), file=sys.stderr)
-                    display_top(snapshot)
+        try:
+            old_max = 0
+            snapshot = None
+            while True:
+                try:
+                    command_queue.get(timeout=poll_interval)
+                    if snapshot is not None:
+                        print(datetime.now(), "PID", os.getpid(), file=sys.stderr)
+                        display_top(snapshot)
 
-                return
-            except Empty:
-                max_rss = getrusage(RUSAGE_SELF).ru_maxrss
-                if max_rss > old_max:
-                    old_max = max_rss
-                    snapshot = tracemalloc.take_snapshot()
-                    print(
-                        datetime.now(),
-                        "PID",
-                        os.getpid(),
-                        "max RSS",
-                        config.bytes_to_human_str(max_rss),
-                        file=sys.stderr,
-                    )
+                    return
+                except Empty:
+                    max_rss = getrusage(RUSAGE_SELF).ru_maxrss
+                    if max_rss > old_max:
+                        old_max = max_rss
+                        snapshot = tracemalloc.take_snapshot()
+                        print(
+                            datetime.now(),
+                            "PID",
+                            os.getpid(),
+                            "max RSS",
+                            config.bytes_to_human_str(max_rss),
+                            file=sys.stderr,
+                        )
+        finally:
+            # Tracing must not outlive the monitor: leaving it enabled
+            # slows every allocation for the rest of the process.
+            tracemalloc.stop()
 
     def display_top(snapshot, key_type="lineno", limit=10):
         snapshot = snapshot.filter_traces(
