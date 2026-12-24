@@ -20,6 +20,13 @@ def _set_curses_ui(screen=None):
     return ui
 
 
+def _make_log_handler(pad, window):
+    # Prevent the handler's flush_logs callback from being registered with the
+    # real atexit module, where it would fire at interpreter shutdown.
+    with patch.object(terminalui.atexit, "register"):
+        return terminalui.CursesLogHandler(pad, window)
+
+
 class LogHandlerTest(unittest.TestCase):
     def setUp(self):
         self._old_ui = terminalui._CURSESUI
@@ -29,7 +36,7 @@ class LogHandlerTest(unittest.TestCase):
         self.window = Mock()
         self.window.getbegyx.return_value = (0, 0)
         self.window.getmaxyx.return_value = (5, 40)
-        self.handler = terminalui.CursesLogHandler(self.pad, self.window)
+        self.handler = _make_log_handler(self.pad, self.window)
         self.addCleanup(setattr, terminalui, "_CURSESUI", self._old_ui)
 
     def _record(self, level=logging.INFO, msg="hello\nworld"):
@@ -195,6 +202,7 @@ class CursesUITest(unittest.TestCase):
             patch.object(terminalui.curses, "newpad", return_value=Mock(getmaxyx=lambda: (1000, 500))),
             patch.object(terminalui.curses, "newwin", return_value=win),
             patch.object(progress, "set_progress_reporter"),
+            patch.object(terminalui.atexit, "register"),
         ):
             ui = terminalui.CursesUI(screen)
             self.assertIsNotNone(ui.log_handler)
@@ -259,8 +267,10 @@ class TerminalUIBranchTest(unittest.TestCase):
     def test_emit_trims_close_records_to_50(self):
         pad = Mock()
         pad.getmaxyx.return_value = (10, 40)
-        handler = terminalui.CursesLogHandler(pad, Mock())
-        handler.log_records_on_close = [Mock() for _ in range(50)]
+        handler = _make_log_handler(pad, Mock())
+        handler.log_records_on_close = [
+            logging.LogRecord("test", logging.ERROR, __file__, 1, "boom", (), None) for _ in range(50)
+        ]
         handler.emit(logging.LogRecord("test", logging.ERROR, __file__, 1, "boom", (), None))
         self.assertEqual(50, len(handler.log_records_on_close))
 
@@ -351,6 +361,7 @@ class TerminalUIBranchTest(unittest.TestCase):
             patch.object(terminalui.curses, "newpad", return_value=Mock(getmaxyx=lambda: (1000, 500))),
             patch.object(terminalui.curses, "newwin", return_value=win),
             patch.object(progress, "set_progress_reporter"),
+            patch.object(terminalui.atexit, "register"),
         ):
             ui = terminalui.CursesUI(screen)
             ui.close()  # curs_set exception swallowed again

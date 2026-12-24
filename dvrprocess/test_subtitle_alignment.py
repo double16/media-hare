@@ -1,3 +1,4 @@
+import copy
 import logging
 import os
 import re
@@ -16,6 +17,42 @@ from common import s_to_ts, subtitle
 from pysrt import SubRipFile
 from thefuzz import fuzz
 
+# Pristine parsed fixtures, parsed once per process. Callers always get a
+# mutable copy: fix_subtitle_audio_alignment mutates its input, and some
+# tests mutate SubRipTime.ordinal in place, so clones must not share
+# SubRipTime objects (or AssFile objects) with the cached pristine fixture.
+_srt_fixture_cache: dict[str, SubRipFile] = {}
+_ass_fixture_cache: dict[str, AssFile] = {}
+
+
+def _clone_subrip_file(subtitle_file: SubRipFile) -> SubRipFile:
+    return SubRipFile(
+        items=[
+            pysrt.SubRipItem(
+                index=item.index,
+                start=pysrt.SubRipTime.from_ordinal(item.start.ordinal),
+                end=pysrt.SubRipTime.from_ordinal(item.end.ordinal),
+                text=item.text,
+                position=item.position,
+            )
+            for item in subtitle_file
+        ]
+    )
+
+
+def _cached_srt(path: Path) -> SubRipFile:
+    key = str(path)
+    if key not in _srt_fixture_cache:
+        _srt_fixture_cache[key] = pysrt.open(path)
+    return _clone_subrip_file(_srt_fixture_cache[key])
+
+
+def _cached_ass(path: Path) -> AssFile:
+    key = str(path)
+    if key not in _ass_fixture_cache:
+        _ass_fixture_cache[key] = read_ass(subtitle.clean_ssa(path))
+    return copy.deepcopy(_ass_fixture_cache[key])
+
 
 class SubtitleAlignmentTest(unittest.TestCase):
     def __init__(self, methodName: str = ...):
@@ -31,16 +68,15 @@ class SubtitleAlignmentTest(unittest.TestCase):
     def _read_subtitle(self, filename: str) -> Union[AssFile, SubRipFile]:
         p = Path(f"../fixtures/{filename}")
         if filename.endswith(".srt"):
-            return pysrt.open(p)
+            return _cached_srt(p)
         else:
-            return read_ass(subtitle.clean_ssa(p))
+            return _cached_ass(p)
 
     def _read_words_srt(self, filename: str) -> SubRipFile:
-        subtitle = pysrt.open(f"../fixtures/{filename}")
-        return subtitle
+        return _cached_srt(Path(f"../fixtures/{filename}"))
 
     def _assert_alignment(self, aligned_filename: str, original_filename: str, words_filename: str):
-        original = subtitle.open_subtitle_file_facade(Path(f"../fixtures/{original_filename}"))
+        original = subtitle.new_subtitle_file_facade(self._read_subtitle(original_filename))
         words = self._read_words_srt(words_filename)
         original_text = [event.text() for _, event in original.events()]
         changed, _ = profanity_filter.fix_subtitle_audio_alignment(original.file, words, should_add_new_events=False)
@@ -177,9 +213,9 @@ class SubtitleAlignmentTest(unittest.TestCase):
         cue_prefix_variants=(),
     ):
         fixture = Path(__file__).resolve().parents[1] / "fixtures" / "subtitle_alignment" / episode
-        actual = pysrt.open(fixture / f"{episode}-original.srt")
-        words = pysrt.open(fixture / f"{episode}-words.srt")
-        expected = pysrt.open(fixture / f"{episode}-combined.srt")
+        actual = _cached_srt(fixture / f"{episode}-original.srt")
+        words = _cached_srt(fixture / f"{episode}-words.srt")
+        expected = _cached_srt(fixture / f"{episode}-combined.srt")
 
         profanity_filter.fix_subtitle_audio_alignment(actual, words, should_add_new_events=True)
 
@@ -532,9 +568,9 @@ class SubtitleAlignmentTest(unittest.TestCase):
     def test_numbers_s01e05_preserves_both_thumb_cues(self):
         episode = "numbers_s01e05"
         fixture = Path(__file__).resolve().parents[1] / "fixtures" / "subtitle_alignment" / episode
-        actual = pysrt.open(fixture / f"{episode}-original.srt")
-        words = pysrt.open(fixture / f"{episode}-words.srt")
-        expected = pysrt.open(fixture / f"{episode}-combined.srt")
+        actual = _cached_srt(fixture / f"{episode}-original.srt")
+        words = _cached_srt(fixture / f"{episode}-words.srt")
+        expected = _cached_srt(fixture / f"{episode}-combined.srt")
 
         profanity_filter.fix_subtitle_audio_alignment(actual, words)
         profanity_filter.extend_subtitle_display_times(actual)
@@ -585,6 +621,60 @@ class SubtitleAlignmentTest(unittest.TestCase):
         self.assertEqual(700, original[0].end.ordinal)
         self.assertEqual(5000, original[1].start.ordinal)
         self.assertEqual(6200, original[1].end.ordinal)
+
+    def test_alignment_prefers_clean_span_over_large_silence_span(self):
+        # The first three words form a matching phrase split by a 2800ms
+        # gap, so that span is ineligible; the clean span at 12000ms is used.
+        original = SubRipFile(items=[self._srt_item(1, 10000, 12000, "Alpha bravo charlie.")])
+        words = SubRipFile(
+            items=[
+                self._srt_item(1, 10000, 10200, "alpha"),
+                self._srt_item(2, 13000, 13200, "bravo"),
+                self._srt_item(3, 13400, 13600, "charlie"),
+                self._srt_item(4, 12000, 12200, "alpha"),
+                self._srt_item(5, 12400, 12600, "bravo"),
+                self._srt_item(6, 12800, 13000, "charlie"),
+            ]
+        )
+
+        changed, _ = profanity_filter.fix_subtitle_audio_alignment(original, words, should_add_new_events=False)
+
+        self.assertTrue(changed)
+        self.assertEqual(12000, original[0].start.ordinal)
+        self.assertEqual(13000, original[0].end.ordinal)
+
+    def test_alignment_rejects_span_crossing_large_silence(self):
+        # Only a span with a 2800ms gap matches the cue, so timing is kept.
+        original = SubRipFile(items=[self._srt_item(1, 10000, 12000, "Alpha bravo.")])
+        words = SubRipFile(
+            items=[
+                self._srt_item(1, 10000, 10200, "alpha"),
+                self._srt_item(2, 13000, 13200, "bravo"),
+            ]
+        )
+
+        changed, _ = profanity_filter.fix_subtitle_audio_alignment(original, words, should_add_new_events=False)
+
+        self.assertFalse(changed)
+        self.assertEqual(10000, original[0].start.ordinal)
+        self.assertEqual(12000, original[0].end.ordinal)
+
+    def test_alignment_allows_gap_at_large_silence_limit(self):
+        # A gap of exactly SILENCE_FOR_NEW_SENTENCE * 2 is not large.
+        original = SubRipFile(items=[self._srt_item(1, 10000, 12000, "Alpha bravo charlie.")])
+        words = SubRipFile(
+            items=[
+                self._srt_item(1, 10000, 10200, "alpha"),
+                self._srt_item(2, 12600, 12800, "bravo"),
+                self._srt_item(3, 13000, 13200, "charlie"),
+            ]
+        )
+
+        changed, _ = profanity_filter.fix_subtitle_audio_alignment(original, words, should_add_new_events=False)
+
+        self.assertTrue(changed)
+        self.assertEqual(10000, original[0].start.ordinal)
+        self.assertEqual(13200, original[0].end.ordinal)
 
     def test_merge_recovers_gaps_and_preserves_dvr_substitutions(self):
         original = SubRipFile(

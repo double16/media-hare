@@ -1,5 +1,6 @@
 import os
 import sys
+import tracemalloc
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -15,6 +16,8 @@ class ProcProfileTest(unittest.TestCase):
         procprofile._MONITOR_THREAD = None
         while not procprofile._QUEUE.empty():
             procprofile._QUEUE.get_nowait()
+        if tracemalloc.is_tracing():
+            tracemalloc.stop()
 
     def test_memory_monitor_returns_immediately_on_command(self):
         queue = Mock()
@@ -22,6 +25,45 @@ class ProcProfileTest(unittest.TestCase):
         with patch.object(procprofile, "getrusage") as getrusage:
             procprofile.memory_monitor(queue, poll_interval=0.01)
         getrusage.assert_not_called()
+
+    def test_memory_monitor_stops_tracing_after_stop_command(self):
+        queue = Mock()
+        queue.get.return_value = "stop"
+        procprofile.memory_monitor(queue, poll_interval=0.01)
+        self.assertFalse(tracemalloc.is_tracing())
+
+    def test_memory_monitor_stops_tracing_after_snapshot(self):
+        class FakeQueue:
+            def __init__(self):
+                self.calls = 0
+
+            def get(self, timeout=None):
+                self.calls += 1
+                if self.calls == 1:
+                    raise procprofile.Empty("empty")
+                return "stop"
+
+        with (
+            patch.object(procprofile, "getrusage", return_value=SimpleNamespace(ru_maxrss=1024)),
+            patch.object(procprofile.tracemalloc, "take_snapshot", return_value=Mock()),
+            patch.object(procprofile, "display_top") as display_top,
+        ):
+            procprofile.memory_monitor(FakeQueue(), poll_interval=0.01)
+        display_top.assert_called_once()
+        self.assertFalse(tracemalloc.is_tracing())
+
+    def test_memory_monitor_stops_tracing_when_queue_raises(self):
+        queue = Mock()
+        queue.get.side_effect = RuntimeError("boom")
+        with self.assertRaises(RuntimeError):
+            procprofile.memory_monitor(queue, poll_interval=0.01)
+        self.assertFalse(tracemalloc.is_tracing())
+
+    def test_tear_down_stops_tracing(self):
+        tracemalloc.start()
+        self.assertTrue(tracemalloc.is_tracing())
+        self.tearDown()
+        self.assertFalse(tracemalloc.is_tracing())
 
     def test_memory_monitor_takes_snapshot_after_rss_growth(self):
         class FakeQueue:

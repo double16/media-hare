@@ -28,6 +28,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -73,13 +74,74 @@ jobs:
       - name: Check formatting with Ruff
         run: uv run --no-project ruff format --check .
 
+      - name: Test
+        run: |
+          uv run --no-project python -c "import language_tool_python; tool = language_tool_python.LanguageTool('en-US', language_tool_download_version='6.6')"
+          mkdir -p junit
+          (cd dvrprocess && uv run --no-project python -m pytest . -q -p no:cacheprovider --junitxml="$PWD/junit/test-results.xml")
+
+      - name: Upload pytest test results
+        uses: actions/upload-artifact@v7
+        with:
+          name: pytest-results
+          path: |
+            junit/test-results.xml
+        # Use always() to always run this step to publish test results when there are test failures
+        if: ${{ always() }}
+
+  # Coverage tracing slows the alignment hot loops ~10x, so the full
+  # coverage run takes ~40+ minutes locally. Keep it off the push/release
+  # path: run it only on pull requests, after the fast gate passes.
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    if: github.event_name == 'pull_request'
+    needs: [test]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          cache-local-path: .uv-cache
+          cache-dependency-glob: |
+            requirements.txt
+            dev_requirements.txt
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run:  sudo apt-get update ; sudo apt-get install -y hunspell libhunspell-dev hunspell-en-us ffmpeg
+
+      - name: Install Python dependencies
+        run: |
+          uv venv --python 3.12
+          uv pip install -r requirements.txt -r dev_requirements.txt
+
+      - name: Cache LanguageTool
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/language_tool_python
+          key: ${{ runner.os }}-languagetool-6.6
+
       - name: Test with coverage
         run: |
           uv run --no-project python -c "import language_tool_python; tool = language_tool_python.LanguageTool('en-US', language_tool_download_version='6.6')"
           .github/scripts/run-python-coverage.sh --junitxml="$PWD/junit/test-results.xml"
 
       - name: Check coverage of changed Python source
-        if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: uv run --no-project python .github/scripts/check-python-coverage-floor.py coverage.json --changed-from "$BASE_SHA"
@@ -87,7 +149,7 @@ jobs:
       - name: Upload pytest test results
         uses: actions/upload-artifact@v7
         with:
-          name: pytest-results
+          name: pytest-results-coverage
           path: |
             junit/test-results.xml
             coverage.xml

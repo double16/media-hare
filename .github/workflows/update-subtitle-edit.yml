@@ -8,6 +8,7 @@ on:
 jobs:
   check-version:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write
       pull-requests: write
@@ -31,8 +32,23 @@ jobs:
           CURRENT_VERSION=$(grep 'ARG SUBTITLE_EDIT_VERSION=' Dockerfile | cut -d'=' -f2)
           echo "current_version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
 
-      - name: Check release assets
+      - name: Check for existing PR for this version
+        id: existing_pr
         if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
+        run: |
+          gh pr list --head update-subtitle-edit --state all --limit 100 \
+            --json number,title,state,mergedAt,url \
+            > "$RUNNER_TEMP/subtitle-edit-prs.json"
+          python3 .github/scripts/subtitle-edit-existing-pr.py \
+            --release-tag "$RELEASE_TAG" \
+            --prs "$RUNNER_TEMP/subtitle-edit-prs.json" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Check release assets
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
@@ -46,7 +62,7 @@ jobs:
           done
 
       - name: Smoke test new version
-        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         env:
           RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
         run: |
@@ -55,8 +71,72 @@ jobs:
           tar -xzf subtitle-edit-bin/seconv.tar.gz -C subtitle-edit-bin
           ./subtitle-edit-bin/seconv --version
 
+      - name: Install OCR system dependencies
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr-eng hunspell-en-us
+
+      - name: Set up Python
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          cache-local-path: .uv-cache
+          cache-dependency-glob: |
+            requirements.txt
+            dev_requirements.txt
+
+      - name: Set up Java
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Cache LanguageTool
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/language_tool_python
+          key: ${{ runner.os }}-languagetool-6.6
+
+      - name: Install SeConv
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        run: |
+          sudo mkdir -p /usr/share/subtitle-edit
+          sudo install -m 0755 subtitle-edit-bin/seconv /usr/share/subtitle-edit/seconv
+          sudo install -m 0644 subtitle-edit-bin/libse.xml /usr/share/subtitle-edit/libse.xml
+          sudo install -m 0644 subtitle-edit-bin/libHarfBuzzSharp.so /usr/share/subtitle-edit/libHarfBuzzSharp.so
+          sudo install -m 0644 subtitle-edit-bin/libSkiaSharp.so /usr/share/subtitle-edit/libSkiaSharp.so
+          sudo install -m 0644 subtitle-edit-bin/LICENSE /usr/share/subtitle-edit/LICENSE
+          sudo install -m 0644 SubtitleEdit-Settings.json /usr/share/subtitle-edit/Settings.json
+          ./subtitle-edit --version
+
+      - name: Install Python dependencies
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        run: |
+          uv venv --python 3.12
+          uv pip install -r requirements.txt -r dev_requirements.txt
+
+      - name: Pre-warm LanguageTool
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        run: uv run --no-project python -c "import language_tool_python; tool = language_tool_python.LanguageTool('en-US', language_tool_download_version='6.6')"
+
+      - name: Run OCR tests
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        run: (cd dvrprocess && uv run --no-project python -m pytest test_subtitleedit.py -q --junitxml="$RUNNER_TEMP/subtitle-edit-ocr-results.xml")
+
+      - name: Assert OCR test results
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
+        run: python3 .github/scripts/subtitle-edit-ocr-results.py --junitxml "$RUNNER_TEMP/subtitle-edit-ocr-results.xml"
+
       - name: Update Dockerfile and contributor guide
-        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         env:
           CURRENT_TAG: ${{ steps.current_version.outputs.current_version }}
           RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
@@ -87,7 +167,7 @@ jobs:
           PY
 
       - name: Prepare pull request body
-        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         env:
           CURRENT_TAG: ${{ steps.current_version.outputs.current_version }}
           RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
@@ -108,6 +188,8 @@ jobs:
           ## Smoke test
 
           The release includes both macOS SeConv ZIPs and the Linux x64 assets used by the container. The Linux SeConv binary passed \`seconv --version\`.
+
+          The OCR tests passed: 6 tests in test_subtitleedit.py against the new SeConv binary.
 
           ## Upstream changelog
 
@@ -140,7 +222,7 @@ jobs:
           printf '\nChangelog entries could not be loaded for this range. See the upstream comparison above.\n' >> "$body"
 
       - name: Create Pull Request
-        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version
+        if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
         uses: peter-evans/create-pull-request@v8
         with:
           commit-message: "chore: update Subtitle-Edit to ${{ steps.get_version.outputs.latest_version }}"
