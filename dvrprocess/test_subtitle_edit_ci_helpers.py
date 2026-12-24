@@ -166,3 +166,132 @@ def test_cli_exits_1_on_malformed_entry(tmp_path):
 
     assert result.returncode == 1
     assert result.stderr.strip()
+
+
+OCR_SCRIPT_PATH = Path(__file__).resolve().parents[1] / ".github" / "scripts" / "subtitle-edit-ocr-results.py"
+
+
+def _load_ocr_module():
+    spec = importlib.util.spec_from_file_location("subtitle_edit_ocr_results", OCR_SCRIPT_PATH)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ocr_helper = _load_ocr_module()
+
+
+def _write_junit(tmp_path, name="junit.xml", **attributes):
+    values = {"tests": "6", "failures": "0", "errors": "0", "skipped": "0"}
+    values.update({key: str(value) for key, value in attributes.items()})
+    attrs = " ".join(f'{key}="{value}"' for key, value in values.items())
+    junit_file = tmp_path / name
+    junit_file.write_text(f"<testsuite {attrs} />\n", encoding="utf-8")
+    return junit_file
+
+
+def _run_ocr_cli(args):
+    return subprocess.run(
+        [sys.executable, str(OCR_SCRIPT_PATH), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_ocr_expected_tests_is_six():
+    assert ocr_helper.EXPECTED_TESTS == 6
+
+
+def test_ocr_results_pass_for_six_passing_tests(tmp_path):
+    assert ocr_helper.assert_ocr_results(_write_junit(tmp_path)) is None
+
+
+def test_ocr_results_sum_across_multiple_testsuites(tmp_path):
+    junit_file = tmp_path / "junit.xml"
+    junit_file.write_text(
+        "<testsuites>"
+        '<testsuite tests="3" failures="0" errors="0" skipped="0" />'
+        '<testsuite tests="3" failures="0" errors="0" skipped="0" />'
+        "</testsuites>\n",
+        encoding="utf-8",
+    )
+
+    assert ocr_helper.assert_ocr_results(junit_file) is None
+
+
+def test_ocr_results_reject_all_tests_skipped(tmp_path):
+    with pytest.raises(ValueError):
+        ocr_helper.assert_ocr_results(_write_junit(tmp_path, skipped="6"))
+
+
+def test_ocr_results_reject_one_failure(tmp_path):
+    with pytest.raises(ValueError):
+        ocr_helper.assert_ocr_results(_write_junit(tmp_path, failures="1"))
+
+
+def test_ocr_results_reject_one_error(tmp_path):
+    with pytest.raises(ValueError):
+        ocr_helper.assert_ocr_results(_write_junit(tmp_path, errors="1"))
+
+
+def test_ocr_results_reject_fewer_than_expected_tests(tmp_path):
+    with pytest.raises(ValueError):
+        ocr_helper.assert_ocr_results(_write_junit(tmp_path, tests="5"))
+
+
+def test_ocr_results_reject_more_than_expected_tests(tmp_path):
+    with pytest.raises(ValueError):
+        ocr_helper.assert_ocr_results(_write_junit(tmp_path, tests="7"))
+
+
+def test_ocr_results_reject_malformed_xml(tmp_path):
+    junit_file = tmp_path / "junit.xml"
+    junit_file.write_text("<testsuite tests=", encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        ocr_helper.assert_ocr_results(junit_file)
+
+
+def test_ocr_results_reject_nonexistent_file(tmp_path):
+    with pytest.raises(ValueError):
+        ocr_helper.assert_ocr_results(tmp_path / "missing.xml")
+
+
+@pytest.mark.parametrize("field", ["tests", "failures", "errors", "skipped"])
+def test_ocr_results_reject_missing_attribute(tmp_path, field):
+    junit_file = tmp_path / "junit.xml"
+    attributes = {"tests": "6", "failures": "0", "errors": "0", "skipped": "0"}
+    del attributes[field]
+    attrs = " ".join(f'{key}="{value}"' for key, value in attributes.items())
+    junit_file.write_text(f"<testsuite {attrs} />\n", encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        ocr_helper.assert_ocr_results(junit_file)
+
+
+@pytest.mark.parametrize("field", ["tests", "failures", "errors", "skipped"])
+def test_ocr_results_reject_non_integer_attribute(tmp_path, field):
+    with pytest.raises(ValueError):
+        ocr_helper.assert_ocr_results(_write_junit(tmp_path, **{field: "six"}))
+
+
+def test_ocr_cli_exits_0_on_passing_report(tmp_path):
+    result = _run_ocr_cli(["--junitxml", str(_write_junit(tmp_path))])
+
+    assert result.returncode == 0
+
+
+def test_ocr_cli_exits_1_on_skipped_report(tmp_path):
+    result = _run_ocr_cli(["--junitxml", str(_write_junit(tmp_path, skipped="6"))])
+
+    assert result.returncode == 1
+    assert result.stderr.strip()
+
+
+def test_ocr_cli_exits_1_on_nonexistent_file(tmp_path):
+    result = _run_ocr_cli(["--junitxml", str(tmp_path / "missing.xml")])
+
+    assert result.returncode == 1
+    assert result.stderr.strip()
