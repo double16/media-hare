@@ -83,7 +83,7 @@ jobs:
 
       - name: Install uv
         if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           cache-local-path: .uv-cache
