@@ -113,9 +113,10 @@ passes `mode.name` for that reason.
 
 ### Fast iteration during development
 
-The full serial suite takes roughly 24 minutes in the 2026-12-23 run,
-and the slowest tests concentrate in the three alignment files. Run
-just those files when
+The full serial suite takes roughly 3 minutes (2026-12-23 run:
+3:12 plain pytest; 43:03 under the coverage runner, whose tracer
+slows the alignment hot loops). The slowest tests concentrate in the
+three alignment files. Run just those files when
 changing alignment behaviour:
 
 ```sh
@@ -136,8 +137,11 @@ parallel measurements above), but keep the full suite serial.
 
 The coverage runner executes pytest from `dvrprocess` and writes XML, HTML,
 and JSON reports. It re-runs the whole suite under `--cov`, so it is
-expected to be slower than plain pytest; for development, prefer the
-targeted plain-pytest runs above. Pass `--report-dir DIR` to choose a
+expected to be slower than plain pytest (43:03 vs 3:12 on
+2026-12-23, because the tracer slows the alignment hot loops); for
+development, prefer the targeted plain-pytest runs above. See
+[docs/research/tracemalloc-and-coverage-timing.md](docs/research/tracemalloc-and-coverage-timing.md)
+for why the suite was previously 24 minutes plain. Pass `--report-dir DIR` to choose a
 report directory and append pytest arguments to select tests (for
 example `-k "test_spellchecker or test_full_transcription1"`). The
 checker uses an 80% floor for each of line and branch coverage. Use the Git base of your change with
