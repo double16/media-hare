@@ -18,8 +18,6 @@ def find_existing_pr(pull_requests: list[dict], release_tag: str) -> dict | None
     Open and closed PRs both count: a closed PR for a tag means the upgrade
     for that version was already attempted and must not be recreated.
     """
-    if not isinstance(pull_requests, list):
-        raise ValueError("Pull requests must be a list.")
     for entry in pull_requests:
         if not isinstance(entry, dict):
             raise ValueError("Each pull request entry must be an object.")
@@ -52,6 +50,9 @@ def main() -> int:
         return 1
     except json.JSONDecodeError as error:
         print(f"error: malformed JSON in {args.prs}: {error}", file=sys.stderr)
+        return 1
+    except UnicodeDecodeError as error:
+        print(f"error: invalid UTF-8 in {args.prs}: {error}", file=sys.stderr)
         return 1
 
     if not isinstance(data, list):

@@ -139,6 +139,25 @@ def test_cli_without_github_output_prints_found(tmp_path):
     assert "found=false" in result.stdout.splitlines()
 
 
+def test_cli_without_github_output_prints_found_true_for_match(tmp_path):
+    prs_file = _write_prs(tmp_path, [_pr()])
+
+    result = _run_cli(["--release-tag", "4.0.0", "--prs", str(prs_file)])
+
+    assert result.returncode == 0
+    assert "found=true" in result.stdout.splitlines()
+
+
+def test_cli_exits_1_on_invalid_utf8(tmp_path):
+    prs_file = tmp_path / "prs.json"
+    prs_file.write_bytes(b"\xff\xfe not utf-8")
+
+    result = _run_cli(["--release-tag", "4.0.0", "--prs", str(prs_file)])
+
+    assert result.returncode == 1
+    assert result.stderr.strip()
+
+
 def test_cli_exits_1_on_malformed_json(tmp_path):
     prs_file = _write_prs(tmp_path, "{not json")
 
@@ -244,6 +263,14 @@ def test_ocr_results_reject_fewer_than_expected_tests(tmp_path):
 def test_ocr_results_reject_more_than_expected_tests(tmp_path):
     with pytest.raises(ValueError):
         ocr_helper.assert_ocr_results(_write_junit(tmp_path, tests="7"))
+
+
+def test_ocr_results_reject_zero_testsuites(tmp_path):
+    junit_file = tmp_path / "junit.xml"
+    junit_file.write_text("<testsuites />\n", encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        ocr_helper.assert_ocr_results(junit_file)
 
 
 def test_ocr_results_reject_malformed_xml(tmp_path):

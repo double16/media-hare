@@ -39,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.get_version.outputs.latest_version }}
         run: |
-          gh pr list --head update-subtitle-edit --state all \
+          gh pr list --head update-subtitle-edit --state all --limit 100 \
             --json number,title,state,mergedAt,url \
             > "$RUNNER_TEMP/subtitle-edit-prs.json"
           python3 .github/scripts/subtitle-edit-existing-pr.py \
@@ -115,6 +115,7 @@ jobs:
           sudo install -m 0644 subtitle-edit-bin/libSkiaSharp.so /usr/share/subtitle-edit/libSkiaSharp.so
           sudo install -m 0644 subtitle-edit-bin/LICENSE /usr/share/subtitle-edit/LICENSE
           sudo install -m 0644 SubtitleEdit-Settings.json /usr/share/subtitle-edit/Settings.json
+          ./subtitle-edit --version
 
       - name: Install Python dependencies
         if: steps.get_version.outputs.latest_version != steps.current_version.outputs.current_version && steps.existing_pr.outputs.found != 'true'
