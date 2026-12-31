@@ -7,6 +7,10 @@ description: Review a local video for violence and sexual content using picture,
 
 Review the selected file locally with FFmpeg and ffprobe. Read [the FFmpeg reference](references/ffmpeg.md) for stream selection and extraction. Work in a temporary directory, preserve the source, and remove extracts after verification. Use local frame and audio readers available in the session. Keep media and extracts out of upload or remote analysis tools.
 
+Use the active agent's model for the review by default. Use another model only
+if the user explicitly requests it and it can follow the local-media
+requirements above.
+
 ## Start and resume
 
 Call the host shell now and run the CLI in the foreground from the repository root.
