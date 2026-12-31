@@ -284,4 +284,6 @@ def test_faces_preserves_piquant_and_stops_on_actual_match(filter_lists):
     masked, stopped, ranges = profanity_filter._filter_text(*filter_lists, cue.text)
     assert (masked, stopped) == ("***", True)
     timeline = profanity_filter.CensorWordTimeline(words, "eng")
-    assert timeline.mute_spans(cue.text, ranges, cue.start.ordinal, cue.end.ordinal) == [(1_626_250, 1_629_650)]
+    assert timeline.mute_spans(cue.text, ranges, cue.start.ordinal, cue.end.ordinal, stopped=stopped) == [
+        (1_626_250, 1_629_650)
+    ]

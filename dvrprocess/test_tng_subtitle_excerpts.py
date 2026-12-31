@@ -112,7 +112,9 @@ def test_the_neutral_zone_allows_television_idiom(filter_lists):
     captions, _ = align_excerpt("26-idiom")
     cue = next(cue for cue in captions if "boob tube" in cue.text)
     assert pf._filter_text(*filter_lists, cue.text) == (cue.text, False, [])
-    assert pf._filter_text(*filter_lists, "He said boob again.") == ("***", True, [])
+    masked, stopped, ranges = pf._filter_text(*filter_lists, "He said boob again.")
+    assert (masked, stopped) == ("***", True)
+    assert ranges
 
 
 @pytest.fixture
@@ -141,8 +143,13 @@ def test_the_battle_mute_covers_measured_word_without_muting_next_line(the_battl
 def test_angel_one_stop_rule_covers_full_cue(filter_lists):
     captions, words = align_excerpt("14-stop")
     cue = next(cue for cue in captions if "sexual pleasure" in cue.text)
-    assert pf._filter_text(*filter_lists, cue.text) == ("***", True, [])
+    masked, stopped, ranges = pf._filter_text(*filter_lists, cue.text)
+    assert (masked, stopped) == ("***", True)
     assert any(word.text.lower() == "sexual" and cue.start <= word.start < cue.end for word in words)
+    timeline = pf.CensorWordTimeline(words, "eng")
+    assert timeline.mute_spans(cue.text, ranges, cue.start.ordinal, cue.end.ordinal, stopped=stopped) == [
+        (cue.start.ordinal, cue.end.ordinal)
+    ]
 
 
 def test_missing_censor_word_uses_projected_speech_before_display_padding(filter_lists):

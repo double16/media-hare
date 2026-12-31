@@ -38,7 +38,7 @@ from whisper import timing as whisper_timing
 from whisper.model import Whisper
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 36
+FILTER_VERSION = 37
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 # Bump manually when a benchmark justifies refreshing existing OCR subtitles.
@@ -705,6 +705,7 @@ def do_profanity_filter(
             ass_data_forced = copy.copy(ass_data)
             ass_data_forced.events = AssEventList()
             filter_progress = progress.progress(f"{base_filename} filtering", 0, len(list(ass_data.events)))
+            cue_events = [event for _, event in subtitle.new_subtitle_file_facade(ass_data).events()]
             word_counts = []
             forced_events = []
             for event_idx, event in enumerate(ass_data.events):
@@ -721,11 +722,11 @@ def do_profanity_filter(
                     event.text = filtered_text
                     forced_events.append(event)
                     filtered_spans.extend(
-                        word_timeline.mute_spans(
+                        word_timeline.mute_event(
+                            cue_events,
+                            event_idx,
                             original_text,
                             censor_ranges,
-                            event.start,
-                            event.end,
                             projected_speech.get(id(event)),
                             stopped=stopped,
                         )
@@ -773,6 +774,7 @@ def do_profanity_filter(
             srt_data_forced = copy.copy(srt_data)
             srt_data_forced.data = []
             filter_progress = progress.progress(f"{base_filename} filtering", 0, len(list(srt_data)))
+            cue_events = [event for _, event in subtitle.new_subtitle_file_facade(srt_data).events()]
             word_counts = []
             for event_idx, event in enumerate(srt_data):
                 original_text = event.text
@@ -794,11 +796,11 @@ def do_profanity_filter(
                     event.text = filtered_text
                     srt_data_forced.data.append(event)
                     filtered_spans.extend(
-                        word_timeline.mute_spans(
+                        word_timeline.mute_event(
+                            cue_events,
+                            event_idx,
                             original_text,
                             censor_ranges,
-                            event.start.ordinal,
-                            event.end.ordinal,
                             projected_speech.get(id(event)),
                             stopped=stopped,
                         )
@@ -1918,7 +1920,9 @@ class CensorWordTimeline:
         displayed = []
         censored = set()
         unmatched_ranges = set(censor_ranges)
-        for match in pattern.finditer(text):
+        # Some caption decoders emit a solid square in place of an apostrophe.
+        # Preserve source offsets while matching the surrounding contraction.
+        for match in pattern.finditer(re.sub(r"(?<=[a-zA-Z])■(?=[a-zA-Z])", "'", text)):
             if match.lastgroup == "dollars":
                 amount = int(match["dollars"].replace(",", ""))
                 unit = "dollar" if amount == 1 else "dollars"
@@ -1997,6 +2001,71 @@ class CensorWordTimeline:
             return None
         return run
 
+    def _displaced_censor_words(self, displayed, censored, start, end):
+        if len(displayed) - len(censored) < 4:
+            return None
+        first = bisect_right(self.max_ends, start - 6000)
+        last = bisect_left(self.starts, end + 6000)
+        heard = [(token, index) for index in range(first, last) for token in self.tokens[index]]
+        heard_tokens = [token for token, _ in heard]
+        candidates = {}
+        target_tokens = {displayed[position] for position in censored}
+        for offset in range(len(heard)):
+            for size in range(len(displayed) - 1, len(displayed) + 2):
+                window = heard_tokens[offset : offset + size]
+                if len(window) != size or not target_tokens.issubset(window):
+                    continue
+                edits = SequenceMatcher(None, displayed, window, autojunk=False).get_opcodes()
+                mapping = {
+                    left + step: offset + right + step
+                    for kind, left, finish, right, _ in edits
+                    if kind == "equal"
+                    for step in range(finish - left)
+                }
+                cost = sum(max(b - a, d - c) for kind, a, b, c, d in edits if kind != "equal")
+                if cost > 1 or not censored <= mapping.keys() or len(mapping) - len(censored) < 4:
+                    continue
+                left = heard[min(mapping.values())][1]
+                right = heard[max(mapping.values())][1]
+                if any(
+                    self.starts[index + 1] - self.ends[index] > SILENCE_FOR_NEW_SENTENCE for index in range(left, right)
+                ):
+                    continue
+                if any(
+                    self.starts[index] > self.ends[index]
+                    or _is_transcribed_word_suspicious(self.words[index], self.language)
+                    for index in range(left, right + 1)
+                ):
+                    continue
+                targets = tuple(sorted({heard[mapping[position]][1] for position in censored}))
+                candidate = (cost, self.starts[left], max(self.ends[left : right + 1]))
+                candidates[targets] = min(candidate, candidates.get(targets, candidate))
+        if not candidates:
+            return None
+        best = min(candidate[0] for candidate in candidates.values())
+        matches = [targets for targets, candidate in candidates.items() if candidate[0] == best]
+        if len(matches) != 1:
+            return None
+        targets = matches[0]
+        if any(self.starts[index] < end and self.ends[index] > start for index in targets):
+            return None
+        return targets, candidates[targets][1:]
+
+    def mute_event(self, events, index, text, censor_ranges, projected_speech, *, stopped):
+        event = events[index]
+        relocated = []
+        spans = self.mute_spans(
+            text, censor_ranges, event.start(), event.end(), projected_speech, stopped=stopped, relocated=relocated
+        )
+        if relocated:
+            start, end = relocated[0]
+            lower = events[index - 1].end() if index else 0
+            upper = events[index + 1].start() if index + 1 < len(events) else max(event.end(), end)
+            if lower <= start < end <= upper:
+                event.set_start(start)
+                event.set_end(end)
+        return spans
+
     def mute_spans(
         self,
         text,
@@ -2007,6 +2076,7 @@ class CensorWordTimeline:
         *,
         stopped=False,
         matched_padding_ms=MATCHED_MUTE_PADDING_MS,
+        relocated=None,
     ):
         fallback = [(start, end)]
         if not self.words or (not censor_ranges and not stopped):
@@ -2066,7 +2136,15 @@ class CensorWordTimeline:
                 displayed = spoken
                 earliest = list(range(len(heard)))
         latest = match_in_order(reversed(displayed), reversed(range(len(heard))))[::-1]
-        if None in earliest:
+        displaced_words = None
+        displaced_cue = None
+        if any(earliest[position] is None for position in censored):
+            recovered = self._displaced_censor_words(displayed, censored, start, end)
+            if recovered:
+                displaced_words, displaced_cue = recovered
+        if displaced_words:
+            masked_positions = set()
+        elif None in earliest:
             # A single uncensored substitution still leaves a clear positional match.
             if len(displayed) != len(heard):
                 if (
@@ -2086,12 +2164,21 @@ class CensorWordTimeline:
             return fallback
         else:
             masked_positions = {earliest[i] for i in censored}
-        masked_words = {heard[position][1] for position in masked_positions}
+        masked_words = set(displaced_words or ()) | {heard[position][1] for position in masked_positions}
         if any(index in masked_words and position not in masked_positions for position, (_, index) in enumerate(heard)):
             return fallback
         if any(
             self.starts[i] < 0
-            or self.starts[i] >= self.ends[i]
+            or self.starts[i] > self.ends[i]
+            or (
+                self.starts[i] == self.ends[i]
+                and not (
+                    i - 1 in masked_words
+                    and i + 1 in masked_words
+                    and self.starts[i - 1] < self.ends[i - 1] == self.starts[i] == self.starts[i + 1]
+                    and self.starts[i + 1] < self.ends[i + 1]
+                )
+            )
             or _is_transcribed_word_suspicious(self.words[i], self.language)
             for i in masked_words
         ):
@@ -2106,7 +2193,7 @@ class CensorWordTimeline:
             if word_duration <= 100:
                 # Very short ASR timings can mark the end of a word and miss its onset.
                 # Limit the lead-in and preserve the opening third of the preceding word.
-                earliest_start = max(start, mute_start - min(80, 160 - word_duration))
+                earliest_start = max(0 if displaced_words else start, mute_start - min(80, 160 - word_duration))
                 if first:
                     previous_start = self.starts[first - 1]
                     previous_end = self.ends[first - 1]
@@ -2126,6 +2213,8 @@ class CensorWordTimeline:
                 mute_start = min(mute_start, max(previous_end, 0, self.starts[first] - matched_padding_ms))
                 mute_end = max(mute_end, padded_end)
             spans.append((mute_start, mute_end))
+        if relocated is not None and displaced_cue is not None:
+            relocated.append(displaced_cue)
         return spans
 
 
