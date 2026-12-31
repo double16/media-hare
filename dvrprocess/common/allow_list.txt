@@ -4,11 +4,9 @@ feel a prick
 prick yourself
 suck .* thumb
 cock-a-doodle
-cocks gun
-gun cocks
-cocks rifle
-rifle cocks
-hammer cocks
+cocks (gun|pistol|rifle|weapon)
+cocks (a|the) (gun|pistol|rifle|weapon)
+(gun|pistol|rifle|weapon|hammer) cocks
 prick .* fingers
 place is hell
 place called hell

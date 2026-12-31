@@ -11,6 +11,7 @@ brew "buildkit"
 
 cask "losslesscut"
 cask "subtitle-edit"
+cask "praat"
 
 
 # Native media processing and subtitle OCR

@@ -38,7 +38,7 @@ from whisper import timing as whisper_timing
 from whisper.model import Whisper
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 33
+FILTER_VERSION = 36
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 # Bump manually when a benchmark justifies refreshing existing OCR subtitles.
@@ -662,7 +662,6 @@ def do_profanity_filter(
         stopped_spans = []
         projected_speech = {}
         material_alignment = False
-        subtitle_only_masks = False
         # Keep the legacy alignment threshold for publishing a timing-only correction.
         alignment_threshold_ms = 100
         try:
@@ -714,11 +713,21 @@ def do_profanity_filter(
                 filtered_text, stopped, censor_ranges = _filter_text(censor_list, stop_list, allow_list, original_text)
                 filter_progress.progress(event_idx)
                 if filtered_text != original_text:
+                    if stopped:
+                        if _is_unspoken_trailing_annotation(
+                            original_text, censor_list, stop_list, allow_list, word_timeline, event.start, event.end
+                        ):
+                            continue
                     event.text = filtered_text
                     forced_events.append(event)
                     filtered_spans.extend(
                         word_timeline.mute_spans(
-                            original_text, censor_ranges, event.start, event.end, projected_speech.get(id(event))
+                            original_text,
+                            censor_ranges,
+                            event.start,
+                            event.end,
+                            projected_speech.get(id(event)),
+                            stopped=stopped,
                         )
                     )
                     if stopped:
@@ -772,7 +781,7 @@ def do_profanity_filter(
                 filter_progress.progress(event_idx)
                 if filtered_text != original_text:
                     if stopped:
-                        caption = _mask_trailing_annotation(
+                        if _is_unspoken_trailing_annotation(
                             original_text,
                             censor_list,
                             stop_list,
@@ -780,10 +789,7 @@ def do_profanity_filter(
                             word_timeline,
                             event.start.ordinal,
                             event.end.ordinal,
-                        )
-                        if caption is not None:
-                            event.text = caption
-                            subtitle_only_masks = True
+                        ):
                             continue
                     event.text = filtered_text
                     srt_data_forced.data.append(event)
@@ -794,6 +800,7 @@ def do_profanity_filter(
                             event.start.ordinal,
                             event.end.ordinal,
                             projected_speech.get(id(event)),
+                            stopped=stopped,
                         )
                     )
                     if stopped:
@@ -820,7 +827,7 @@ def do_profanity_filter(
         common.write_mkv_tags(tags, tags_filename)
 
         has_masks = bool(filtered_spans)
-        keep_filtered_subtitle = has_masks or subtitle_only_masks or material_alignment
+        keep_filtered_subtitle = has_masks or material_alignment
         filtered_changed = (
             keep_filtered_subtitle != (subtitle_filtered_idx is not None)
             or has_masks != (subtitle_filtered_forced_idx is not None)
@@ -1772,16 +1779,12 @@ def contains_pattern_repl(matchobj, allow_ranges: list[tuple]) -> str:
     return masked
 
 
-def matches_stop_pattern(stop_pattern: re.Pattern, text: str, allow_ranges: list[tuple]) -> bool:
-    for m in stop_pattern.finditer(text):
-        allowed = False
-        for allow_range in allow_ranges:
-            if allow_range[0] <= m.start(0) < allow_range[1] or allow_range[0] <= m.end(0) < allow_range[1]:
-                allowed = True
-                break
-        if not allowed:
-            return True
-    return False
+def _stop_match_ranges(stop_pattern, text, allow_ranges):
+    return [
+        match.span()
+        for match in stop_pattern.finditer(text)
+        if not any(left <= match.start() < right or left <= match.end() < right for left, right in allow_ranges)
+    ]
 
 
 def filter_text(
@@ -1825,9 +1828,10 @@ def _filter_text(censor_list, stop_list, allow_list, text):
             text = text2
     for stop_pattern in stop_list:
         try:
-            if matches_stop_pattern(stop_pattern, text, allow_ranges):
+            stop_ranges = _stop_match_ranges(stop_pattern, text, allow_ranges)
+            if stop_ranges:
                 text = STOP_CLEAN_PATTERN.search(text).expand(rf"\1{MASK_STR}")
-                return text, True, []
+                return text, True, [] if pre_filtered else stop_ranges
         except re.error as e:
             print(f"ERROR in stop list: {stop_pattern.pattern}")
             raise e
@@ -1869,7 +1873,7 @@ def _filter_text(censor_list, stop_list, allow_list, text):
 
 
 # Ignore subtitle formatting and speaker annotations when matching spoken words.
-DISPLAY_MARKUP = r"\{[^}]*}|<[^>]*>|\[[^\]]*]|\([^)]*\)|\\[Nn]|(?m:^[ \t]*-?[A-Z][A-Z .'-]+:)|"
+DISPLAY_MARKUP = r"\{[^}]*}|<[^>]*>|\[[^\]]*]|\([^)]*\)|\\[Nnh]|(?m:^[ \t]*-?[A-Z][A-Z .'-]+:)|"
 DISPLAY_WORD = r"(?P<word>[^\W_]+(?:['’][^\W_]+)*)"
 DISPLAY_WORDS = re.compile(DISPLAY_MARKUP + DISPLAY_WORD)
 MUTE_DISPLAY_WORDS = re.compile(
@@ -1878,25 +1882,27 @@ MUTE_DISPLAY_WORDS = re.compile(
 
 
 MATCHED_MUTE_PADDING_MS = 125
+ASS_ANNOTATION_TAIL_MS = 1500
 
 
 TRAILING_CAPTION_ANNOTATION = re.compile(
-    r"(?P<dialogue>[^()\[\]]+[.!?])(?P<separator>\r?\n[ \t]*)(?P<annotation>\([^()\n]+\)|\[[^\[\]\n]+\])",
+    r"(?P<dialogue>(?:\{[^}]*\}|[^{}()\[\]])+[.!?])(?P<separator>(?:\r?\n|\\[Nn])(?:[ \t]|\\h|\{[^}]*\})*)"
+    r"(?P<annotation>\([^()\n]+\)|\[[^\[\]\n]+\])",
 )
 
 
-def _mask_trailing_annotation(text, censor_list, stop_list, allow_list, timeline, start, end):
+def _is_unspoken_trailing_annotation(text, censor_list, stop_list, allow_list, timeline, start, end):
     match = TRAILING_CAPTION_ANNOTATION.fullmatch(text)
     if match is None:
-        return None
+        return False
     dialogue, separator, annotation = match.groups()
-    if (
-        _filter_text(censor_list, stop_list, allow_list, dialogue)[0] != dialogue
-        or not _filter_text([], stop_list, allow_list, annotation)[1]
-        or not timeline.has_exact_dialogue(dialogue, start, end)
-    ):
-        return None
-    return f"{dialogue}{separator}{annotation[0]}{MASK_STR}{annotation[-1]}"
+    return (
+        _filter_text(censor_list, stop_list, allow_list, dialogue)[0] == dialogue
+        and _filter_text([], stop_list, allow_list, annotation)[1]
+        and timeline.has_exact_dialogue(
+            dialogue, start, end, trailing_ms=ASS_ANNOTATION_TAIL_MS if re.search(r"\\[Nn]", separator) else 0
+        )
+    )
 
 
 class CensorWordTimeline:
@@ -1930,10 +1936,10 @@ class CensorWordTimeline:
             displayed.extend(tokens)
         return displayed, censored, unmatched_ranges
 
-    def has_exact_dialogue(self, text, start, end):
+    def has_exact_dialogue(self, text, start, end, *, trailing_ms=0):
         first = bisect_right(self.max_ends, start)
         last = bisect_left(self.starts, end)
-        if first >= last or self.starts[first] != start or self.ends[last - 1] != end:
+        if first >= last or self.starts[first] != start or not 0 <= end - self.ends[last - 1] <= trailing_ms:
             return False
         if any(
             self.starts[i] < start
@@ -1947,17 +1953,82 @@ class CensorWordTimeline:
         heard = [token for tokens in self.tokens[first:last] for token in tokens]
         return bool(displayed) and displayed == heard
 
+    def _match_across_cue_edge(self, displayed, start, end, *, stopped=False):
+        if len(displayed) < 2:
+            return None
+        # Longer exact stop cues provide context for relocating a displaced cue.
+        can_relocate = stopped and len(displayed) >= 5
+        search_margin = 2000 if can_relocate else 1000
+        first = bisect_right(self.max_ends, start - search_margin)
+        last = bisect_left(self.starts, end + search_margin)
+        heard = [(token, index) for index in range(first, last) for token in self.tokens[index]]
+        matches = []
+        for offset in range(len(heard) - len(displayed) + 1):
+            run = heard[offset : offset + len(displayed)]
+            if [token for token, _ in run] == displayed:
+                matches.append(run)
+        if len(matches) != 1:
+            return None
+        run = matches[0]
+        left, right = run[0][1], run[-1][1]
+        indices = range(left, right + 1)
+        if (
+            len(self.tokens[left]) != 1
+            or len(self.tokens[right]) != 1
+            or self.starts[left] >= self.ends[left]
+            or self.starts[right] >= self.ends[right]
+            or any(
+                not self.tokens[i]
+                or self.starts[i] > self.ends[i]
+                or _is_transcribed_word_suspicious(self.words[i], self.language)
+                for i in indices
+            )
+        ):
+            return None
+        begin, finish = self.starts[left], max(self.ends[i] for i in indices)
+        if (
+            begin < max(0, start - search_margin)
+            or finish > end + search_margin
+            or (not can_relocate and (begin >= end or finish <= start))
+            or (begin >= start and finish <= end)
+            or (left and self.max_ends[left - 1] > begin)
+            or (right + 1 < len(self.starts) and self.starts[right + 1] < finish)
+        ):
+            return None
+        return run
+
     def mute_spans(
-        self, text, censor_ranges, start, end, projected_speech=None, *, matched_padding_ms=MATCHED_MUTE_PADDING_MS
+        self,
+        text,
+        censor_ranges,
+        start,
+        end,
+        projected_speech=None,
+        *,
+        stopped=False,
+        matched_padding_ms=MATCHED_MUTE_PADDING_MS,
     ):
         fallback = [(start, end)]
-        if not censor_ranges or not self.words:
+        if not self.words or (not censor_ranges and not stopped):
             return fallback
         displayed, censored, unmatched_ranges = self._displayed_tokens(text, censor_ranges, DISPLAY_WORDS)
+        edge_match = self._match_across_cue_edge(displayed, start, end, stopped=stopped)
+        if stopped:
+            if edge_match is None or not censored or unmatched_ranges:
+                return fallback
+            target_indices = {edge_match[position][1] for position in censored}
+            if all(start <= self.starts[index] and self.ends[index] <= end for index in target_indices):
+                return fallback
+            left, right = edge_match[0][1], edge_match[-1][1]
+            # A relocated cue may include the lead-in to its stop phrase. Avoid
+            # extending across a separate clean word after the target.
+            if self.starts[right] >= end and len(displayed) - 1 not in censored:
+                return fallback
+            return [(self.starts[left], max(self.ends[index] for _, index in edge_match))]
         if not censored or unmatched_ranges:
             return fallback
 
-        heard = [
+        heard = edge_match or [
             (token, index)
             for index in range(bisect_right(self.max_ends, start), bisect_left(self.starts, end))
             if self.ends[index] > start
