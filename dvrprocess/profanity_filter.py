@@ -39,7 +39,7 @@ from whisper import timing as whisper_timing
 from whisper.model import Whisper
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 38
+FILTER_VERSION = 39
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 # Bump manually when a benchmark justifies refreshing existing OCR subtitles.
@@ -908,6 +908,9 @@ def do_profanity_filter(
                 output_stream_spec=f"a:{audio_output_idx}",
                 audio_filters=mute_filters,
                 mute_channels=mute_channels,
+                # Repair gaps before frame splitting and apply the same timeline
+                # to every channel. The first decoded timestamp is the origin.
+                audio_input_filters=("aresample=async=1:min_hard_comp=0.01",),
             )
             arguments.extend(
                 [

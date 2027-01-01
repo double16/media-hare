@@ -155,6 +155,75 @@ class SurroundMuteTest(unittest.TestCase):
                 expected = [(0,) * muted_channels + frame[muted_channels:] for frame in original[inside]]
                 self.assertEqual(expected, filtered[inside])
 
+    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg is required for the timestamp repair check")
+    def test_audio_input_repair_preserves_gaps_and_mute_timestamps(self):
+        self.enterContext(patch.object(tools, "ffmpeg", tools.FFmpegProcInvoker()))
+        self.enterContext(patch.object(tools, "_ffmpeg_audio_layouts", []))
+        # Start 80 ms late, insert two gaps, and repeat one 10 ms frame timestamp.
+        times = r"asetnsamples=n=480:p=0,asetpts=PTS+(0.08+0.04*gte(N\,1440)-0.01*gte(N\,3360)+0.03*gte(N\,3840))/TB"
+        modes = (
+            ("stereo", 2, config.MuteChannels.ALL, 2),
+            ("5.1(side)", 6, config.MuteChannels.ALL, 6),
+            ("5.1(side)", 6, config.MuteChannels.VOICE, 3),
+        )
+        for layout, channels, mode, muted in modes:
+            with self.subTest(layout=layout, mode=mode.name):
+                signal = f"aevalsrc={'|'.join(['0.25'] * channels)}:s=48000:d=0.12:c={layout},{times}"
+                args = []
+                map_opus_audio_stream(
+                    args,
+                    {"index": 0, "channels": channels, "channel_layout": layout},
+                    0,
+                    "a:0",
+                    mute_channels=mode,
+                    audio_filters=["asetnsamples=n=128:p=0", "volume=enable='between(t,0.16,0.18)':volume=0"],
+                    audio_input_filters=("aresample=async=1:min_hard_comp=0.01",),
+                )
+                encoded = subprocess.check_output(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-copyts",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        signal,
+                        *args[: args.index("-c:a:0")],
+                        "-c:a",
+                        "pcm_s16le",
+                        "-f",
+                        "matroska",
+                        "pipe:1",
+                    ]
+                )
+                pcm = subprocess.check_output(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-copyts",
+                        "-i",
+                        "pipe:0",
+                        "-af",
+                        "aresample=first_pts=0",
+                        "-f",
+                        "s16le",
+                        "pipe:1",
+                    ],
+                    input=encoded,
+                )
+                frames = list(struct.iter_unpack(f"<{channels}h", pcm))
+                for time, expected in (
+                    (60, (0,) * channels),
+                    (95, (8192,) * channels),
+                    (130, (0,) * channels),
+                    (170, (0,) * muted + (8192,) * (channels - muted)),
+                    (210, (0,) * channels),
+                    (235, (8192,) * channels),
+                ):
+                    self.assertEqual(expected, frames[time * 48])
+
 
 class ProfanityFilterStreamsTest(unittest.TestCase):
     def __init__(self, methodName: str = ...):

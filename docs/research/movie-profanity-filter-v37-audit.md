@@ -168,3 +168,52 @@ and contracted dialogue stayed within 0.30 dB of Original. Measurements
 use the center channel for surround and left for stereo. The library
 check was read-only and based on signal measurements and subtitle
 packets.
+
+## Version 39 broadcast audio timestamp repair
+
+The profanity filter now repairs decoded audio timestamps before splitting
+audio into mute frames. The same repair runs ahead of channel separation
+for voice-only muting, so muted and unmuted channels share the same
+timeline. It uses `aresample=async=1:min_hard_comp=0.01` without forcing a
+zero start. A forward discontinuity can add silence, and repeated
+timestamps can trim overlapping samples. FFmpeg cannot recover speech
+from an AC-3 frame it could not decode.
+
+I stream-copied the Fletch Lives Original AC-3 excerpt near 3340 seconds,
+then ran the v38 and v39 Opus graphs from `map_opus_audio_stream` with
+the production timestamp options. I compared the center channel against
+an Original decode that preserved timestamp gaps. Each graph had the
+same test mute at 4.9–5.2 seconds relative to the excerpt. The post-gap
+measurements use clean audio starting at 5.6 seconds relative to the
+excerpt and mute attenuation uses the 4.94–5.16 second interior.
+
+| Mute mode | v38 offset | v39 offset | v38 attenuation | v39 attenuation |
+| --- | --- | --- | --- | --- |
+| All channels | 64 ms early | 0.0 ms | −5.0 dB | −51.4 dB |
+| Voice only | 0.5 ms late | 0.0 ms | −48.0 dB | −51.4 dB |
+
+The waveform correlation at the post-gap alignment was 0.996 for both
+v39 modes. The two pre-mute comparison windows measured 0.0 ms offset.
+The AC-3 decode error reproduced in all four renders. Automated PCM
+checks use stereo and both surround mute modes with an 80 ms initial
+offset, two forward gaps, and a repeated frame timestamp. They verify
+silence in the gaps, the requested mute at its absolute time, intact
+unselected channels, and preserved dialogue samples after the second gap.
+
+After a v39 refresh of Fletch Lives, check sync around 00:55:42.7 and
+the later cue targets near 01:07:52.600, 01:31:39.860, and 01:33:25.140.
+The scratch remux did not rewrite the library copy.
+
+### Refreshed Fletch Lives verification
+
+The refreshed library MKV reports v39 and hash prefix
+`b6e45757f97335ec`. On the center channel, Filtered measured 1.0 ms
+behind Original both before and after the discontinuity and in three
+later clean windows. Waveform correlation was at least 0.995. The
+v38 copy's 64 ms change in offset was absent.
+
+The timed “damn,” “screwed,” and “horny” windows were attenuated by
+68.62, 22.16, and 107.90 dB, respectively. The sampled following
+dialogue stayed within 0.01 dB of Original. The first 20 ms of
+“screwed” was attenuated by only 10.1 dB and remains a listening
+checkpoint. The check used the saved tracks and was read-only.
