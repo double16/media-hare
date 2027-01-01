@@ -420,6 +420,7 @@ class ComtuneBranchTest(unittest.TestCase):
             patch.object(comtune.common, "cli_wrapper", side_effect=lambda func, **kw: captured.update(kw) or 0),
             patch.object(comtune.config, "get_work_dir", return_value="/tmp/work"),
             patch.object(comtune.config, "parse_seconds", return_value=300),
+            patch.object(comtune.common, "should_start_processing", return_value=True),
         ):
             self.assertEqual(
                 0,

@@ -852,6 +852,8 @@ def map_opus_audio_stream(
     audio_filters=None,
     force_stereo=False,
     mute_channels: [None, config.MuteChannels] = None,
+    *,
+    audio_input_filters=(),
 ):
     if audio_filters is None:
         audio_filters = []
@@ -886,7 +888,8 @@ def map_opus_audio_stream(
             output_audio_layout = None
 
     if audio_layout is not None and output_audio_layout is not None:
-        mute_filter_complex = f"[{audio_stream_idx}:{audio_info[constants.K_STREAM_INDEX]}]channelsplit=channel_layout={audio_layout.name}"
+        input_chain = ",".join((*audio_input_filters, f"channelsplit=channel_layout={audio_layout.name}"))
+        mute_filter_complex = f"[{audio_stream_idx}:{audio_info[constants.K_STREAM_INDEX]}]{input_chain}"
         for c in audio_layout.channels:
             mute_filter_complex += f"[{c}]"
         mute_filter_complex += ";"
@@ -931,8 +934,9 @@ def map_opus_audio_stream(
             # use ffmpeg up mix system to use more common 5.1 layout
             arguments.extend([f"-ac:{output_stream_spec}", "6"])
 
-        if audio_filters:
-            arguments.extend([f"-filter:{output_stream_spec}", ",".join(audio_filters)])
+        filter_chain = (*audio_input_filters, *audio_filters)
+        if filter_chain:
+            arguments.extend([f"-filter:{output_stream_spec}", ",".join(filter_chain)])
 
     arguments.extend([f"-c:{output_stream_spec}", hwaccel.ffmpeg_sw_codec("opus")])
 

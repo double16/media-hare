@@ -1,11 +1,44 @@
 import logging
 import re
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import profanity_filter
 import pysrt
+import pytest
+from ass_parser import AssEvent
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason=(
+        "Blade Runner's Words track ends 'undress' about 43 ms before the listener-marked endpoint. "
+        "The residual signal may be background rain, the word ending, or both."
+    ),
+)
+def test_blade_runner_undress_mute_covers_listener_marked_interval():
+    # Absolute word timings from the Director's Cut, recorded in the research spot check.
+    words = [
+        ("so", 3_223_400, 3_223_600),
+        ("they", 3_223_600, 3_223_680),
+        ("can", 3_223_680, 3_223_920),
+        ("watch", 3_223_920, 3_224_160),
+        ("a", 3_224_160, 3_224_340),
+        ("lady", 3_224_340, 3_224_600),
+        ("undress.", 3_224_600, 3_225_180),
+    ]
+    text = "SO THEY CAN\nWATCH A LADY UNDRESS."
+    start = text.index("UNDRESS")
+    timeline = profanity_filter.CensorWordTimeline(
+        [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], "eng"
+    )
+    spans = timeline.mute_spans(text, [(start, start + len("UNDRESS"))], 3_225_022, 3_228_123, stopped=True)
+    # Round the listener-marked interval outward to whole milliseconds.
+    assert any(left <= 3_224_570 and right >= 3_225_224 for left, right in spans)
 
 
 class ProfanityFilterTest(unittest.TestCase):
@@ -14,6 +47,29 @@ class ProfanityFilterTest(unittest.TestCase):
         self.censor_list = profanity_filter.load_censor_list()
         self.stop_list = profanity_filter.load_stop_list()
         self.allow_list = profanity_filter.load_allow_list()
+
+    def test_skipping_a_filtered_input_clears_its_stale_filter_metadata(self):
+        constants = profanity_filter.constants
+        tags = {
+            constants.K_FILTER_VERSION: "36",
+            constants.K_FILTER_HASH: "old",
+            constants.K_FILTER_STOPPED: "00:00:01.000-00:00:02.000",
+            constants.K_MUTE_CHANNELS: "ALL",
+        }
+        info = {constants.K_FORMAT: {constants.K_TAGS: tags}}
+        with (
+            patch.object(profanity_filter.common, "write_mkv_tags") as write_tags,
+            patch.object(profanity_filter.common, "should_replace_media_title", return_value=False),
+        ):
+            result = profanity_filter._tag_as_skipped(
+                "movie.mkv", "tags.xml", info, dry_run=True, debug=False, verbose=False
+            )
+        self.assertEqual(profanity_filter.CMD_RESULT_MARKED, result)
+        write_tags.assert_called_once_with(
+            {constants.K_FILTER_SKIP: "true", constants.K_MEDIA_PROCESSOR: constants.V_MEDIA_PROCESSOR},
+            "tags.xml",
+        )
+        self.assertEqual("36", tags[constants.K_FILTER_VERSION])
 
     def test_filter_text(self):
         """
@@ -644,6 +700,26 @@ class ProfanityFilterTest(unittest.TestCase):
         self.assertEqual(expected, filtered)
         self.assertFalse(stopped)
 
+    def test_dictionary_check_scores_repeated_words_and_rejects_sparse_long_transcripts(self):
+        grammar = SimpleNamespace(ruleIssueType="grammar", ruleId="SUBJECT_VERB_AGREEMENT")
+        typo = SimpleNamespace(ruleIssueType="misspelling", ruleId="MORFOLOGIK_RULE_EN_US")
+        language_tool = Mock()
+        language_tool.check.side_effect = {"hello": [grammar], "wrng": [typo]}.__getitem__
+        words = pysrt.SubRipFile(items=[pysrt.SubRipItem(text="hello, hello wrng!", end=1000)])
+
+        with tempfile.TemporaryDirectory() as directory:
+            captions = Path(directory) / "captions.srt"
+            words.save(captions, encoding="utf-8")
+            with patch.object(profanity_filter, "_get_lang_tool", return_value=language_tool):
+                self.assertEqual(67.0, profanity_filter.words_in_dictionary_pct(captions, "eng", 30))
+                self.assertEqual(0.0, profanity_filter.words_in_dictionary_pct(captions, "eng", 700))
+            self.assertEqual(
+                ["hello", "wrng", "hello", "wrng"],
+                [args.args[0] for args in language_tool.check.call_args_list],
+            )
+            with patch.object(profanity_filter, "_get_lang_tool", return_value=None):
+                self.assertEqual(100.0, profanity_filter.words_in_dictionary_pct(captions, "eng", 30))
+
     def test_spellchecker_en(self):
         spell_checker = profanity_filter.get_spell_checker("en")
         self.assertTrue(spell_checker.spell("dog"), "dog")
@@ -697,20 +773,20 @@ class CensorWordTimelineTest(unittest.TestCase):
             re.compile(profanity_filter.phrase_to_pattern(phrase), re.IGNORECASE)
             for phrase in ("awful dreadful", "awful", "dreadful")
         ]
-        _, _, ranges = profanity_filter._filter_text(censor, stop, allow, text)
+        _, stopped, ranges = profanity_filter._filter_text(censor, stop, allow, text)
         timeline = profanity_filter.CensorWordTimeline(
             [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], "eng"
         )
-        return timeline.mute_spans(text, ranges, start, end, matched_padding_ms=padding)
+        return timeline.mute_spans(text, ranges, start, end, stopped=stopped, matched_padding_ms=padding)
 
-    def test_annotation_mask_requires_complete_clean_dialogue(self):
+    def test_annotation_preservation_requires_complete_clean_dialogue(self):
         stop = [re.compile(profanity_filter.phrase_to_pattern("awful"), re.IGNORECASE)]
         text = "Look here.\n(awful noise)"
         cases = (
-            ([("Look", 0, 500), ("here", 500, 1000)], "Look here.\n(***)"),
-            ([("here", 500, 1000)], None),
-            ([("Look", 0, 250), ("here", 250, 500), ("awful", 500, 1000)], None),
-            ([("Look", 0, 500), ("here", 500, 900)], None),
+            ([("Look", 0, 500), ("here", 500, 1000)], True),
+            ([("here", 500, 1000)], False),
+            ([("Look", 0, 250), ("here", 250, 500), ("awful", 500, 1000)], False),
+            ([("Look", 0, 500), ("here", 500, 900)], False),
         )
         for words, expected in cases:
             with self.subTest(words=words):
@@ -718,8 +794,213 @@ class CensorWordTimelineTest(unittest.TestCase):
                     [pysrt.SubRipItem(text=word, start=start, end=end) for word, start, end in words], "eng"
                 )
                 self.assertEqual(
-                    expected, profanity_filter._mask_trailing_annotation(text, [], stop, [], timeline, 0, 1000)
+                    expected, profanity_filter._is_unspoken_trailing_annotation(text, [], stop, [], timeline, 0, 1000)
                 )
+
+    def test_ass_annotation_preservation_with_trailing_display_time(self):
+        stop = [re.compile(profanity_filter.phrase_to_pattern("awful"), re.IGNORECASE)]
+        text = r"{\an7}{\pos(76,197)}Look here.\N{\an7}\h[awful noise]"
+        words = [pysrt.SubRipItem(text="Look", start=0, end=200), pysrt.SubRipItem(text="here", start=200, end=500)]
+        timeline = profanity_filter.CensorWordTimeline(words, "eng")
+        is_unspoken = profanity_filter._is_unspoken_trailing_annotation
+        self.assertTrue(is_unspoken(text, [], stop, [], timeline, 0, 1750))
+        self.assertFalse(is_unspoken(text, [], stop, [], timeline, 0, 2100))
+        self.assertFalse(is_unspoken(text.replace("Look", "Awful"), [], stop, [], timeline, 0, 1750))
+        words.append(pysrt.SubRipItem(text="awful", start=500, end=800))
+        self.assertFalse(is_unspoken(text, [], stop, [], profanity_filter.CensorWordTimeline(words, "eng"), 0, 1750))
+
+    def test_firearm_phrases_use_standard_allow_list(self):
+        stop = [re.compile(profanity_filter.phrase_to_pattern(word), re.IGNORECASE) for word in ("cocks", "awful")]
+        allow = profanity_filter.load_allow_list()
+        captions = (r"{\an7}\h(COCKS PISTOL)", "[Cocks the rifle]", "[ Cocks Weapon ]", "He cocks a pistol.")
+        for caption in captions:
+            with self.subTest(caption=caption):
+                self.assertEqual((caption, False), profanity_filter.filter_text([], stop, allow, caption))
+        for caption in ("(Cocks)", "(Cocks pistol) That's awful."):
+            with self.subTest(caption=caption):
+                self.assertTrue(profanity_filter.filter_text([], stop, allow, caption)[1])
+
+    def test_mute_repairs_unique_cue_edge_match(self):
+        words = [("How", 100, 200), ("awful", 200, 360), ("Yes", 360, 400)]
+        self.assertEqual([(200, 360)], self.mute("How awful", words, start=100, end=250))
+        self.assertEqual([(200, 360)], self.mute("How awful", words, start=250, end=365))
+        timeline = profanity_filter.CensorWordTimeline(
+            [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], "eng"
+        )
+        self.assertEqual([(100, 360)], timeline.mute_spans("How awful", [(4, 9)], 100, 250, stopped=True))
+        self.assertEqual([(100, 250)], timeline.mute_spans("That awful", [(5, 10)], 100, 250, stopped=True))
+        self.assertEqual([(100, 250)], timeline.mute_spans("How awful Yes", [(4, 9)], 100, 250, stopped=True))
+
+    def test_stop_mute_relocates_displaced_cue_with_exact_context(self):
+        words = [
+            pysrt.SubRipItem(text=word, start=index * 100, end=(index + 1) * 100)
+            for index, word in enumerate("That was a truly awful mistake".split(), start=1)
+        ]
+        timeline = profanity_filter.CensorWordTimeline(words, "eng")
+        self.assertEqual(
+            [(100, 700)], timeline.mute_spans("That was a truly awful mistake", [(17, 22)], 900, 1300, stopped=True)
+        )
+        self.assertEqual(
+            [(900, 1300)], timeline.mute_spans("a truly awful mistake", [(8, 13)], 900, 1300, stopped=True)
+        )
+
+    def test_stop_mute_recovers_boundary_with_clean_transcript_edits(self):
+        stop = [re.compile(profanity_filter.phrase_to_pattern("awful"), re.IGNORECASE)]
+        text = "This really was a truly awful"
+        heard = "This honestly was a very truly awful Next"
+        words = [(word, index * 100, (index + 1) * 100) for index, word in enumerate(heard.split())]
+        self.assertEqual([(0, 700)], self.mute(text, words, start=0, end=650, stop=stop))
+        for invalid in (
+            words[:6] + [("different", 600, 700)] + words[7:],
+            words[:6] + [("awful", 600, 600)] + words[7:],
+            words[:5] + [("truly", 2000, 2100), ("awful", 2100, 2200)],
+            words[:7] + [("Next", 675, 800)],
+            words + [(word, left + 900, right + 900) for word, left, right in words],
+        ):
+            with self.subTest(words=invalid):
+                self.assertEqual([(0, 650)], self.mute(text, invalid, start=0, end=650, stop=stop))
+
+    def test_stop_recovery_folds_clean_accents_and_checks_neighboring_cues(self):
+        caption = "This exposé was a truly awful"
+        words = [
+            pysrt.SubRipItem(text=word, start=index * 100, end=(index + 1) * 100)
+            for index, word in enumerate("This expose was a truly awful".split())
+        ]
+        timeline = profanity_filter.CensorWordTimeline(words, "eng")
+        original = pysrt.SubRipItem(text=caption, start=0, end=450)
+        neighbor = pysrt.SubRipItem(text="truly awful", start=400, end=600)
+        facade = profanity_filter.subtitle.new_subtitle_file_facade
+        events = [event for _, event in facade(pysrt.SubRipFile(items=[original, neighbor])).events()]
+        ranges = [(caption.index("awful"), len(caption))]
+        self.assertEqual([(0, 450)], timeline.mute_event(events, 0, caption, ranges, None, stopped=True))
+        neighbor.text = "Independent dialogue"
+        self.assertEqual([(0, 600)], timeline.mute_event(events, 0, caption, ranges, None, stopped=True))
+        self.assertEqual(450, original.end.ordinal)
+        self.assertEqual([(0, 600)], timeline.mute_event(events[:1], 0, caption, ranges, None, stopped=True))
+        self.assertEqual(600, original.end.ordinal)
+
+    def test_audit_allow_list_exceptions_keep_genuine_stop_matches(self):
+        lists = (
+            profanity_filter.load_censor_list(),
+            profanity_filter.load_stop_list(),
+            profanity_filter.load_allow_list(),
+        )
+        for text in ("ALBA GU BRA!", "The breasts of\nSheba", "Get it up there!", "Don't jump, you’re still a virgin."):
+            with self.subTest(text=text):
+                self.assertEqual((text, False), profanity_filter.filter_text(*lists, text))
+        for text in (
+            "I wore a bra.",
+            "I saw her breasts.",
+            "You better get it up.",
+            "I'll jump you.",
+            "I slept with him.",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(profanity_filter.filter_text(*lists, text)[1])
+
+    def test_displaced_word_mute_requires_unique_ordered_context(self):
+        tokens = "we heard you call that awful thing again".split()
+        words = [(word, i * 150, (i + 1) * 150) for i, word in enumerate(tokens, start=1)]
+        text = "we heard you call that awful thing again"
+        self.assertEqual([(900, 1050)], self.mute(text, words, start=5000, end=6200))
+        self.assertEqual([(900, 1050)], self.mute(text.replace("call", "say"), words, start=5000, end=6200))
+        self.assertEqual([(900, 1050)], self.mute(text.replace("you ", ""), words, start=5000, end=6200))
+        self.assertEqual([(5000, 6200)], self.mute(text.replace("heard you", "saw them"), words, start=5000, end=6200))
+        repeated = words + [(word, left + 2000, right + 2000) for word, left, right in words]
+        self.assertEqual([(5000, 6200)], self.mute(text, repeated, start=5000, end=6200))
+        gapped = words[:3] + [(word, left + 2000, right + 2000) for word, left, right in words[3:]]
+        self.assertEqual([(5000, 6200)], self.mute(text, gapped, start=5000, end=6200))
+
+    def test_displaced_mute_rejects_unreliable_context_and_partial_overlap(self):
+        tokens = "we heard you call that awful dreadful thing again".split()
+        words = [(word, i * 400, (i + 1) * 400) for i, word in enumerate(tokens)]
+        text = " ".join(tokens)
+        self.assertEqual([(2000, 2800)], self.mute(text, words, start=4200, end=5000))
+        self.assertEqual([(2450, 3200)], self.mute(text, words, start=2450, end=3200))
+        words[4] = ("that", 1600, 2400)
+        self.assertEqual([(4200, 5000)], self.mute(text, words, start=4200, end=5000))
+
+    def test_currency_expansion_keeps_local_target_matching(self):
+        words = [("Pay", 100, 200), ("one", 200, 350), ("dollar", 350, 550), ("awful", 550, 750)]
+        self.assertEqual([(550, 750)], self.mute("Pay $1 awful", words))
+        self.assertEqual([(0, 2000)], self.mute("Pay $25 awful", words))
+
+    def test_displaced_short_target_at_recording_start_clamps_padding(self):
+        tokens = "awful thing happened just this morning".split()
+        words = [(word, 110 + (i - 1) * 150, 110 + i * 150) for i, word in enumerate(tokens)]
+        words[0] = ("awful", 40, 110)
+        self.assertEqual([(0, 110)], self.mute(" ".join(tokens), words, start=5000, end=6200))
+
+    def test_displaced_caption_moves_only_when_it_fits_between_neighbors(self):
+        tokens = "i don't think that sounds awful today".split()
+        words = [
+            pysrt.SubRipItem(text=word, start=i * 150, end=(i + 1) * 150) for i, word in enumerate(tokens, start=1)
+        ]
+        timeline = profanity_filter.CensorWordTimeline(words, "eng")
+        text = "i don■t think that sounds awful today"
+        left = text.index("awful")
+        for facade_type, event_type in (
+            (profanity_filter.subtitle.AssElementFacade, AssEvent),
+            (profanity_filter.subtitle.SubripElementFacade, pysrt.SubRipItem),
+        ):
+            with self.subTest(format=facade_type):
+                previous, cue, following = (facade_type(event_type()) for _ in range(3))
+                for event, start, end in ((previous, 0, 100), (cue, 5000, 6200), (following, 6300, 6400)):
+                    event.set_start(start)
+                    event.set_end(end)
+                events = [previous, cue, following]
+                ranges = [(left, left + 5)]
+                self.assertEqual([(900, 1050)], timeline.mute_event(events, 1, text, ranges, None, stopped=False))
+                self.assertEqual((150, 1200), (cue.start(), cue.end()))
+                cue.set_start(5000)
+                cue.set_end(6200)
+                previous.set_end(1200)
+                self.assertEqual([(900, 1050)], timeline.mute_event(events, 1, text, ranges, None, stopped=False))
+                self.assertEqual((5000, 6200), (cue.start(), cue.end()))
+
+    def test_zero_duration_word_must_be_inside_a_contiguous_mute(self):
+        words = [("That", 0, 100), ("awful", 100, 250), ("dreadful", 250, 250), ("idea", 250, 400), ("Yes", 400, 500)]
+        timeline = profanity_filter.CensorWordTimeline(
+            [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], "eng"
+        )
+        text = "That awful dreadful idea"
+        self.assertEqual([(100, 400)], timeline.mute_spans(text, [(5, 24)], 0, 500))
+        self.assertEqual([(0, 500)], timeline.mute_spans(text, [(5, 18)], 0, 500))
+        self.assertEqual([(0, 500)], timeline.mute_spans(text, [(11, 24)], 0, 500))
+
+    def test_mute_keeps_fallback_for_repeated_or_overlapping_edge_match(self):
+        words = [("How", 100, 200), ("awful", 200, 360), ("How", 500, 600), ("awful", 600, 800)]
+        self.assertEqual([(100, 200)], self.mute("How awful", words, start=100, end=200))
+        overlap = [("How", 100, 200), ("awful", 200, 360), ("Yes", 350, 420)]
+        self.assertEqual([(100, 200)], self.mute("How awful", overlap, start=100, end=200))
+
+    def test_stop_mute_rejects_unreliable_timing_and_unmatched_stop_text(self):
+        caption = "That was a truly awful mistake"
+        stop_range = [(17, 22)]
+        original_span = [(900, 1300)]
+        entries = [(word, index * 100, (index + 1) * 100) for index, word in enumerate(caption.split(), start=1)]
+        alternatives = {
+            "following word overlaps": [*entries, ("Next", 650, 880)],
+            "timed cue is distant": [(word, left + 3200, right + 3200) for word, left, right in entries],
+            "empty token inside cue": [*entries, ("...", 430, 460)],
+            "first word has zero duration": [("That", 100, 100), *entries[1:]],
+        }
+        for reason, words in alternatives.items():
+            with self.subTest(reason=reason):
+                timeline = profanity_filter.CensorWordTimeline(
+                    [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in words], "eng"
+                )
+                self.assertEqual(original_span, timeline.mute_spans(caption, stop_range, 900, 1300, stopped=True))
+
+        timeline = profanity_filter.CensorWordTimeline(
+            [pysrt.SubRipItem(text=word, start=left, end=right) for word, left, right in entries], "eng"
+        )
+        self.assertEqual(original_span, timeline.mute_spans(caption, [], 900, 1300, stopped=True))
+        self.assertEqual(
+            original_span,
+            timeline.mute_spans(caption + "!", [(len(caption), len(caption) + 1)], 900, 1300, stopped=True),
+        )
+        self.assertEqual([(450, 650)], timeline.mute_spans(caption, stop_range, 450, 650, stopped=True))
 
     def test_aligned_mute_preserves_adjacent_dialogue(self):
         fixture_id = "synthetic_delayed_dialogue"
@@ -817,6 +1098,23 @@ class CensorWordTimelineTest(unittest.TestCase):
         self.assertEqual(
             [(0, 2000)], self.mute("Well awful", [("well", 100, 180), ("awful", 200, 300)], stop=[re.compile("Well")])
         )
+
+    def test_mute_uses_projected_speech_only_when_target_is_missing(self):
+        words = [
+            pysrt.SubRipItem(text=word, start=start, end=end)
+            for word, start, end in [("awful", 200, 300), ("day", 400, 500)]
+        ]
+        timeline = profanity_filter.CensorWordTimeline(words, "eng")
+        self.assertEqual([(100, 550)], timeline.mute_spans("What a dreadful day", [(7, 15)], 0, 600, (100, 550)))
+        self.assertEqual([(0, 600)], timeline.mute_spans("Awful awful day", [(0, 11)], 0, 600, (100, 550)))
+        self.assertEqual([(0, 600)], timeline.mute_spans("What a dreadful day", [(7, 15)], 0, 600, (550, 100)))
+
+    def test_mute_rejects_punctuation_and_suspicious_transcript_boundaries(self):
+        word = pysrt.SubRipItem(text="the", start=100, end=950)
+        timeline = profanity_filter.CensorWordTimeline([word], "eng")
+        self.assertFalse(timeline.has_exact_dialogue("the", 100, 950))
+        self.assertEqual([(0, 1000)], timeline.mute_spans("the", [(0, 3)], 0, 1000))
+        self.assertEqual([(0, 1000)], timeline.mute_spans("the!", [(3, 4)], 0, 1000))
 
     def test_allowed_word_does_not_get_an_interval(self):
         words = [("awful", 200, 300), ("weather", 350, 400), ("dreadful", 450, 500)]

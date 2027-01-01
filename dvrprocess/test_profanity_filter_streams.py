@@ -98,6 +98,29 @@ EMPTY_WAV: bytes = (
 
 
 class SurroundMuteTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg is required for the relocated mute PCM check")
+    def test_relocated_stop_mutes_target_and_preserves_following_speech(self):
+        caption = "That was a truly awful mistake"
+        rules = [re.compile(profanity_filter.phrase_to_pattern("awful"), re.IGNORECASE)]
+        filtered, stopped, ranges = profanity_filter._filter_text([], rules, [], caption)
+        self.assertEqual("***", filtered)
+        self.assertTrue(stopped)
+        words = [
+            pysrt.SubRipItem(text=word, start=index * 100, end=(index + 1) * 100)
+            for index, word in enumerate(caption.split(), start=1)
+        ]
+        words.append(pysrt.SubRipItem(text="Next", start=950, end=1150))
+        timeline = profanity_filter.CensorWordTimeline(words, "eng")
+        ((start, end),) = timeline.mute_spans(caption, ranges, 900, 1300, stopped=stopped)
+        signal = "aevalsrc=0.25:s=48000:d=1.4"
+        command = ["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", signal]
+        af = f"asetnsamples=n=128:p=0,volume=enable='between(t,{start / 1000},{end / 1000})':volume=0"
+        pcm = subprocess.check_output([*command, "-af", af, "-f", "s16le", "pipe:1"])
+        samples = struct.unpack(f"<{len(pcm) // 2}h", pcm)
+        self.assertEqual({8192}, set(samples[: 90 * 48]))
+        self.assertEqual({0}, set(samples[500 * 48 : 600 * 48]))
+        self.assertEqual({8192}, set(samples[950 * 48 : 1150 * 48]))
+
     @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg is required for the 5.1 PCM check")
     def test_mute_preserves_unselected_channels_and_adjacent_samples(self):
         self.enterContext(patch.object(tools, "ffmpeg", tools.FFmpegProcInvoker()))
@@ -131,6 +154,75 @@ class SurroundMuteTest(unittest.TestCase):
                 self.assertEqual(original[after:], filtered[after:])
                 expected = [(0,) * muted_channels + frame[muted_channels:] for frame in original[inside]]
                 self.assertEqual(expected, filtered[inside])
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg is required for the timestamp repair check")
+    def test_audio_input_repair_preserves_gaps_and_mute_timestamps(self):
+        self.enterContext(patch.object(tools, "ffmpeg", tools.FFmpegProcInvoker()))
+        self.enterContext(patch.object(tools, "_ffmpeg_audio_layouts", []))
+        # Start 80 ms late, insert two gaps, and repeat one 10 ms frame timestamp.
+        times = r"asetnsamples=n=480:p=0,asetpts=PTS+(0.08+0.04*gte(N\,1440)-0.01*gte(N\,3360)+0.03*gte(N\,3840))/TB"
+        modes = (
+            ("stereo", 2, config.MuteChannels.ALL, 2),
+            ("5.1(side)", 6, config.MuteChannels.ALL, 6),
+            ("5.1(side)", 6, config.MuteChannels.VOICE, 3),
+        )
+        for layout, channels, mode, muted in modes:
+            with self.subTest(layout=layout, mode=mode.name):
+                signal = f"aevalsrc={'|'.join(['0.25'] * channels)}:s=48000:d=0.12:c={layout},{times}"
+                args = []
+                map_opus_audio_stream(
+                    args,
+                    {"index": 0, "channels": channels, "channel_layout": layout},
+                    0,
+                    "a:0",
+                    mute_channels=mode,
+                    audio_filters=["asetnsamples=n=128:p=0", "volume=enable='between(t,0.16,0.18)':volume=0"],
+                    audio_input_filters=("aresample=async=1:min_hard_comp=0.01",),
+                )
+                encoded = subprocess.check_output(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-copyts",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        signal,
+                        *args[: args.index("-c:a:0")],
+                        "-c:a",
+                        "pcm_s16le",
+                        "-f",
+                        "matroska",
+                        "pipe:1",
+                    ]
+                )
+                pcm = subprocess.check_output(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-copyts",
+                        "-i",
+                        "pipe:0",
+                        "-af",
+                        "aresample=first_pts=0",
+                        "-f",
+                        "s16le",
+                        "pipe:1",
+                    ],
+                    input=encoded,
+                )
+                frames = list(struct.iter_unpack(f"<{channels}h", pcm))
+                for time, expected in (
+                    (60, (0,) * channels),
+                    (95, (8192,) * channels),
+                    (130, (0,) * channels),
+                    (170, (0,) * muted + (8192,) * (channels - muted)),
+                    (210, (0,) * channels),
+                    (235, (8192,) * channels),
+                ):
+                    self.assertEqual(expected, frames[time * 48])
 
 
 class ProfanityFilterStreamsTest(unittest.TestCase):
@@ -1360,7 +1452,7 @@ class ProfanityFilterStreamsTest(unittest.TestCase):
                 )
 
     def test_batman_stop_word_in_sound_description(self):
-        # The spoken stop still mutes audio, while the annotation gets a text mask.
+        # The spoken stop mutes audio, and the unspoken annotation remains visible.
         def check_output(arguments):
             self.assertIn("PFILTER_STOPPED=00:21:33.940-00:21:36.960", arguments)
             spans = re.findall(r"between\(t,([\d.]+),([\d.]+)\)", str(arguments))
