@@ -21,6 +21,7 @@ from math import ceil, floor
 from pathlib import Path
 from statistics import mean, stdev
 from typing import NamedTuple, Optional, Tuple, Union
+from unicodedata import normalize
 
 import common
 import language_tool_python
@@ -38,7 +39,7 @@ from whisper import timing as whisper_timing
 from whisper.model import Whisper
 
 # Increment when a coding change materially effects the output
-FILTER_VERSION = 37
+FILTER_VERSION = 38
 AUDIO_TO_TEXT_VERSION = 7
 AUDIO_TO_TEXT_SUBTITLE_VERSION = 6
 # Bump manually when a benchmark justifies refreshing existing OCR subtitles.
@@ -2001,17 +2002,19 @@ class CensorWordTimeline:
             return None
         return run
 
-    def _displaced_censor_words(self, displayed, censored, start, end):
+    def _displaced_censor_words(self, displayed, censored, start, end, *, stopped=False):
         if len(displayed) - len(censored) < 4:
             return None
-        first = bisect_right(self.max_ends, start - 6000)
-        last = bisect_left(self.starts, end + 6000)
+        margin = 3000 if stopped else 6000
+        max_cost = 2 if stopped else 1
+        first = bisect_right(self.max_ends, start - margin)
+        last = bisect_left(self.starts, end + margin)
         heard = [(token, index) for index in range(first, last) for token in self.tokens[index]]
         heard_tokens = [token for token, _ in heard]
         candidates = {}
         target_tokens = {displayed[position] for position in censored}
         for offset in range(len(heard)):
-            for size in range(len(displayed) - 1, len(displayed) + 2):
+            for size in range(len(displayed) - max_cost, len(displayed) + max_cost + 1):
                 window = heard_tokens[offset : offset + size]
                 if len(window) != size or not target_tokens.issubset(window):
                     continue
@@ -2023,7 +2026,12 @@ class CensorWordTimeline:
                     for step in range(finish - left)
                 }
                 cost = sum(max(b - a, d - c) for kind, a, b, c, d in edits if kind != "equal")
-                if cost > 1 or not censored <= mapping.keys() or len(mapping) - len(censored) < 4:
+                if (
+                    cost > max_cost
+                    or not censored <= mapping.keys()
+                    or len(mapping) - len(censored) < 4
+                    or (stopped and (0 not in mapping or len(displayed) - 1 not in mapping))
+                ):
                     continue
                 left = heard[min(mapping.values())][1]
                 right = heard[max(mapping.values())][1]
@@ -2038,7 +2046,17 @@ class CensorWordTimeline:
                 ):
                     continue
                 targets = tuple(sorted({heard[mapping[position]][1] for position in censored}))
-                candidate = (cost, self.starts[left], max(self.ends[left : right + 1]))
+                begin, finish = self.starts[left], max(self.ends[left : right + 1])
+                if stopped and (
+                    begin < max(0, start - margin)
+                    or finish > end + margin
+                    or any(not self.tokens[index] for index in range(left, right + 1))
+                    or (left and self.max_ends[left - 1] > begin)
+                    or (right + 1 < len(self.starts) and self.starts[right + 1] < finish)
+                    or any(self.starts[index] >= self.ends[index] for index in (*targets, left, right))
+                ):
+                    continue
+                candidate = (cost, begin, finish)
                 candidates[targets] = min(candidate, candidates.get(targets, candidate))
         if not candidates:
             return None
@@ -2047,9 +2065,17 @@ class CensorWordTimeline:
         if len(matches) != 1:
             return None
         targets = matches[0]
-        if any(self.starts[index] < end and self.ends[index] > start for index in targets):
+        _, begin, finish = candidates[targets]
+        if stopped:
+            if (
+                begin >= end
+                or finish <= start
+                or all(start <= self.starts[index] and self.ends[index] <= end for index in targets)
+            ):
+                return None
+        elif any(self.starts[index] < end and self.ends[index] > start for index in targets):
             return None
-        return targets, candidates[targets][1:]
+        return targets, (begin, finish)
 
     def mute_event(self, events, index, text, censor_ranges, projected_speech, *, stopped):
         event = events[index]
@@ -2061,6 +2087,15 @@ class CensorWordTimeline:
             start, end = relocated[0]
             lower = events[index - 1].end() if index else 0
             upper = events[index + 1].start() if index + 1 < len(events) else max(event.end(), end)
+            for neighbor in events[max(0, index - 1) : index] + events[index + 1 : index + 2]:
+                if (
+                    start < neighbor.end()
+                    and neighbor.start() < end
+                    and self.has_exact_dialogue(
+                        neighbor.text(), neighbor.start(), neighbor.end(), trailing_ms=ASS_ANNOTATION_TAIL_MS
+                    )
+                ):
+                    return [(event.start(), event.end())]
             if lower <= start < end <= upper:
                 event.set_start(start)
                 event.set_end(end)
@@ -2084,7 +2119,24 @@ class CensorWordTimeline:
         displayed, censored, unmatched_ranges = self._displayed_tokens(text, censor_ranges, DISPLAY_WORDS)
         edge_match = self._match_across_cue_edge(displayed, start, end, stopped=stopped)
         if stopped:
-            if edge_match is None or not censored or unmatched_ranges:
+            if not censored or unmatched_ranges:
+                return fallback
+            if edge_match is None:
+                # Fold accents in the clean caption context before tokenization strips
+                # non-ASCII characters. Keep stop text and all source offsets intact.
+                context = "".join(
+                    char if any(left <= i < right for left, right in censor_ranges) else normalize("NFD", char)[0]
+                    for i, char in enumerate(text)
+                )
+                displayed, censored, unmatched_ranges = self._displayed_tokens(context, censor_ranges, DISPLAY_WORDS)
+                if not censored or unmatched_ranges:
+                    return fallback
+                recovered = self._displaced_censor_words(displayed, censored, start, end, stopped=True)
+                if recovered:
+                    _, speech = recovered
+                    if relocated is not None:
+                        relocated.append(speech)
+                    return [speech]
                 return fallback
             target_indices = {edge_match[position][1] for position in censored}
             if all(start <= self.starts[index] and self.ends[index] <= end for index in target_indices):
